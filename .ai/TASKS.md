@@ -8,7 +8,8 @@
 ## Engineer
 - [ ] E-484: Move `fast_tier_seconds` from ratcheted to recorded per D-178 r7: remove it from `RATCHET` in src/mcp/shared/ci-budget.js so that it never fails a run, keep it in every run's budget block and in `rein ci budget`, let `[BUDGET_DRIFT]` cover it like the other timing fields (latest green …
 - [ ] E-485: Change `verdictRun` and its callers in src/mcp/shared/ci-runs.js per D-178 r9 so that a SKIPPED row does not hide a verdict where a skip is not accepted: without `allowSkipped` the newest certifying PASS or FAIL row for the sha decides and SKIPPED rows are not looked at; with only SKIP…
+- [ ] E-486: Probe whether the full suite runs inside the Engineer's sandbox from an exported tree, with no code change and no commit: export `main`'s tip with `git archive <sha>` into a new directory under `$TMPDIR` (no `git worktree add`), run from it the same runner command and lanes that `rein …
 
 179 closed tasks are not listed. Print one with: rein task show <id>
 
-5 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>
+6 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>

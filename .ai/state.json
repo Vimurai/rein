@@ -2693,6 +2693,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-11-26T14:27:37.464Z"
+    },
+    {
+      "id": "E-486",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 1,
+      "description": "Probe whether the full suite runs inside the Engineer's sandbox from an exported tree, with no code change and no commit: export `main`'s tip with `git archive <sha>` into a new directory under `$TMPDIR` (no `git worktree add`), run from it the same runner command and lanes that `rein ci run` starts in its worktree, but directly, so that no row is written to ci_runs; run it twice. Report which suites and rows fail in the sandbox and do not fail in the operator's run at the same sha, each with the sandbox limit it hit (tmux, a write outside `$TMPDIR`, a write under `~/.rein`, a local server, `.git/` access, other), what `rein ci run` reads from `.git/` or from the worktree besides the files, and the wall time against the operator's run. Do not change the sandbox settings and do not work around a limit. Acceptance: the handoff entry in .ai/COMM.md for this task holds a table with one row per suite that fails only in the sandbox (or the sentence that the count is 0), the two wall times, and a recommendation: replace the worktree with an export, or exempt the command from the sandbox; `git status --short` shows no change under src/ or tests/.",
+      "created_at": "2026-11-26T14:52:59.705Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-11-26T14:52:59.706Z"
     }
   ],
   "stamps": [

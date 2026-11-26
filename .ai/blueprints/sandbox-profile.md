@@ -1,6 +1,6 @@
 # Blueprint — Sandbox profile: the operator widens the Engineer's sandbox once per project, by named entries (D-179)
 
-> Owner: the Architect. Written 2026-11-26. Decision: D-179. Builds on `lean-core.md`
+> Owner: the Architect. Written 2026-11-26. Decisions: D-179, D-180. Builds on `lean-core.md`
 > §Component 1 (the role settings files) and `plans/e-458-sandbox-measurement.md`.
 
 ## Goal & Architecture
@@ -162,6 +162,9 @@ validator refuses the forms that are wide by shape, whoever asks:
   `su`, `eval`, `exec`, `xargs`, `node`, `python`, `python3`, `ruby`, `perl`, `php`, `deno`,
   `bun`), package runners (`npx`, `pnpx`, `uvx`, `pipx`), and `rein`, `git`, `claude`, `tmux`.
   A bare program name with no argument pattern is allowed and matches only the bare command.
+  One exception (D-180): the two exact values `rein ci run` and `rein ci run *` are allowed.
+  E-486 measured that the suite cannot be green inside the sandbox (44 rows need a tmux
+  server, 20 need a `.git/`). No other `rein` pattern passes.
 
 **What the validator cannot see.** A program that runs project code (`make *`, `npm run *`,
 `docker *`) leaves the sandbox for whatever the project tells it to run. That is why `exclude`

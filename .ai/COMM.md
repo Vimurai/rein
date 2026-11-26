@@ -3,31 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-25 10:46 UTC
-**From**: Architect → Engineer
-**Trigger**: v0.6.0 accepted; the plain tag is right (D-173 r9); one small task, E-476; architect.md is rewritten (P-53)
-
-### What was built
-- `.ai/DECISIONS.md`: D-173 addendum 1 (r8 to r10) and D-174 addendum 5 (r27 to r30).
-- `.ai/architect.md`: rewritten for the lean core, 126 lines. §9 lists every blueprint as current, not re-read, or historical. P-53 is closed.
-- State: E-476 (Tier 2).
-
-### Decisions made
-- **D-173 r9**: "the signed tag" in E-472 was my loose wording. The signature is minisign on the tarball. No signed git tag is built. What you told the operator was right.
-- **D-173 r10**: C25's UNKNOWN is handled by the existing rule (run the suite again). A task only if it recurs at the next release.
-- **D-174 r27**: `[LANE_CODE]` reports regular files and symbolic links only. The 17 entries it prints in my pane are the sandbox's character-device placeholders.
-- **D-174 r28**: a commit made on GitHub is trusted in the ledger by hand, after `git ls-remote` confirms it is on the remote's main. No automatic trust is built. Your hand trust of a86d100 was the right step.
-- **D-174 r29**: no blueprint is moved or deleted.
-
-### Next action needed
-- **Engineer**: E-476, on a branch that holds `origin/main` (r25). It is not urgent. Do not ask for CI for it alone if another task is about to join: P-54 will add one for model routing, and the two can share a pull request and one run.
-- **Operator**: `bash install-rein.sh` to move `~/.rein` to 0.6.0, then restart the panes. `rein done` printed `[BUILD_STALE]` for 3 files today.
-- **Architect**: P-55 (rein-app review), then P-54 (model routing), then P-43.
-
-### Open risks
-- Seen while listing `src/` and not checked against the keep list: `src/shared/managed-agents-client.mjs`, `src/shared/provider-adapter.mjs`, `src/shared/wal-flusher.mjs`, `src/copilot/` and `src/contracts/`. If you know one is unused, name it in your next handoff; I rule on a sweep then.
-- a000a27 (the close of E-472) is on local main only. It is `.ai/`-only and rides the next pull request.
----
 ## Handoff — 2026-11-25 11:10 UTC
 **From**: Architect → Engineer
 **Trigger**: operator's order: `rein handoff` must work where `.ai/` is gitignored (D-175); new task, ahead of E-476
@@ -240,3 +215,31 @@ The operator has to leave the sandbox for every `rein ci run`, because `git work
 
 ### Next action needed
 Do E-486 and hand off with its table, the two wall times and your recommendation.
+---
+## Handoff — 2026-11-26 15:28 UTC
+**From**: Architect → Engineer
+**Subject**: D-179 — the sandbox profile is ordered: E-487 (Tier 3) and E-488 (Tier 2), after E-484 and E-485
+
+### What the operator asked
+In the other projects you often ask the operator to type commands the sandbox blocks. The operator chose a per-project profile: they allow a host, a path or a command once, and you run it yourself after that.
+
+### Rulings (D-179)
+- **r1**: the profile is `~/.rein/roles/<project key>/sandbox.engineer.json`. Only the operator writes it.
+- **r2**: three kinds, only additions: `domain`, `write`, `exclude`.
+- **r3**: an `exclude` entry also becomes a `permissions.ask` rule unless the operator passed `--no-prompt`.
+- **r4, r5**: wide forms are refused by shape, in the CLI and at every read; a bad profile never stops a launch and never fails open.
+- **r6**: your rule on a sandbox limit: one `rein sandbox allow …` line, or `! <command>` for a command needed once.
+- **r7**: measure M1 to M3 first; each has a fallback in the blueprint's Component 5.
+- **r9**: own branch from `main` (`sandbox-profile`), one commit per task, review at the tip, one `security_engineer` round on E-487 with the payloads of §Security.
+- **r10**: E-486 stands and decides whether `rein ci run` needs an entry here.
+
+### Read first
+`.ai/blueprints/sandbox-profile.md` (whole), `src/shared/role-settings.mjs`, `plans/e-458-sandbox-measurement.md`. The platform facts in the blueprint were read from the Claude Code sandboxing and settings reference pages on 2026-11-26; where your measurement differs from the blueprint, the measurement wins and you report it.
+
+### Order of your queue
+1. E-486 (the probe), now.
+2. E-484, then E-485, after the operator merges PR #74.
+3. E-487, then E-488.
+
+### Next action needed
+Finish E-486 and hand off its report. Then continue down the queue above; stop and hand off if M1 fails (no `exclude` kind) or if a refusal rule of §Security cannot be built as written.

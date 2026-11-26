@@ -6437,3 +6437,34 @@ The handoff also notes that a SKIPPED row (the pre-push bypass) after a PASS lef
 r6: `rein ci budget set --ruling D-178 fast_tier_seconds=<old>`. r7 and r9: revert the task's commit; each is one commit and neither changes the store's schema.
 
 ---
+
+## D-179 — The operator widens the Engineer's sandbox once per project: a profile of named entries in the role dir
+
+**Date**: 2026-11-26
+**Task**: E-487, E-488; `.ai/blueprints/sandbox-profile.md`
+**Decision**: Rein reads an operator-owned profile, `~/.rein/roles/<project key>/sandbox.engineer.json`, and merges its entries (`domain`, `write`, `exclude`) into the Engineer's settings file at every launch. The operator edits it with `rein sandbox`.
+
+### Why needed
+On 2026-11-26 the operator said that in the other projects the Engineer often asks them to type commands it cannot run in the sandbox, and that this is slow and annoying. The sandbox Rein generates is the same in every project: four hosts, the project writable, no command outside. The operator chose a per-project profile over turning the unsandboxed retry back on and over `! <command>` lines.
+
+### Rulings
+1. **The profile lives in the role dir**, beside `settings.engineer.json`. Neither role can write there, so only the operator widens the lane. It is not in the project and not in `.ai/` (the Engineer can write both; `.ai/` is gitignored in the operator's job repos, D-175).
+2. **Three kinds, and only additions.** `domain` becomes `allowedDomains`, `write` becomes `allowWrite`, `exclude` becomes `excludedCommands`. The profile cannot lift a deny, turn the sandbox off or enable the unsandboxed retry.
+3. **An excluded command asks by default.** Each `exclude` entry also becomes a `permissions.ask` rule, so the operator confirms a run with one key. `--no-prompt` removes that per entry and is the operator's choice; the Engineer never proposes it.
+4. **Wide forms are refused by shape**, in the CLI and again at every read: a bare wildcard domain, `localhost` or an address with no port; a write path at or above the home directory, in `~/.rein`, the Claude config dir or a key store, or inside the project; an excluded shell, interpreter, package runner, `rein`, `git`, `claude` or `tmux`. The lists are in the blueprint's §Security.
+5. **A bad profile never stops a launch and never fails open.** A refused entry is dropped with a line; an unreadable file gives the default sandbox.
+6. **The Engineer's rule changes.** On a sandbox limit it gives the operator one `rein sandbox allow …` line with the narrowest entry, or `! <command>` for a command needed once. It does not ask the operator to run the blocked command by hand.
+7. **Three platform facts are measured first** (the blueprint's Component 5): an exclusion works under `allowUnsandboxedCommands: false`; an `ask` rule prompts over `allow: Bash`; a write path and a `127.0.0.1:port` entry take effect from the `--settings` file. Each has a ruled fallback.
+8. **D-176 r5.** The platform has the settings but no place for them outside the Engineer's lane; Rein adds an input to a file it already writes. It strengthens the proof of the lane: what the Engineer can reach beyond the default is a named, dated entry, where today the command leaves through the operator's hands with no record.
+9. **Tier and order.** E-487 (the measurement, the reader, the merge, the CLI) is Tier 3. E-488 (the rule and the docs) is Tier 2. They go on their own branch after E-484 and E-485.
+10. **E-486 stands.** If the suite runs in the sandbox from an export, `rein ci run` needs no entry; if not, this repository's own profile takes it, by the operator's command.
+
+### Alternatives considered
+1. **Turn `allowUnsandboxedCommands` on for the Engineer** — not chosen by the operator: one general exit for every command, and still an interruption each time.
+2. **A profile in the project (`.ai/sandbox.json`)** — rejected: the Engineer can write it.
+3. **Ready-made profiles per stack** — not built yet: no data on which entries repeat.
+
+### Rollback
+One project: `rein sandbox revoke <n>` or delete the profile file. The feature: revert the two commits; `engineerSettings` returns to its fixed lists and a profile left on disk is ignored.
+
+---

@@ -2707,6 +2707,38 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-11-26T14:52:59.706Z"
+    },
+    {
+      "id": "E-487",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Build the sandbox profile per D-179 and .ai/blueprints/sandbox-profile.md §Components 5, 1, 2 and 3. First measure M1 to M3 on this machine and write plans/e-487-sandbox-profile-measurement.md; apply the ruled fallback for each one that fails. Then add src/shared/sandbox-profile.mjs (read, validate, add, revoke; the refusal rules of §Security; a bad file gives no entries and never throws), merge the valid entries in `engineerSettings` in src/shared/role-settings.mjs (`domain` to allowedDomains, `write` to allowWrite, `exclude` to sandbox.excludedCommands plus a `permissions.ask` rule unless `prompt` is false), print the `[SANDBOX_PROFILE]` and `[SANDBOX_PROFILE_REFUSED]` lines at `rein pane engineer` and `rein start`, and add `rein sandbox list|allow|revoke|check` with the outputs and error lines of §API. `architectSettings` does not read the profile. Acceptance: the file plans/e-487-sandbox-profile-measurement.md holds a result for M1, M2 and M3; `node --test tests/unit/sandbox-profile.test.mjs` passes with 1 row per refusal rule of §Security (at least 12 rows), 1 row that a file that is not JSON gives 0 entries, and 1 row that 65 entries are refused; a unit row shows `engineerSettings` with a 3-entry profile holds the 3 values in the three settings and the default 4 hosts, and `architectSettings` is unchanged by the same file; `rein sandbox allow domain '*' --reason x` exits 1 with `[SANDBOX_PROFILE_INVALID]`; `rein sandbox allow exclude 'bash *' --reason x` exits 1; `rein sandbox allow domain pypi.org --reason x` run in the Engineer's sandbox exits 1 with `[SANDBOX_PROFILE_READONLY]`. One commit.",
+      "created_at": "2026-11-26T15:27:55.331Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-11-26T15:27:55.333Z"
+    },
+    {
+      "id": "E-488",
+      "owner": "Engineer (Claude)",
+      "status": "BLOCKED",
+      "tier": 2,
+      "description": "Write the Engineer's sandbox rule per D-179 r6 and .ai/blueprints/sandbox-profile.md §Component 4: in the canonical ENGINEER.md rulefile, state that on a sandbox limit the Engineer gives the operator one `rein sandbox allow <kind> <value> --reason \"<why>\"` line with the narrowest entry, or `! <command>` for a command needed once, never asks the operator to run the blocked command by hand, and never proposes `--no-prompt`; add `rein sandbox` to the README's command list with the three kinds in one line each. Keep the rulefile within its size limit. Acceptance: `grep -c \"rein sandbox allow\" ENGINEER.md` (the canonical rulefile's path) prints 1 or more; `grep -c \"rein sandbox\" README.md` prints 1 or more; the suite that checks the rulefiles' size and contract passes. One commit.",
+      "created_at": "2026-11-26T15:27:58.341Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [
+        "E-487"
+      ],
+      "ready": false,
+      "blocked_by": [
+        "E-487"
+      ],
+      "updated_at": "2026-11-26T15:27:58.341Z"
     }
   ],
   "stamps": [

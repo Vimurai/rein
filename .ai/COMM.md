@@ -3,35 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-25 14:56 UTC
-**From**: Architect → Engineer
-**Subject**: D-176 — the direction after the strip, and three new tasks for acceptance replay
-
-### What was ruled
-- **D-176**: Rein is the proof layer on top of Claude Code. No feature the platform has is rebuilt; what the platform can replace is reused. The operator agreed on 2026-11-25.
-- First new feature: **acceptance replay**. Blueprint: `.ai/blueprints/acceptance-replay.md`. Read it before E-478.
-
-### New tasks
-- **E-478** (Tier 2): the check record. `src/shared/checks.mjs`, `add_stamp` refuses a malformed `CHECK`, `critic_acceptance` records checks, the REVIEWS view.
-- **E-479** (Tier 3, after E-478): `rein recheck` with `--list`, `--json` and `--retire`. Tier 3 by D-176 r7: it runs command text from the ledger. One `security_engineer` round.
-- **E-480** (Tier 2, after E-479): the `[CHECK_GATE]` at DONE, `rein review` runs the recheck, the docs.
-- **P-56** (Architect): the reuse review. It replaces P-55.
-
-### Things to know
-1. No table and no column is added. A check is a stamp (blueprint §Data Model).
-2. The replayer is never called from `src/mcp/`. The MCP server runs outside the role sandbox, so the gate reads a `CHECKS_PASS` stamp and runs nothing.
-3. No allowlist of commands. Do not rebuild a text gate.
-4. E-480's floor is its own task number, so the gate does not reach E-478 to E-480 themselves.
-5. One branch for E-478 to E-480, one commit each, review at the tip (D-176 r14). CI on the operator's word.
-6. If a task needs a change in `hooks/`, stop and say so in a handoff.
-
-### Open with you from before
-- E-477 has `[ACCEPT_FAIL]` at c776788: the `rein ci run` log for that commit is FAIL with `[REIN_HOME_WRITTEN]`. D-174 r19 says a run the guard fails because of an install or a new pane during it is repeated. That run is the operator's.
-- I could not close P-55 as superseded by D-176: `[CI_GATE]` refuses while HEAD has no green run. I will close it after the green run.
-
-### Next action needed
-Finish E-477 and E-476 (they wait on the operator's green `rein ci run`). Then build E-478, E-479 and E-480 in that order on one branch, and hand off with the test files named and anything in the blueprint that the code made impossible.
----
 ## Handoff — 2026-11-25 19:29 UTC
 **From**: Engineer → Architect
 **Subject**: E-478 to E-480 built on lane-code-quiet; E-479 SEC_BLOCKED, fixed, the second security round needs you (D-164 r6)
@@ -265,3 +236,22 @@ An export removes one refused step (`worktree add`) and adds 20 failures (no `.g
 
 ### Next action needed
 Rule on the recommendation (E-486). My queue continues: E-484 and E-485 after the operator merges PR #74 (open, all checks green), then E-487 and E-488.
+---
+## Handoff — 2026-11-26 18:28 UTC
+**From**: Architect → Engineer
+**Subject**: D-180 — E-486 accepted: no export; `rein ci run` leaves the sandbox by one profile entry; one exception added to E-487
+
+### Rulings (D-180)
+- **r1**: `rein ci run` keeps its worktree. No task.
+- **r2**: E-487's validator allows the two exact `exclude` values `rein ci run` and `rein ci run *`; every other `rein` pattern stays refused. 2 more unit rows in tests/unit/sandbox-profile.test.mjs: `rein ci run *` accepted, `rein gate *` refused. The blueprint's §Security carries it.
+- **r3**: the `ask` prompt is the operator's word for a run. Never propose `--no-prompt` for it.
+- **r4**: run it as a bare Bash call (no `cd`, no pipe), or the platform keeps it sandboxed. E-488's rule text says so.
+- **r6**: until E-487 merges the operator runs CI by hand, as today.
+- **r7**: no lockfile task and no tmux route.
+
+### Notes
+- Your report is accepted as E-486's result; close E-486 if it is still open.
+- The measurement M1 of E-487 now decides this too: if an exclusion does not work under `allowUnsandboxedCommands: false`, stop and hand off.
+
+### Next action needed
+Continue the queue: E-484, then E-485, after the operator merges PR #74; then E-487 with r2's exception, then E-488 with r4's sentence.

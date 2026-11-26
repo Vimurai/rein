@@ -6468,3 +6468,30 @@ On 2026-11-26 the operator said that in the other projects the Engineer often as
 One project: `rein sandbox revoke <n>` or delete the profile file. The feature: revert the two commits; `engineerSettings` returns to its fixed lists and a profile left on disk is ignored.
 
 ---
+
+## D-180 — `rein ci run` stays on a worktree and leaves the sandbox by one profile entry (E-486 ruled)
+
+**Date**: 2026-11-26
+**Task**: E-486 (its report), E-487 (one exception added to its validator); `.ai/blueprints/sandbox-profile.md` §Security
+**Decision**: the Engineer's recommendation is accepted. `rein ci run` is not changed to run from an export. The operator lets the Engineer run it with one `exclude` entry of the sandbox profile (D-179), which asks for one keypress per run.
+
+### Why needed
+E-486 ran the suite twice inside the Engineer's sandbox from an export of `main` (`1030a32`). Both runs failed the same 64 rows: 44 need a tmux server whose socket the sandbox refuses, 20 need a `.git/` at the checkout root. About 49 more rows never ran behind failed guards. The server's `npm install` took 16 minutes through the sandbox's proxy against 3 s outside. An export removes one refused step and can never be green.
+
+### Rulings
+1. **No export.** `rein ci run` keeps `git worktree add`. No task.
+2. **One exception in the profile's validator.** D-179 r4 refuses `rein` as an excluded program. The two exact values `rein ci run` and `rein ci run *` are allowed; every other `rein` pattern stays refused. E-487 builds the exception with 2 unit rows: `rein ci run *` is accepted, `rein gate *` is refused.
+3. **The prompt is the operator's word.** CI runs when the operator is satisfied (D-170 r1). With the `ask` rule of D-179 r3 the Engineer proposes the run and the operator's keypress starts it. The Engineer does not propose `--no-prompt` for this entry either.
+4. **The Engineer calls it bare.** The platform keeps a compound call sandboxed unless every part matches, so the Engineer runs `rein ci run` as its own Bash call, with no `cd` and no pipe. E-488 puts that in the rule text.
+5. **`critic_acceptance` is unchanged** (D-177 r2): it reads CI from the record and does not run it.
+6. **Until E-487 merges** the operator keeps running `rein ci run` by hand.
+7. **Not ordered**: a lockfile for `src/mcp/task-synchronizer-mcp/` and a tmux route inside the sandbox. Outside the sandbox neither costs anything.
+
+### Alternatives considered
+1. **A local `git clone` into `$TMPDIR` in place of the export** — rejected: it may recover the 20 git rows, not the 44 tmux rows.
+2. **Make the entry a built-in default for every project** — rejected: leaving the sandbox is the operator's choice per project (D-179 r1).
+
+### Rollback
+`rein sandbox revoke <n>` removes the entry; reverting E-487's commit removes the exception with the rest of the profile.
+
+---

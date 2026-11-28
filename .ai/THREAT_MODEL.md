@@ -1277,3 +1277,17 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   review 2|3` (E-480) replays without a `--list` step.
 - **Status**: open (E-479 SEC_BLOCKED, 2026-11-25).
 - **Re-probe (D-176 addendum 1 r15, HEAD a8e798d, 2026-11-26)**: F-E479-1 and F-E479-2 re-resist (fixes 4077fe2). The ESC and bidi forms are refused by `add_stamp`, and are left out of the live set when written through `insertStamp` or raw SQL. A `setsid` descendant can no longer hold a run past its limit or its cap. r16 (a8e798d): `add_stamp` refuses CHECKS_PASS, CHECKS_FAIL and CHECK_RETIRED with `[STAMP_RESERVED]`. **New residual (P3, not gating)**: after a run settles, a `setsid` descendant that holds no pipe (for example `setsid sleep 1e9`) keeps running. The group kill does not reach another session. This is availability only, since a command at this trust level could daemonise anyway. **Status**: F-E479-1/2 closed; E-479 SEC_CLEARED.
+
+### T-SANDBOXPROFILE-001 — the operator's sandbox profile widens the Engineer's lane (security_engineer, E-487 review HEAD 1659cc2, 2026-11-28)
+- **Boundary:** `~/.rein/roles/<key>/sandbox.engineer.json`, written only by the operator; merged
+  into `settings.engineer.json` at every `rein pane engineer`.
+- **Threat:** a prompt-injected or mistaken Engineer proposes an entry that is wide in effect; or
+  reaches the file through code that runs outside the sandbox.
+- **PoCs (SECURITY.md E-487 round):** `exclude "bash\t-c *"` passes the first-word check
+  (F-E487-1); `write ~/.local/bin` (holds the `claude` launcher) and `~/.bash_aliases` pass
+  (F-E487-2); `rein ci run *` with `prompt:false` lets Engineer-committed test code write the
+  profile with the operator's rights (F-E487-3).
+- **Mitigations in place:** role-dir write-deny and Edit deny for the Engineer, Architect write list
+  outside `~/.rein`; validation at every read with symlinks resolved; refused entries dropped.
+- **Residual:** any `exclude` of a program that runs project code (`make *`, `npm run *`) is a full
+  exit, by design (§Security "What the validator cannot see"); the prompt is the control.

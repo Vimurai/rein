@@ -189,6 +189,11 @@ Commands:
                  with a throwaway HOME; exit 0 PASS / 1 FAIL / 2 ERROR
   rein ci status [--ref <sha>] [--short] | rein ci list [-n N] | rein ci log [<sha>] [--failed]
                  Read the recorded local CI runs (.ai/state.sqlite ci_runs)
+  rein sandbox list | check | revoke <n>
+  rein sandbox allow domain|write|exclude <value> --reason <text> [--no-prompt]
+                 The Engineer's sandbox profile (D-179): named allowances merged into its
+                 settings at the next rein pane engineer. Operator only; exclude prompts
+                 each run unless --no-prompt
   rein digest build | check
   rein review <1|2|3> [--base <ref>]
                  Review by tier (E-464, D-169 r8): run the deterministic checks on the
@@ -1234,7 +1239,7 @@ migrate_legacy_ai_if_present() {
 # Still NO hooks in a role file (E-208, D-054 option 3): Claude Code merges hook arrays, so a
 # hook here would run twice next to the project's .claude/settings.json.
 _write_role_settings_overlays() {
-  local out="${1:-}" ai_dir="${2:-.ai}" gen
+  local out="${1:-}" ai_dir="${2:-.ai}" gen quiet_profile="${3:-}"
   [[ -d "$ai_dir" ]] || return 0
   gen="$(_rein_helper shared/role-settings.mjs || true)"
   if [[ -z "$gen" ]] || ! command -v node >/dev/null 2>&1; then
@@ -1243,6 +1248,8 @@ _write_role_settings_overlays() {
   fi
   local -a a=(write --ai-dir "$ai_dir")
   [[ -n "$out" ]] && a+=(--out "$out")
+  # $3 non-empty: no [SANDBOX_PROFILE] lines (E-487: they belong to an Engineer launch and rein start).
+  [[ -n "$quiet_profile" ]] && a+=(--no-profile-lines)
   local f rc=0
   while IFS= read -r f; do
     [[ "$f" == "__FAILED__" ]] && { rc=1; continue; }
@@ -5378,7 +5385,8 @@ do_pane() {
   # E-458): neither session can write there, and a file edited since the last launch is
   # overwritten. A failed write refuses the launch — an Architect pane
   # without its file would be unsandboxed.
-  if [[ -z "$_rd" ]] || ! _write_role_settings_overlays "" "$ai_dir" >/dev/null || [[ ! -f "${_rd}/settings.${role}.json" ]]; then
+  local _quiet=""; [[ "$role" == engineer ]] || _quiet=1
+  if [[ -z "$_rd" ]] || ! _write_role_settings_overlays "" "$ai_dir" "$_quiet" >/dev/null || [[ ! -f "${_rd}/settings.${role}.json" ]]; then
     echo "rein pane: could not generate ${_rd:-the role dir}/settings.${role}.json — refusing to launch." >&2
     return 2
   fi
@@ -6525,6 +6533,14 @@ case "$cmd" in
     do_account "${@:2}" ;;
   # E-265 (D-072, local-ci.md): local CI — tests a committed sha in an isolated worktree.
   ci)            do_ci "${@:2}" ;;
+  # E-487 (D-179, sandbox-profile.md §Component 3): the operator's per-project sandbox profile.
+  # Its file is in the role dir, which a role session's sandbox write-denies: a write from inside
+  # one exits 1 [SANDBOX_PROFILE_READONLY] with the line for the operator to run.
+  sandbox)
+    _sp="$(_rein_helper shared/sandbox-profile.mjs || true)"
+    [[ -n "$_sp" ]] || { echo "rein sandbox: sandbox-profile.mjs not found ($(_rein_fix_install))" >&2; exit 1; }
+    command -v node >/dev/null 2>&1 || { echo "rein sandbox: node not found" >&2; exit 1; }
+    node --no-warnings "$_sp" --ai-dir "$(_find_ai_dir)" "${@:2}" ;;
   # E-429 (D-159 r1-r2, harness-fitness.md §Component 1): the digest is built, never written by hand.
   digest)
     _dg="$(_rein_helper shared/digest-build.mjs || true)"

@@ -9268,6 +9268,87 @@
       "summary": "[ACCEPT_PASS] E-488 at b0da7a5 — 4 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `grep -c \"rein sandbox allow\" ENGINEER.md` printed 1, exit 0; root ENGINEER.md cmp-identical to src/templates/ENGINEER.md ‖ 2 | PASS | `grep -c \"rein sandbox\" README.md` printed 3, exit 0 ‖ 3 | PASS | `bash tests/suites/role_provisioning_test.sh` exit 0, PASS=142 FAIL=0, E-460.R01-R08 green (ENGINEER.md 2048 <= 2048 B); rein_sync_test.sh exit 0 ‖ 4 | PASS | `git log 09853ff..HEAD` = only b0da7a5, touching ENGINEER.md, README.md, src/templates/ENGINEER.md",
       "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
       "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-30T16:08:06.399Z",
+      "summary": "[CHECKS_PASS] at 89effa6 — 6 hold, 0 retired",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:08:31.201Z",
+      "summary": "[REVIEW_PASS] E-485 at 89effa6 — 0 FAIL, 2 notes ‖ src/mcp/shared/ci-runs.js:467 D-178 r9 built: no-skip path reads newest PASS/FAIL, falls back to SKIPPED only to refuse; allowSkipped path unchanged ‖ src/mcp/shared/ci-runs.js:171 ciVerdict keeps default (SKIPPED counts) — matches r9's gate scope, noted not a finding ‖ tests/unit/ci-runs.test.mjs:411 4 rows as ordered, extends E-481 rows; row 3 also asserts the DONE-gate line names the skip; 54/54 pass",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_FAIL",
+      "agent": "reviewer",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:08:42.304Z",
+      "summary": "[REVIEW_FAIL] E-484 at 89effa6 (commit ec1482f) — 1 FAIL, 3 notes ‖ FAIL src/bin/rein:5561-5564 `rein ci budget` help still says suites and fast_tier_seconds only move down, fast tier +10%, FAILS; task asks docs calling it a gate be brought in step, gap not named ‖ note src/mcp/shared/ci-budget.js:122 budgetSet still accepts a fast_tier_seconds ruling, which now has no effect on any gate (harmless, consistent with full_seconds) ‖ note .claude/rules/test-harness.md rule 12 and .ai/blueprints/test-economics.md:77 still say ratcheted (outside Engineer reach, flagged to Architect) ‖ note tests/unit/ci-runs.test.mjs: 54/54 pass; both acceptance rows present at :817-820; drift rows cover fast_tier_seconds via DRIFT_FIELDS; grep -c prints 6",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:09:02.327Z",
+      "summary": "[ACCEPT_PASS] E-485 at 89effa6 — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` exit 0, 54 pass 0 fail; 4 E-485 rows in HEAD diff of the test file ‖ 2 | PASS | row \"PASS then a newer SKIPPED, no skip accepted\" passes, asserts [true,\"PASS\",\"self\"] ‖ 3 | PASS | row \"FAIL then a newer SKIPPED, no skip accepted\" passes, asserts [false,\"FAIL\",\"self\"] ‖ 4 | PASS | row \"only SKIPPED, no skip accepted\" passes, asserts [false,\"SKIPPED\",\"self\"] and gate line names the skip ‖ 5 | PASS | row \"FAIL then a newer SKIPPED, skip accepted\" passes, asserts [true,\"SKIPPED\",\"self\"] (ok true) ‖ 6 | PASS | `git log --oneline main..HEAD | grep -c E-485` = 1; 89effa6 touches ci-runs.js and its test only",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:09:43.139Z",
+      "summary": "[REVIEW_PASS] E-485 at dc1ece0 — 0 FAIL, 0 notes ‖ range-diff 5802fcd..89effa6 vs 5802fcd..dc1ece0: E-485 commit identical (=), only E-484 gained src/bin/rein help text ‖ src/mcp/shared/ci-runs.js:146-151,467,502 match D-178 r9 (DONE gate: newest PASS/FAIL decides; only-SKIPPED refuses naming the skip; allowSkipped unchanged) ‖ tests/unit/ci-runs.test.mjs 54/54 pass incl. 4 new rows",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:09:52.036Z",
+      "summary": "[REVIEW_PASS] E-484 at dc1ece0 — 0 FAIL, 2 notes ‖ src/bin/rein:5561 prior FAIL fixed: `bash src/bin/rein ci --help` now says suites only gate (+0), fast_tier_seconds recorded, [BUDGET_DRIFT] flags a rise (D-178 r7) ‖ src/mcp/shared/ci-budget.js:25,149 fast_tier_seconds out of RATCHET, into DRIFT_FIELDS; grep -c prints 6 ‖ tests/unit/ci-runs.test.mjs:817-820 both acceptance rows present; node --test 54/54 pass; drift rows auto-extend via DRIFT_FIELDS ‖ note: tests/suites/rein_ci_test.sh:633 still passes as substring now that summary appends \" (recorded)\" ‖ note: .claude/rules/test-harness.md rule 12 and .ai/blueprints/test-economics.md:77 stale, Architect-owned, already flagged",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:10:10.789Z",
+      "summary": "[ACCEPT_PASS] E-485 at dc1ece0 — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` exit 0, 54 pass 0 fail, 4 new E-485 rows added by dc1ece0 ‖ 2 | PASS | row \"PASS then a newer SKIPPED, no skip accepted\" passes, asserts [ok true, PASS, via self] with allowSkipped false ‖ 3 | PASS | row \"FAIL then a newer SKIPPED, no skip accepted\" passes, asserts [ok false, kind FAIL] ‖ 4 | PASS | row \"only SKIPPED, no skip accepted\" passes, asserts [ok false, kind SKIPPED] and gate line names the skip ‖ 5 | PASS | row \"FAIL then a newer SKIPPED, skip accepted\" passes, asserts ok true (kind SKIPPED) with allowSkipped true ‖ 6 | PASS | `git log --oneline --grep=E-485` shows one commit dc1ece0 (src/mcp/shared/ci-runs.js + test file)",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:10:21.261Z",
+      "summary": "E-484#4 | exit=0 | grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:10:24.367Z",
+      "summary": "[ACCEPT_PASS] E-484 at dc1ece0 — 5 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` (imports ci-budget.js) exit 0, 54 pass 0 fail ‖ 2 | PASS | test row asserts budgetCheck with fast_tier_seconds 2*best is [] (E-484 row), passing in that run ‖ 3 | PASS | test row asserts suites 46 vs best 45 gives [\"[BUDGET_REGRESSION] suites\"], passing; RATCHET = {suites} only ‖ 4 | PASS | `grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js` printed 6 ‖ 5 | PASS | `git log --oneline --grep=E-484` shows one commit, 7e548cd",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]
 }

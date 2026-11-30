@@ -5558,10 +5558,11 @@ Usage: rein ci run [--ref <sha>|HEAD] [--dirty] [--suite-only|--unit-only] [--la
                  and the budget run on shard 1 only; a shard run never certifies a commit
                  ('rein ci status' reports SHARD i/N) and never writes the census baseline.
   --keep         Keep the worktree and throwaway HOME for debugging.
-  budget         The test budget (E-303): suites and fast_tier_seconds only move down — a
-                 full run over the best recorded value (slack: suites +0, fast tier +10%)
-                 FAILS. 'set --ruling D-###' is the only way to raise it. full_seconds is
-                 recorded. (The test_lines ratchet was retired in E-464, D-169 r9.)
+  budget         The test budget (E-303): suites only move down — a full run with more
+                 suites than the best recorded value (slack +0) FAILS. 'set --ruling D-###'
+                 is the only way to raise it. fast_tier_seconds, full_seconds and the peak
+                 memory fields are recorded, not ratcheted (D-178 r7): a [BUDGET_DRIFT] line
+                 flags a rise. (The test_lines ratchet was retired in E-464, D-169 r9.)
 
 Per-machine environment (E-343, D-108): the run starts from an empty environment. A project
 service this machine runs differently (a port, a local URL) is listed in the gitignored

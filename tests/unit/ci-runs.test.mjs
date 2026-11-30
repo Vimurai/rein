@@ -800,12 +800,12 @@ test("E-303: an equal or lower measurement passes and, once recorded, is the new
     assert.deepEqual(budgetCheck(budgetBest(db).best, lower), [], "lower passes");
     budgetRow(db, lower, { sha: "d".repeat(40), started_at: "2026-09-17T11:00:00Z" });
     assert.equal(budgetBest(db).best.suites, 44);
-    assert.equal(budgetCheck(budgetBest(db).best, BUDGET).map((r) => r.field).join(), "suites,fast_tier_seconds",
+    assert.equal(budgetCheck(budgetBest(db).best, BUDGET).map((r) => r.field).join(), "suites",
       "the old numbers are now over budget: the ratchet only moves down");
   } finally { done(); }
 });
 
-test("E-303: the slacks — fast tier +10%; full_seconds and memory are recorded, not ratcheted; test_lines is retired (E-464)", () => {
+test("E-303: the slacks — suites +0; fast tier, full_seconds and memory are recorded, not ratcheted (D-178 r7); test_lines is retired (E-464)", () => {
   const { db, done } = freshDb();
   try {
     budgetRow(db, { ...BUDGET, test_lines: 39444 });   // a row written before E-464
@@ -814,10 +814,12 @@ test("E-303: the slacks — fast tier +10%; full_seconds and memory are recorded
     assert.deepEqual(budgetCheck(best, { test_lines: 99999 }), [], "no test_lines ratchet");
     assert.throws(() => budgetSet(db, "D-169", { test_lines: 1 }), /unknown budget field/);
     assert.doesNotMatch(budgetSummary(budgetBest(db)), /test_lines/, "`rein ci budget` prints no test_lines");
-    assert.deepEqual(budgetCheck(best, { fast_tier_seconds: 40 }), []);
-    assert.equal(budgetCheck(best, { fast_tier_seconds: 41 })[0].field, "fast_tier_seconds");
+    assert.deepEqual(budgetCheck(best, { ...BUDGET, fast_tier_seconds: 2 * best.fast_tier_seconds }), [],
+      "E-484: twice the best fast tier is no [BUDGET_REGRESSION]");
+    assert.deepEqual(budgetCheck(best, { ...BUDGET, fast_tier_seconds: 2 * best.fast_tier_seconds, suites: 46 }).map(regressionLine).map((l) => l.split(":")[0]),
+      ["[BUDGET_REGRESSION] suites"], "E-484: one more suite is still a regression");
     assert.deepEqual(budgetCheck(best, { full_seconds: 9999, peak_rss_mb: 9999 }), []);
-    assert.deepEqual(Object.keys(RATCHET).sort(), ["fast_tier_seconds", "suites"]);
+    assert.deepEqual(Object.keys(RATCHET), ["suites"]);
   } finally { done(); }
 });
 
@@ -856,37 +858,37 @@ test("E-303: raising the budget needs a D-### ruling, which is written into the 
 const R = "a".repeat(40), DESC = "d".repeat(40), SIDE = "5".repeat(40), GONE = "0".repeat(40);
 const ancestry = (a, b) => (a === R && b === DESC ? true : a === R && b === SIDE ? false : null);
 const rulingAt = (db, at) => {
-  budgetRow(db, { ...BUDGET, fast_tier_seconds: 60 }, { sha: R, started_at: "2026-11-18T09:00:00Z" });
-  budgetSet(db, "D-164", { fast_tier_seconds: 50 }, at ? { at } : {});
+  budgetRow(db, { ...BUDGET, suites: 60 }, { sha: R, started_at: "2026-11-18T09:00:00Z" });
+  budgetSet(db, "D-164", { suites: 50 }, at ? { at } : {});
 };
 test("E-443: a run on a commit that does not contain the ruled commit leaves the value as ruled (census run 107)", () => {
   const { db, done } = freshDb();
   try {
     rulingAt(db, R);
-    budgetRow(db, { ...BUDGET, fast_tier_seconds: 40 }, { sha: SIDE, started_at: "2026-11-18T10:00:00Z" });
+    budgetRow(db, { ...BUDGET, suites: 40 }, { sha: SIDE, started_at: "2026-11-18T10:00:00Z" });
     const cur = budgetBest(db, { contains: ancestry });
-    assert.equal(cur.best.fast_tier_seconds, 50);
+    assert.equal(cur.best.suites, 50);
     assert.equal(cur.rulingSha, R);
-    assert.match(budgetSummary(cur), /fast_tier_seconds 50.*ruled by D-164 at aaaaaaa/);
+    assert.match(budgetSummary(cur), /suites 50.*ruled by D-164 at aaaaaaa/);
   } finally { done(); }
 });
 test("E-443: a descendant run with a lower value lowers it, and the line names that run", () => {
   const { db, done } = freshDb();
   try {
     rulingAt(db, R);
-    budgetRow(db, { ...BUDGET, fast_tier_seconds: 45 }, { sha: DESC, started_at: "2026-11-18T10:00:00Z" });
+    budgetRow(db, { ...BUDGET, suites: 45 }, { sha: DESC, started_at: "2026-11-18T10:00:00Z" });
     const cur = budgetBest(db, { contains: ancestry });
-    assert.equal(cur.best.fast_tier_seconds, 45);
-    assert.match(budgetSummary(cur), /ruled by D-164 at aaaaaaa \(fast_tier_seconds 50\); lowest contained run dddddddd?: fast_tier_seconds 45/);
+    assert.equal(cur.best.suites, 45);
+    assert.match(budgetSummary(cur), /ruled by D-164 at aaaaaaa \(suites 50\); lowest contained run dddddddd?: suites 45/);
   } finally { done(); }
 });
 test("E-443: a run whose ancestry cannot be read does not lower it (unknown sha, no git, no reader)", () => {
   const { db, done } = freshDb();
   try {
     rulingAt(db, R);
-    budgetRow(db, { ...BUDGET, fast_tier_seconds: 30 }, { sha: GONE, started_at: "2026-11-18T10:00:00Z" });
-    assert.equal(budgetBest(db, { contains: ancestry }).best.fast_tier_seconds, 50, "unknown sha");
-    assert.equal(budgetBest(db).best.fast_tier_seconds, 50, "no ancestry reader at all");
+    budgetRow(db, { ...BUDGET, suites: 30 }, { sha: GONE, started_at: "2026-11-18T10:00:00Z" });
+    assert.equal(budgetBest(db, { contains: ancestry }).best.suites, 50, "unknown sha");
+    assert.equal(budgetBest(db).best.suites, 50, "no ancestry reader at all");
   } finally { done(); }
 });
 test("E-443: a ruling row written before E-443 (no recorded commit) reads as its own run's commit", () => {
@@ -894,10 +896,10 @@ test("E-443: a ruling row written before E-443 (no recorded commit) reads as its
   try {
     rulingAt(db, null);
     db.prepare("UPDATE ci_runs SET budget_ruled_sha = NULL").run();
-    budgetRow(db, { ...BUDGET, fast_tier_seconds: 44 }, { sha: DESC, started_at: "2026-11-18T10:00:00Z" });
+    budgetRow(db, { ...BUDGET, suites: 44 }, { sha: DESC, started_at: "2026-11-18T10:00:00Z" });
     const cur = budgetBest(db, { contains: ancestry });
     assert.equal(cur.rulingSha, R, "the ruling row's own sha");
-    assert.equal(cur.best.fast_tier_seconds, 44);
+    assert.equal(cur.best.suites, 44);
   } finally { done(); }
 });
 
@@ -918,7 +920,7 @@ test("E-303: a fresh store has no budget yet (the first green run sets it)", () 
 // ── E-366 (D-118 r1): timing and RSS are recorded, never ratcheted — a drift LINE only ──
 // Extends the E-303 rows: one row per drift field per side of the 25% threshold. Four green runs
 // at the base value, then the latest; the median of those five is the base.
-const DRIFT_BASE = { full_seconds: 400, peak_rss_mb: 200, peak_sum_rss_mb: 2000 };
+const DRIFT_BASE = { fast_tier_seconds: 20, full_seconds: 400, peak_rss_mb: 200, peak_sum_rss_mb: 2000 };
 const DRIFT_ROWS = DRIFT_FIELDS.flatMap((f) => [
   { field: f, latest: Math.floor(DRIFT_BASE[f] * 1.25), want: [] },                                      // +25%: at the threshold, no line
   { field: f, latest: Math.floor(DRIFT_BASE[f] * 1.25) + 1, want: [f] },                                 // just over it: a line

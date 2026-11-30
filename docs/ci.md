@@ -73,8 +73,10 @@ Every green run records:
 | Field | Ratchet |
 | :--- | :--- |
 | `suites` | may not grow (+0) |
-| `fast_tier_seconds` | +10 % slack |
-| `full_seconds`, `peak_rss_mb`, `peak_sum_rss_mb` | recorded, not ratcheted (host load makes them noisy) |
+| `fast_tier_seconds`, `full_seconds`, `peak_rss_mb`, `peak_sum_rss_mb` | recorded, not ratcheted (host load makes them noisy) |
+
+A recorded field never fails a run. When the latest green run is more than 25 % over the median of
+the last five on one of them, `rein ci status` and `rein doctor` print a `[BUDGET_DRIFT]` line.
 
 The `test_lines` ratchet was retired (D-169 r9): time is the cost; one test per behaviour at the
 cheapest layer is a rule the `reviewer` applies.
@@ -84,7 +86,7 @@ fails with `[BUDGET_REGRESSION]`, naming the field. No flag lifts it. To raise a
 decision and write it into the record:
 
 ```bash
-rein ci budget set --ruling D-042 fast_tier_seconds=45
+rein ci budget set --ruling D-042 suites=46
 ```
 
 ## Hosted CI

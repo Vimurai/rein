@@ -116,6 +116,9 @@ Engineer, which builds, reviews by tier, and closes each task with `rein done`. 
 | `rein archive`, `rein digest build` | Keep the record short; rebuild the digest. |
 | `rein state import` | Bring this machine's index up to what git tracks. |
 | `rein ci run` | Test a committed sha in a clean worktree; the pre-push hook requires it. |
+| `rein sandbox allow domain <host> --reason <why>` | Let the Engineer's sandbox reach one more host. |
+| `rein sandbox allow write <path> --reason <why>` | Let the Engineer's sandbox write one more path. |
+| `rein sandbox allow exclude <command> --reason <why>` | Run one command outside the sandbox, after a prompt. |
 
 Every command, including team mode, accounts and releases: [docs/commands.md](docs/commands.md).
 

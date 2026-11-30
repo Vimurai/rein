@@ -404,6 +404,34 @@ test("E-481: only an ERROR row and no tested ancestor is refused as ERROR, and t
   } finally { done(); }
 });
 
+// E-485 (D-178 r9): extends the E-481 rows above — a SKIPPED row is a bypass, not a verdict on the
+// tree. At 4d6385f the operator's no-op REIN_CI_SKIP push after a PASS left the sha refused by the
+// DONE gate. Without allowSkipped (the DONE gate) the newest PASS or FAIL decides; with it (the push
+// gate) the newest of PASS, FAIL and SKIPPED decides, as before.
+const SKIP_ROWS = [
+  { name: "PASS then a newer SKIPPED, no skip accepted → certified via self", first: "PASS", allowSkipped: false, want: [true, "PASS", "self"] },
+  { name: "FAIL then a newer SKIPPED, no skip accepted → refused as FAIL", first: "FAIL", allowSkipped: false, want: [false, "FAIL", "self"] },
+  { name: "only SKIPPED, no skip accepted → refused as SKIPPED", first: null, allowSkipped: false, want: [false, "SKIPPED", "self"] },
+  { name: "FAIL then a newer SKIPPED, skip accepted → certified by the skip", first: "FAIL", allowSkipped: true, want: [true, "SKIPPED", "self"] },
+];
+for (const r of SKIP_ROWS) {
+  test(`E-485: ${r.name}`, () => {
+    const { d, db, done } = freshDb();
+    try {
+      const tested = gitRepo(d).commit("src/a.js", "1", "code");
+      if (r.first) recordCiRun(db, base({ sha: tested, status: r.first }));
+      const id = recordCiSkip(db, { sha: tested, reason: "no-op push" });
+      db.prepare("UPDATE ci_runs SET started_at = '2026-09-17T11:00:00Z' WHERE id = ?").run(id);
+      const c = certifyingRunFor(db, d, tested, { allowSkipped: r.allowSkipped });
+      assert.deepEqual([c.ok, c.kind, c.via], r.want);
+      if (!r.first) {
+        const g = checkCiDoneGate(db, d, {});
+        assert.match(g.message, new RegExp(`its only run, #${id}, is SKIPPED — a bypass \\(no-op push\\)`), "the refusal names the skip");
+      }
+    } finally { done(); }
+  });
+}
+
 // E-386 (D-135 r3): extends the verdict and certifyingRunFor tests above — one shard of a run
 // tests part of the suite, so it is recorded and listed but never certifies a commit.
 test("a shard PASS never certifies: not its sha, not as an ancestor, never as a team record", (t) => {

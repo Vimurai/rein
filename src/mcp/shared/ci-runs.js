@@ -140,10 +140,13 @@ export function latestCiRun(db, sha, { certifying = false } = {}) {
 /**
  * E-481 (D-177 r1): the newest certifying row that is a verdict. An ERROR run tested nothing to
  * its end, so it neither certifies nor hides an older PASS, FAIL or SKIPPED row for the sha.
+ * E-485 (D-178 r9): with `skipped: false` a SKIPPED row (a bypass, not a verdict on the tree) is
+ * not looked at either, so it cannot hide an older PASS or FAIL where a skip is not accepted.
  */
-export function verdictRun(db, sha) {
+export function verdictRun(db, sha, { skipped = true } = {}) {
+  const not = skipped ? "('ERROR')" : "('ERROR', 'SKIPPED')";
   return db.prepare(
-    `SELECT * FROM ci_runs WHERE sha = ? AND ${CERTIFYING_SQL} AND status != 'ERROR' ORDER BY started_at DESC, id DESC LIMIT 1`,
+    `SELECT * FROM ci_runs WHERE sha = ? AND ${CERTIFYING_SQL} AND status NOT IN ${not} ORDER BY started_at DESC, id DESC LIMIT 1`,
   ).get(sha) || null;
 }
 
@@ -440,6 +443,8 @@ export function aiOnlyAncestor(repoRoot, ancestor, sha) {
  *
  *   1. its own newest non-dirty PASS, FAIL or SKIPPED row decides, if it has one (PASS → ok;
  *      anything else → no; a SKIPPED row counts only with allowSkipped — the pre-push bypass).
+ *      E-485 (D-178 r9): without allowSkipped the newest PASS or FAIL row decides and SKIPPED
+ *      rows are not looked at; with only SKIPPED rows the sha is refused, kind "SKIPPED";
  *      E-481 (D-177 r1): an ERROR row is not a verdict — it neither certifies nor hides an
  *      older row, and with only ERROR rows the sha is treated as having none; a refusal then
  *      reports kind "ERROR", via "self", with the ERROR row;
@@ -459,7 +464,7 @@ export function aiOnlyAncestor(repoRoot, ancestor, sha) {
  */
 export function certifyingRunFor(db, repoRoot, sha, { allowSkipped = false, aiDir = null } = {}) {
   const warnings = [];
-  const own = verdictRun(db, sha);
+  const own = verdictRun(db, sha, { skipped: allowSkipped }) || (allowSkipped ? null : verdictRun(db, sha));
   if (own) {
     const ok = own.status === "PASS" || (allowSkipped && own.status === "SKIPPED");
     return { ok, kind: own.status, via: "self", row: own, record: null, differs: [], warnings };
@@ -491,9 +496,10 @@ export function certifyingRunFor(db, repoRoot, sha, { allowSkipped = false, aiDi
   };
 }
 
-/** Why a refusal's own run does not certify: "its run is FAIL", or the ERROR run by id (E-481). */
+/** Why a refusal's own run does not certify: "its run is FAIL", the ERROR run by id (E-481), or the skip (E-485). */
 export function ownRunWhy(c) {
   if (c.kind === "ERROR") return `its only run, #${c.row.id}, is ERROR — it tested nothing to its end`;
+  if (c.kind === "SKIPPED") return `its only run, #${c.row.id}, is SKIPPED — a bypass (${c.row.skip_reason || "no reason"}), not a test`;
   return `its run is ${c.kind}`;
 }
 

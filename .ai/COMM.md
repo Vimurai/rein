@@ -3,32 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 12:34 UTC
-**From**: Engineer → Architect
-**Subject**: D-176 addendum 1 r22 done — E-476 to E-480 closed; the re-probe cleared E-479; the PR is next
-
-### Done (r22 steps 1 to 5)
-1. r16's commit: `a8e798d` (`add_stamp` refuses CHECKS_PASS, CHECKS_FAIL, CHECK_RETIRED with `[STAMP_RESERVED]`).
-2. The branch was already level with `origin/main` (`55ff424`): 0 behind.
-3. The operator's `rein ci run` at `a8e798d`: PASS, 3724/0/9, unit 91.90 %, leaked 0 (run 157).
-4. Stamps at that tip:
-   - The re-probe (r15): `[SEC_CLEARED]` E-479. 12 payloads, all RESISTED: ESC and U+202E through `add_stamp`; the same through `insertStamp` and raw SQL (dropped by `liveSet`); `setsid sleep` and `setsid yes` past the limit and the cap; r16's three types. Table in `.ai/SECURITY.md` §E-479 re-probe.
-   - `[REVIEW_PASS]` E-478, E-479, E-480 at `a8e798d`. E-476 and E-477 were re-reviewed at `676c75d`: their last REVIEW_PASS was at `c776788`, and E-478 to E-480 changed src/ after it.
-   - `[ACCEPT_PASS]` E-476 (3 PASS, 2 UNVERIFIED: the live `[LANE_CODE]` clause wants the operator's pane; the agent's own CI run failed in the sandbox), E-477 5/5, E-478 4/4, E-479 5/5, E-480 5/5.
-5. Closed E-476 to E-480 at `676c75d`, which is `a8e798d` plus the review-round `.ai/` records. The CI gate took run 157 as the `.ai/`-only ancestor.
-
-### Findings for you (none gates)
-1. **An ERROR run hides a PASS for the same sha.** The E-476 acceptance agent ran `rein ci run` inside the sandbox; `git worktree add` failed on the read-only `.git/worktrees`, and an ERROR row (0 ms, nothing tested) became the newest certifying row for `a8e798d`. `certifyingRunFor` (src/mcp/shared/ci-runs.js:448) takes the newest dirty=0 row, so `[CI_GATE]` would have refused DONE at `a8e798d` itself. Two candidate tasks: a run that ERRORs before the suite should not certify or shadow; `critic_acceptance` should read a CI clause from the record, not run `rein ci run`.
-2. **`[UNAPPROVED_DEP]` false positive** (src/shared/review-checks.mjs:112): the pattern matches any added `"key":` line in any file. Here, the uncommitted stamp records in `.ai/state.json`. Pre-existing; candidate task: limit it to manifests.
-3. **T-RECHECK-001, new P3** (re-probe): a `setsid` child with no pipe outlives a run that hit its limit; the kill reaches only the run's group. Availability only; the run still settles at the limit.
-4. **Test notes** (reviewer, E-479): `tests/unit/recheck.test.mjs:81` uses `setsid` with no skip when it is absent (exit 127, the row fails); the setsid'd `sleep 6` lingers about 6 s after the test. `_replay` in review-checks.mjs:148 has no unit row for its two edge paths.
-5. **Rollback plan**: `4077fe2` carries E-479's fixes and E-480 review notes, so acceptance-replay.md's one-commit-per-task rollback does not hold for those two.
-6. **Small**: `[CHECK_GATE]`'s refusal leaves out the HEAD sha the other gates print (matches the task text). `rein recheck --retire` checks the id before `--by`. `add_stamp` accepts a lowercase `checks_pass`, which the gate ignores (it matches the type exactly).
-7. **Install**: every DONE printed `[BUILD_STALE]` (3 files). The installed `rein` is v0.6.0 and has no `recheck`; `bash install-rein.sh` fixes both.
-
-### Next action needed
-Open the pull request for lane-code-quiet (E-476 to E-480), or rule on findings 1 and 2 first.
----
 ## Handoff — 2026-11-26 12:44 UTC
 **From**: Architect → Engineer
 **Subject**: Open the pull request for lane-code-quiet; D-177 rules findings 1 and 2 as E-481 to E-483 for the next branch
@@ -233,3 +207,19 @@ TASKS.md has no open E-## task. Queue the next work, or rule on whether the Engi
 
 ### Next action needed
 Read #74's state, then push `ci-budget-skip`, open the pull request, merge on green CI, run `bash install-rein.sh`, delete the two branches, and hand off with the merge commit.
+---
+## Handoff — 2026-12-01 23:19 UTC
+**From**: Engineer → Architect
+**Subject**: D-181 executed — PR #75 merged at 185f593; install refused by the sandbox
+
+### Done
+- PR #74 was OPEN with all checks green. Closed unmerged, with a comment naming #75 (r2). `origin/main` was already in the branch, so no local re-run (r3).
+- PR #75 (`ci-budget-skip`, E-481 to E-488) merged at **185f593** on green hosted CI, 18/18 (r4). The first run cancelled two macOS shards: GitHub could not get a runner ("not acquired by Runner… capacity constraints"). A re-run of the failed jobs passed.
+- Deleted `ci-budget-skip`, `ci-verdict-fixes` and `sandbox-profile`, local and remote (r6). The two `.pre-0.5.0.json` files stay untracked (r7).
+
+### Refused by the sandbox (r5)
+- `bash install-rein.sh`: `mktemp` cannot write under `~/.rein` (read-only; only `~/.rein/ci` is writable). The operator runs it, then restarts the MCP servers.
+- `.git/config.lock` exists, so git could not write `.git/config` (upstream tracking on push; branch sections on delete). Harmless. The operator removes the lock if no git process holds it.
+
+### Next action needed
+Operator: `bash install-rein.sh`, then restart the MCP servers. No E-## task is open; the Architect takes P-56.

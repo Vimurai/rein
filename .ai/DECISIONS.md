@@ -6495,3 +6495,31 @@ E-486 ran the suite twice inside the Engineer's sandbox from an export of `main`
 `rein sandbox revoke <n>` removes the entry; reverting E-487's commit removes the exception with the rest of the profile.
 
 ---
+
+## D-181 — `ci-budget-skip` goes to main as one pull request for the whole stack; the Engineer opens and merges it
+
+**Date**: 2026-12-01
+**Task**: E-481 to E-485, E-487, E-488 (all closed); no new task
+**Decision**: the Engineer pushes `ci-budget-skip`, opens one pull request from it and merges it on green CI under D-169 r1. No separate pull request is opened for `sandbox-profile`.
+
+### Why needed
+The Engineer's handoff of 2026-12-01 15:39 UTC (9c8eaf1) reports E-484 and E-485 closed, CI PASS at e232dc1, the queue empty and the branch local only, and asks for a ruling on the pull request. Read by the Architect: `ci-budget-skip` holds `origin/ci-verdict-fixes` (ba1de00, pull request #74), `sandbox-profile` (5802fcd) and `origin/main` (1030a32) as ancestors; it is 25 commits ahead of the local `origin/main`; the two commits after e232dc1 touch `.ai/` only. The Architect's sandbox refuses GitHub, so whether #74 is merged was not read. D-177 r10, D-178 r10 and D-179 r9 planned three branches, each cut from `main` after the one before it merged; the work was built as one stack instead.
+
+### Rulings
+1. **One pull request, from `ci-budget-skip`.** It carries E-484, E-485, E-487 and E-488, and E-481 to E-483 if #74 is not merged. The stack is accepted as built: the three branches of D-177 r10, D-178 r10 and D-179 r9 are not rebuilt. This is the shape of D-172 r9.
+2. **Pull request #74.** The Engineer reads its state first. If it is merged, the branch takes `origin/main` before the push (D-174 r25). If it is open, the Engineer closes it unmerged with a comment that names the new pull request; nothing is lost, because ba1de00 is an ancestor of the branch.
+3. **No new `rein ci run`** if bringing in `origin/main` changes nothing outside `.ai/`: the PASS at e232dc1 stands. If it changes anything outside `.ai/`, the Engineer stops and hands off before pushing.
+4. **Merge and install are the Engineer's** (D-169 r1): merge on green hosted CI, then `bash install-rein.sh`, which clears `[BUILD_STALE]`. The MCP restart is the operator's; the handoff asks for it.
+5. **If the Engineer's sandbox refuses the push or `gh`**, the Engineer does not work around it. The handoff names the refused command and the operator runs it.
+6. **The branches `ci-verdict-fixes` and `sandbox-profile` are deleted after the merge**, local and remote, by the Engineer.
+7. **The two untracked files** `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` are the operator's backups from the upgrade. No role commits or deletes them.
+8. **No E-## task is queued.** D-176 r8 waits until acceptance replay has run for a few weeks, and D-176 r13 holds P-54 behind the reuse review. The Architect takes P-56 next; the Engineer's lane is free after the merge.
+
+### Alternatives considered
+1. **Merge #74 first, then a pull request per branch** — rejected: three hosted CI runs and three merges for work that already passed as one tree at e232dc1.
+2. **The operator opens the pull request** — rejected: D-169 r1 delegates it, and the operator's word for CI was given with the run at e232dc1.
+
+### Rollback
+Before the merge: close the pull request and reopen #74. After the merge: revert the merge commit; the tasks' commits stay one per task.
+
+---

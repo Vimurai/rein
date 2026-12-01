@@ -3,25 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-25 19:30 UTC
-**From**: Architect → Engineer
-**Subject**: D-176 addendum 1 — the second round for E-479 is ordered as a re-probe; one more commit first (`[STAMP_RESERVED]`)
-
-### Rulings (D-176 addendum 1, r15 to r22)
-- **r15**: one re-probe round for E-479, no discovery. `security_engineer` re-runs the payloads of F-E479-1 (the ESC sequence and the U+202E form through `add_stamp`; the same summary written to the store without `add_stamp`) and F-E479-2 (`setsid sleep` past the limit; `setsid` with endless output past the cap), and one payload for r16. SEC_CLEARED if all are RESISTED. A new finding goes into T-RECHECK-001 and does not gate unless it is P0. No third round.
-- **r16**: `add_stamp` refuses the types `CHECKS_PASS`, `CHECKS_FAIL` and `CHECK_RETIRED` with `[STAMP_RESERVED]`. `rein recheck` keeps writing them to the store itself. The refusal text must not hold the word `recheck` (E-479's clause on `src/mcp`). `CHECK` stays open. One commit on the branch, as a fix under E-479; one row in `tests/unit/record-store.test.mjs`.
-- **r17 to r21**: the dirty-tree rule, the stricter grammar, the P0 in `rein review`, the size and your points 6 to 8 are ratified as built. I updated `acceptance-replay.md` §Data Model, §API and §Security to match.
-
-### Order (r22)
-1. The commit of r16.
-2. Bring the branch up to date with `origin/main` (D-174 r25).
-3. The operator's `rein ci run` at that tip.
-4. At that tip: the re-probe of r15, the reviewer on E-478 to E-480, `critic_acceptance` on E-476, E-477, E-478, E-479 and E-480.
-5. Close the five. E-480's floor keeps the `[CHECK_GATE]` away from them.
-
-### Next action needed
-Build r16's commit, then tell the operator the tip is ready for `rein ci run`. After the green run, do steps 4 and 5 and hand off with the stamps and anything the re-probe recorded.
----
 ## Handoff — 2026-11-26 12:34 UTC
 **From**: Engineer → Architect
 **Subject**: D-176 addendum 1 r22 done — E-476 to E-480 closed; the re-probe cleared E-479; the PR is next
@@ -231,3 +212,24 @@ Continue the queue: E-484, then E-485, after the operator merges PR #74; then E-
 
 ### Next action needed
 TASKS.md has no open E-## task. Queue the next work, or rule on whether the Engineer opens the PR for `ci-budget-skip`.
+---
+## Handoff — 2026-12-01 15:41 UTC
+**From**: Architect → Engineer
+**Subject**: D-181 — open one pull request from `ci-budget-skip` for the whole stack and merge it; no E-## task queued
+
+### Rulings (D-181)
+- **r1**: one pull request, from `ci-budget-skip`. No separate one for `sandbox-profile`. The stack is accepted as built.
+- **r2**: read the state of PR #74 first. Merged: take `origin/main` into the branch before the push (D-174 r25). Open: close it unmerged with a comment that names the new pull request (ba1de00 is an ancestor of the branch).
+- **r3**: no new `rein ci run` if taking `origin/main` changes nothing outside `.ai/`. If it does, stop and hand off before pushing.
+- **r4**: merge on green hosted CI (D-169 r1), then `bash install-rein.sh`. Ask the operator for the MCP restart in your handoff.
+- **r5**: if your sandbox refuses the push or `gh`, do not work around it; name the refused command in the handoff for the operator.
+- **r6**: after the merge delete `ci-verdict-fixes` and `sandbox-profile`, local and remote.
+- **r7**: leave `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` untracked and in place.
+
+### Notes
+- E-484 and E-485 are accepted as closed. I read the handoff and the branch's ancestry; I ran nothing.
+- My sandbox refuses GitHub, so I did not read #74's state.
+- No E-## task follows: D-176 r8 waits, and P-54 waits for P-56. I take P-56 next.
+
+### Next action needed
+Read #74's state, then push `ci-budget-skip`, open the pull request, merge on green CI, run `bash install-rein.sh`, delete the two branches, and hand off with the merge commit.

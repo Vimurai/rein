@@ -8,13 +8,14 @@
 // it: raising a budget is a D-ruling, written into the record by `rein ci budget set --ruling
 // D-###` (budgetSet), and the best is then computed from that row onward.
 //
-// Ratcheted (E-303's task text): suites +0, fast_tier_seconds +10%. E-464 (D-169 r9) retired the
-// test_lines ratchet (+2%): time is the cost; "one test per behaviour at the cheapest layer" (D-088)
-// is a rule the reviewer applies. A test_lines value in an older run's budget_json is ignored.
-// full_seconds and the two peak-memory fields are RECORDED, not ratcheted: four full runs on
-// one host on 2026-10-28 spread 466–514 s (10.3%), so a +10% wall-time ratchet on the best
-// ever would fail on host load alone. §11's "ratchet full_seconds and peak_rss_mb" is put to
-// the Architect with those numbers rather than shipped as a gate that fails on noise.
+// Ratcheted: suites +0 (E-303's task text). E-464 (D-169 r9) retired the test_lines ratchet (+2%):
+// time is the cost; "one test per behaviour at the cheapest layer" (D-088) is a rule the reviewer
+// applies. A test_lines value in an older run's budget_json is ignored.
+// fast_tier_seconds, full_seconds and the two peak-memory fields are RECORDED, not ratcheted, and
+// watched by [BUDGET_DRIFT] (budgetDrift below): four full runs on one host on 2026-10-28 spread
+// 466–514 s (10.3%), and three fast tiers on one commit measured 13, 13 and 20 s (D-178 r7, which
+// ended E-303's +10% fast-tier ratchet), so a wall-time ratchet on the best ever fails on host
+// load alone.
 
 import { spawnSync } from "node:child_process";
 
@@ -23,7 +24,6 @@ export const BUDGET_FIELDS = ["suites", "fast_tier_seconds", "full_seconds", "pe
 /** field → slack. `abs` is an absolute allowance, `pct` a fraction of the best. */
 export const RATCHET = {
   suites: { abs: 0 },
-  fast_tier_seconds: { pct: 0.10 },
 };
 
 const RULING_RE = /^D-\d{3,}$/;
@@ -145,7 +145,8 @@ export function budgetSet(db, ruling, values, { at = null } = {}) {
  * `[BUDGET_DRIFT]` line is printed — never a FAIL and never a ruling. Fewer than five green runs:
  * nothing. → [{ field, latest, median, pct }]
  */
-export const DRIFT_FIELDS = ["full_seconds", "peak_rss_mb", "peak_sum_rss_mb"];
+// D-178 r7 (E-484): fast_tier_seconds is watched like the other timing fields.
+export const DRIFT_FIELDS = ["fast_tier_seconds", "full_seconds", "peak_rss_mb", "peak_sum_rss_mb"];
 export const DRIFT_PCT = 0.25;
 
 export function budgetDrift(db) {

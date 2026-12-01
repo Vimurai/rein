@@ -6410,3 +6410,116 @@ At `a8e798d` the acceptance agent for E-476 ran `rein ci run` inside its sandbox
 Revert the commit of the task concerned; each of the three is one commit and none changes the store's schema. Reverting ruling 1 brings back the newest-row rule, ruling 2 the agent's old text, ruling 3 the old pattern.
 
 ---
+
+## D-178 — D-177 addendum 1 — `fast_tier_seconds` is raised to 18 now and stops being a gate; a SKIPPED row does not hide a verdict where a skip is not accepted
+
+**Date**: 2026-11-26
+**Task**: E-481, E-482, E-483 (unblocked); the two E-## tasks registered with this entry
+**Decision**: rulings r6 to r10 on the Engineer's handoff of 2026-11-26 14:26 UTC.
+
+### Why needed
+Three operator runs at `9ede277` were green in the suite (3732/0/9, leaked 0) and failed on the budget alone: `fast_tier_seconds` measured 13, 13 and 20 against a limit of 12 (best 11 plus 10 %). `main` at `4d6385f` measured 11.55 s. The host load during those runs moved between 3 and 18. D-ruling "E-303 timing ratchet" kept this one timing field as a gate because no spread had been seen; the spread is now on record, 13 to 20 on one commit. The same ruling's reason applies: a ratchet that cannot tell load from regression is noise, and noise trains the operator to re-run until green.
+The handoff also notes that a SKIPPED row (the pre-push bypass) after a PASS left `4d6385f` refused at its own sha by the DONE gate. That is the shadowing r1 removed for ERROR.
+
+### Rulings
+6. **Raised now.** `rein ci budget set --ruling D-178 fast_tier_seconds=18`. The limit becomes 19. This is an interim value; it may be set again under this ruling if a fast run lowers the best before r7 is merged.
+7. **`fast_tier_seconds` is recorded, not ratcheted.** It leaves `RATCHET` in src/mcp/shared/ci-budget.js and joins `full_seconds` and the two memory fields: recorded in every run, never a FAIL. `[BUDGET_DRIFT]` covers it as it covers the other timing fields (latest green run more than 25 % over the median of the last five). `suites` stays a gate at +0. This amends the "E-303 timing ratchet" ruling for this one field.
+8. **Not ordered: a task to speed up the pace-setting unit file.** It buys under a second against a swing of seven. If `[BUDGET_DRIFT]` shows a real rise, that is the time to order it.
+9. **A SKIPPED row is a bypass, not a verdict on the tree.** Where a skip is not accepted (the DONE gate), the newest PASS or FAIL row for the sha decides and SKIPPED rows are not looked at; with only SKIPPED rows the gate refuses as today and names the skip. Where a skip is accepted (the push gate), nothing changes: the newest of PASS, FAIL and SKIPPED decides. This completes r1.
+10. **Order.** The Engineer sets r6, the operator runs `rein ci run` at `9ede277`, E-481 to E-483 close with the stamps of the review round, and the branch goes to its pull request. r7 and r9 are two tasks on the next branch from `main`, one commit each.
+
+### Alternatives considered
+1. **Raise to 13 as proposed** — rejected: the limit would be 14, and one of the three runs measured 20.
+2. **Add r7 to ci-verdict-fixes as a fourth commit** — rejected: it changes src/ after the review round and makes the three tasks be reviewed again.
+3. **Keep the gate with a wider slack** — rejected: the swing is 50 % on one commit; a slack that wide catches nothing.
+
+### Rollback
+r6: `rein ci budget set --ruling D-178 fast_tier_seconds=<old>`. r7 and r9: revert the task's commit; each is one commit and neither changes the store's schema.
+
+---
+
+## D-179 — The operator widens the Engineer's sandbox once per project: a profile of named entries in the role dir
+
+**Date**: 2026-11-26
+**Task**: E-487, E-488; `.ai/blueprints/sandbox-profile.md`
+**Decision**: Rein reads an operator-owned profile, `~/.rein/roles/<project key>/sandbox.engineer.json`, and merges its entries (`domain`, `write`, `exclude`) into the Engineer's settings file at every launch. The operator edits it with `rein sandbox`.
+
+### Why needed
+On 2026-11-26 the operator said that in the other projects the Engineer often asks them to type commands it cannot run in the sandbox, and that this is slow and annoying. The sandbox Rein generates is the same in every project: four hosts, the project writable, no command outside. The operator chose a per-project profile over turning the unsandboxed retry back on and over `! <command>` lines.
+
+### Rulings
+1. **The profile lives in the role dir**, beside `settings.engineer.json`. Neither role can write there, so only the operator widens the lane. It is not in the project and not in `.ai/` (the Engineer can write both; `.ai/` is gitignored in the operator's job repos, D-175).
+2. **Three kinds, and only additions.** `domain` becomes `allowedDomains`, `write` becomes `allowWrite`, `exclude` becomes `excludedCommands`. The profile cannot lift a deny, turn the sandbox off or enable the unsandboxed retry.
+3. **An excluded command asks by default.** Each `exclude` entry also becomes a `permissions.ask` rule, so the operator confirms a run with one key. `--no-prompt` removes that per entry and is the operator's choice; the Engineer never proposes it.
+4. **Wide forms are refused by shape**, in the CLI and again at every read: a bare wildcard domain, `localhost` or an address with no port; a write path at or above the home directory, in `~/.rein`, the Claude config dir or a key store, or inside the project; an excluded shell, interpreter, package runner, `rein`, `git`, `claude` or `tmux`. The lists are in the blueprint's §Security.
+5. **A bad profile never stops a launch and never fails open.** A refused entry is dropped with a line; an unreadable file gives the default sandbox.
+6. **The Engineer's rule changes.** On a sandbox limit it gives the operator one `rein sandbox allow …` line with the narrowest entry, or `! <command>` for a command needed once. It does not ask the operator to run the blocked command by hand.
+7. **Three platform facts are measured first** (the blueprint's Component 5): an exclusion works under `allowUnsandboxedCommands: false`; an `ask` rule prompts over `allow: Bash`; a write path and a `127.0.0.1:port` entry take effect from the `--settings` file. Each has a ruled fallback.
+8. **D-176 r5.** The platform has the settings but no place for them outside the Engineer's lane; Rein adds an input to a file it already writes. It strengthens the proof of the lane: what the Engineer can reach beyond the default is a named, dated entry, where today the command leaves through the operator's hands with no record.
+9. **Tier and order.** E-487 (the measurement, the reader, the merge, the CLI) is Tier 3. E-488 (the rule and the docs) is Tier 2. They go on their own branch after E-484 and E-485.
+10. **E-486 stands.** If the suite runs in the sandbox from an export, `rein ci run` needs no entry; if not, this repository's own profile takes it, by the operator's command.
+
+### Alternatives considered
+1. **Turn `allowUnsandboxedCommands` on for the Engineer** — not chosen by the operator: one general exit for every command, and still an interruption each time.
+2. **A profile in the project (`.ai/sandbox.json`)** — rejected: the Engineer can write it.
+3. **Ready-made profiles per stack** — not built yet: no data on which entries repeat.
+
+### Rollback
+One project: `rein sandbox revoke <n>` or delete the profile file. The feature: revert the two commits; `engineerSettings` returns to its fixed lists and a profile left on disk is ignored.
+
+---
+
+## D-180 — `rein ci run` stays on a worktree and leaves the sandbox by one profile entry (E-486 ruled)
+
+**Date**: 2026-11-26
+**Task**: E-486 (its report), E-487 (one exception added to its validator); `.ai/blueprints/sandbox-profile.md` §Security
+**Decision**: the Engineer's recommendation is accepted. `rein ci run` is not changed to run from an export. The operator lets the Engineer run it with one `exclude` entry of the sandbox profile (D-179), which asks for one keypress per run.
+
+### Why needed
+E-486 ran the suite twice inside the Engineer's sandbox from an export of `main` (`1030a32`). Both runs failed the same 64 rows: 44 need a tmux server whose socket the sandbox refuses, 20 need a `.git/` at the checkout root. About 49 more rows never ran behind failed guards. The server's `npm install` took 16 minutes through the sandbox's proxy against 3 s outside. An export removes one refused step and can never be green.
+
+### Rulings
+1. **No export.** `rein ci run` keeps `git worktree add`. No task.
+2. **One exception in the profile's validator.** D-179 r4 refuses `rein` as an excluded program. The two exact values `rein ci run` and `rein ci run *` are allowed; every other `rein` pattern stays refused. E-487 builds the exception with 2 unit rows: `rein ci run *` is accepted, `rein gate *` is refused.
+3. **The prompt is the operator's word.** CI runs when the operator is satisfied (D-170 r1). With the `ask` rule of D-179 r3 the Engineer proposes the run and the operator's keypress starts it. The Engineer does not propose `--no-prompt` for this entry either.
+4. **The Engineer calls it bare.** The platform keeps a compound call sandboxed unless every part matches, so the Engineer runs `rein ci run` as its own Bash call, with no `cd` and no pipe. E-488 puts that in the rule text.
+5. **`critic_acceptance` is unchanged** (D-177 r2): it reads CI from the record and does not run it.
+6. **Until E-487 merges** the operator keeps running `rein ci run` by hand.
+7. **Not ordered**: a lockfile for `src/mcp/task-synchronizer-mcp/` and a tmux route inside the sandbox. Outside the sandbox neither costs anything.
+
+### Alternatives considered
+1. **A local `git clone` into `$TMPDIR` in place of the export** — rejected: it may recover the 20 git rows, not the 44 tmux rows.
+2. **Make the entry a built-in default for every project** — rejected: leaving the sandbox is the operator's choice per project (D-179 r1).
+
+### Rollback
+`rein sandbox revoke <n>` removes the entry; reverting E-487's commit removes the exception with the rest of the profile.
+
+---
+
+## D-181 — `ci-budget-skip` goes to main as one pull request for the whole stack; the Engineer opens and merges it
+
+**Date**: 2026-12-01
+**Task**: E-481 to E-485, E-487, E-488 (all closed); no new task
+**Decision**: the Engineer pushes `ci-budget-skip`, opens one pull request from it and merges it on green CI under D-169 r1. No separate pull request is opened for `sandbox-profile`.
+
+### Why needed
+The Engineer's handoff of 2026-12-01 15:39 UTC (9c8eaf1) reports E-484 and E-485 closed, CI PASS at e232dc1, the queue empty and the branch local only, and asks for a ruling on the pull request. Read by the Architect: `ci-budget-skip` holds `origin/ci-verdict-fixes` (ba1de00, pull request #74), `sandbox-profile` (5802fcd) and `origin/main` (1030a32) as ancestors; it is 25 commits ahead of the local `origin/main`; the two commits after e232dc1 touch `.ai/` only. The Architect's sandbox refuses GitHub, so whether #74 is merged was not read. D-177 r10, D-178 r10 and D-179 r9 planned three branches, each cut from `main` after the one before it merged; the work was built as one stack instead.
+
+### Rulings
+1. **One pull request, from `ci-budget-skip`.** It carries E-484, E-485, E-487 and E-488, and E-481 to E-483 if #74 is not merged. The stack is accepted as built: the three branches of D-177 r10, D-178 r10 and D-179 r9 are not rebuilt. This is the shape of D-172 r9.
+2. **Pull request #74.** The Engineer reads its state first. If it is merged, the branch takes `origin/main` before the push (D-174 r25). If it is open, the Engineer closes it unmerged with a comment that names the new pull request; nothing is lost, because ba1de00 is an ancestor of the branch.
+3. **No new `rein ci run`** if bringing in `origin/main` changes nothing outside `.ai/`: the PASS at e232dc1 stands. If it changes anything outside `.ai/`, the Engineer stops and hands off before pushing.
+4. **Merge and install are the Engineer's** (D-169 r1): merge on green hosted CI, then `bash install-rein.sh`, which clears `[BUILD_STALE]`. The MCP restart is the operator's; the handoff asks for it.
+5. **If the Engineer's sandbox refuses the push or `gh`**, the Engineer does not work around it. The handoff names the refused command and the operator runs it.
+6. **The branches `ci-verdict-fixes` and `sandbox-profile` are deleted after the merge**, local and remote, by the Engineer.
+7. **The two untracked files** `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` are the operator's backups from the upgrade. No role commits or deletes them.
+8. **No E-## task is queued.** D-176 r8 waits until acceptance replay has run for a few weeks, and D-176 r13 holds P-54 behind the reuse review. The Architect takes P-56 next; the Engineer's lane is free after the merge.
+
+### Alternatives considered
+1. **Merge #74 first, then a pull request per branch** — rejected: three hosted CI runs and three merges for work that already passed as one tree at e232dc1.
+2. **The operator opens the pull request** — rejected: D-169 r1 delegates it, and the operator's word for CI was given with the run at e232dc1.
+
+### Rollback
+Before the merge: close the pull request and reopen #74. After the merge: revert the merge commit; the tasks' commits stay one per task.
+
+---

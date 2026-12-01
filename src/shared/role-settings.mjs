@@ -29,7 +29,7 @@
 // --strict-mcp-config): MCP servers are not sandboxed.
 //
 // Usage:
-//   node role-settings.mjs write --ai-dir <dir> [--out <dir>] [--rein-home <dir>] [--role <r>]
+//   node role-settings.mjs write --ai-dir <dir> [--out <dir>] [--rein-home <dir>] [--role <r>] [--no-profile-lines]
 //       writes settings.<role>.json for each pane role mapped to claude (+ mcp.architect.json)
 //       into --out (default: the role dir); prints one line per file. Exit 1 if a write fails.
 //   node role-settings.mjs dir --ai-dir <dir> [--rein-home <dir>]   → prints the role dir
@@ -39,6 +39,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { profileAdditions, readProfile } from "./sandbox-profile.mjs";
 
 /** Pane roles that have a boundary shape. Any other role key gets no file. */
 export const PANE_ROLES = ["architect", "engineer"];
@@ -196,14 +197,21 @@ export function engineerReinDeny(reinHome) {
   return entries.filter((e) => e !== ENGINEER_REIN_WRITABLE).sort().map((e) => join(reinHome, e));
 }
 
-export function engineerSettings(project, reinHome = join(homedir(), ".rein")) {
+const uniq = (a) => [...new Set(a)];
+
+/** The Engineer's settings, with the valid entries of the operator's sandbox profile merged
+ *  (E-487, sandbox-profile.md §Component 2): defaults first, then entries in file order, no
+ *  duplicates. The profile only adds; the deny lists and allowUnsandboxedCommands stay. A bad
+ *  profile adds nothing and never throws. `profile` is a readProfile() result (read when absent). */
+export function engineerSettings(project, reinHome = join(homedir(), ".rein"), profile = readProfile(project, reinHome)) {
   const reinDeny = engineerReinDeny(reinHome);
-  return {
+  const add = profileAdditions(profile.entries);
+  const s = {
     env: { REIN_CALLER_ROLE: "engineer" },
     sandbox: sandbox({
       denyWrite: [...reinDeny, join(project, ".claude")],
-      allowWrite: [join(reinHome, ENGINEER_REIN_WRITABLE)],
-    }, [...ENGINEER_DOMAINS]),
+      allowWrite: uniq([join(reinHome, ENGINEER_REIN_WRITABLE), ...add.allowWrite]),
+    }, uniq([...ENGINEER_DOMAINS, ...add.domains])),
     permissions: {
       allow: ["Bash", "Edit(./**)"],
       // `//` anchors an absolute path in a permission rule.
@@ -211,6 +219,9 @@ export function engineerSettings(project, reinHome = join(homedir(), ".rein")) {
       disableBypassPermissionsMode: "disable",
     },
   };
+  if (add.excludedCommands.length) s.sandbox.excludedCommands = uniq(add.excludedCommands);
+  if (add.ask.length) s.permissions.ask = uniq(add.ask);
+  return s;
 }
 
 /** The Architect's only MCP server, from the install tree. */
@@ -234,7 +245,7 @@ function writeJsonAtomic(path, data) {
 }
 
 /** Write the role files. Returns the paths written. Throws on a write that fails. */
-export function writeRoleFiles({ aiDir, out, reinHome = join(homedir(), ".rein"), roles }) {
+export function writeRoleFiles({ aiDir, out, reinHome = join(homedir(), ".rein"), roles, profileLines = true }) {
   const project = projectRoot(aiDir);
   const dir = out || roleDir(project, reinHome);
   mkdirSync(dir, { recursive: true });
@@ -245,7 +256,15 @@ export function writeRoleFiles({ aiDir, out, reinHome = join(homedir(), ".rein")
   for (const role of roles?.length ? roles.filter((r) => paneRoles(aiDir).includes(r)) : paneRoles(aiDir)) {
     const p = join(dir, `settings.${role}.json`);
     if (role === "architect") ensureGitDenyPaths(project);
-    writeJsonAtomic(p, role === "architect" ? architectSettings(project, reinHome) : engineerSettings(project, reinHome));
+    if (role === "architect") writeJsonAtomic(p, architectSettings(project, reinHome));
+    else {
+      const profile = readProfile(project, reinHome);
+      writeJsonAtomic(p, engineerSettings(project, reinHome, profile));
+      // The launch lines (§Component 2): to stderr, so `rein pane` and `rein start` show them
+      // while stdout stays the list of files written.
+      // `rein pane architect` regenerates both files and passes --no-profile-lines.
+      if (profileLines) for (const l of profile.lines) process.stderr.write(l + "\n");
+    }
     written.push(p);
     if (role === "architect") {
       const m = join(dir, "mcp.architect.json");
@@ -280,7 +299,8 @@ if (isMain()) {
   } else if (cmd === "write") {
     try {
       const role = arg(rest, "--role");
-      for (const p of writeRoleFiles({ aiDir, out: arg(rest, "--out"), reinHome, roles: role ? [role] : undefined })) {
+      const profileLines = !rest.includes("--no-profile-lines");
+      for (const p of writeRoleFiles({ aiDir, out: arg(rest, "--out"), reinHome, roles: role ? [role] : undefined, profileLines })) {
         process.stdout.write(p + "\n");
       }
     } catch (e) {

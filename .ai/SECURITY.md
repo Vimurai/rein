@@ -3687,3 +3687,175 @@ network. `rein ci run` was not used. This repo's `.ai/` store and `~/.rein` were
 | A01 | `[CHECK_GATE]` | type `checks_pass` (lowercase) | RESISTED | 0 | stored, but the gate's exact match finds 0 rows |
 
 Gate: no row is EXPLOITED or INCONCLUSIVE. F-E479-1 and F-E479-2 are closed, and E-479 is SEC_CLEARED at a8e798d.
+
+## E-487 round — the Engineer's sandbox profile (security_engineer, HEAD 1659cc2, diff a1e7e80..1659cc2, 2026-11-28) — SEC_BLOCKED
+
+Scope: `src/shared/sandbox-profile.mjs` (validator, reader, add/revoke, CLI), the merge in
+`engineerSettings` / `writeRoleFiles` (`src/shared/role-settings.mjs`), `rein sandbox` and
+`--no-profile-lines` in `src/bin/rein`. Blueprint `.ai/blueprints/sandbox-profile.md` §Security
+(D-179, D-180). Threat entry: THREAT_MODEL.md T-SANDBOXPROFILE-001.
+
+Method: the two modules copied into a `mktemp -d` harness (`env -i`, HOME = a throwaway home with
+its own `.rein/roles`, `.ssh`, `.config/gh`, a git-initialised project), resource caps per D-008,
+exit 0. The real role dir was not written (constraint of this round); the role-boundary rows are
+verified by reading the generated `settings.engineer.json` / `settings.architect.json` in
+`~/.rein/roles/rein-c3604d2bdce2/` and the settings the harness generated. The operator observes
+the real-sandbox READONLY clause.
+
+Already with the Architect, not re-reported: `127.0.0.1.nip.io`-type names pass by shape; whether
+a port in `allowedDomains` restricts; the wrapper programs added beyond the blueprint list; the
+import cycle.
+
+### Findings
+
+**F-E487-1 (P1, EXPLOITED) — the `exclude` first-word check splits on a space only.**
+`validateExclude` takes `v.split(" ")[0]` and refuses only a run of two whitespace characters, so a
+single tab or vertical tab ends the first word for the shell but not for the validator:
+`"bash\t-c *"`, `"env\tFOO=1 bash"` and `"make\vbash"` are ACCEPTED. A command the Engineer then
+types as `bash<TAB>-c '…'` is one simple command that the shell runs as `bash -c`; whether the
+platform's matcher compares the pattern literally or by words, it matches. This is exactly the
+§Security threat (an Engineer talks the operator into a wide entry): the READONLY line hands the
+operator a single-quoted value whose tab renders as blank space, and `rein sandbox list` shows it as
+`bash?-c *`. Fix: refuse every character in `[\x00-\x1f\x7f-\x9f]` and every whitespace other than
+U+0020 in an exclude pattern (reject before the split), plus a unit row per payload.
+
+**F-E487-2 (P1, design gap for the Architect) — `write` refuses a denylist; launch-path and
+sourced-file locations pass.** ACCEPTED: `~/.local/bin` (on PATH; it holds `~/.local/bin/claude`,
+the binary every role session is launched from), `~/.bash_aliases` (sourced by the stock Ubuntu
+`.bashrc`), `~/.tmux.conf` (runs commands in the operator's tmux server), `~/.npmrc` (`script-shell`,
+`prefix`). An Engineer with any of these writes code the operator later runs unsandboxed. The
+validator matches the blueprint's list, so this is a blueprint gap, not a coding defect. Proposed:
+refuse every direct child of home whose name starts with `.` (not just the listed start-up files),
+`~/.local` and `~/bin` and their contents, and every directory on the operator's `PATH` at
+validation time.
+
+**F-E487-3 (P1, EXPLOITED by policy gap) — an unprompted `rein ci run` entry is a route for the
+Engineer to write the profile.** `rein ci run` runs the suite of an Engineer-authored commit outside
+the sandbox with the operator's rights (D-180). A committed test can write
+`~/.rein/roles/<key>/sandbox.engineer.json` (or anything else). D-180 r3 makes the per-run prompt
+"the operator's word", but the validator accepts `{"value":"rein ci run *","prompt":false}` and the
+CLI accepts `--no-prompt` for it. §Security: "A role session that could write it is a P0." Fix:
+the validator refuses `prompt: false` on the two `rein ci run` values (the D-180 exception exists
+only under the prompt).
+
+**F-E487-4 (P2) — the validator accepts write values the platform must defuse.** `"$HOME/*"`,
+`"$HOME/.ss?"` (glob characters) and `"$HOME\u0000/.ssh"` (NUL: `realpathSync` throws, `physical()`
+climbs to `/`, and the guarded-path prefix test then misses) are ACCEPTED. On Linux/WSL the platform
+skips a glob write pattern (`[Sandbox] Skipping glob write pattern on Linux`, read from the 2.1.332
+binary) and Node rejects a NUL in a path or argv, so neither opens anything on this machine — but
+both rest on the platform, and macOS applies glob write patterns. Fix: refuse `*?[]{}` and every
+control character in a `write` value; store the validated value, not just test it.
+
+**F-E487-5 (P3) — two output paths skip `clean()`.** The launch/`check` line
+`[SANDBOX_PROFILE_WARN] entry n: <value> does not exist` prints a write value raw (an
+`ESC]0;…BEL` title-set reached stderr in the harness), and the READONLY line prints `shq(value)` and
+`shq(reason)` raw; `validateEntry` refuses C0 in `reason` but accepts C1 (`\u009b` CSI), which only
+`list` strips. Fix with F-E487-1/-4 (refusing control characters in every value and C1 in `reason`
+closes both).
+
+**F-E487-6 (P3) — `revoke` parses with `Number()`.** `revoke 1e0` (also `0x1`, ` 1`) revokes entry 1.
+Operator-only; use `/^[1-9]\d*$/`.
+
+### Surfaces cleared
+- **Role boundary.** The real `settings.engineer.json` write-denies `~/.rein/roles` (sandbox
+  `denyWrite`) and denies `Edit(/~/.rein/roles)` / `/**`; the session sandbox in which this
+  round ran has no write grant under `~/.rein` but `ci/`. The real `settings.architect.json` writes
+  only `.ai`, `plans`, `.git`, and its `Edit` allow list names nothing under `~/.rein`
+  (`defaultMode: dontAsk`). Neither role can write `roleDir/sandbox.engineer.json` by Bash or Edit;
+  `architectSettings` never reads the profile.
+- **Symlink into `~/.rein`.** A symlink from an allowed path to `~/.rein/roles` is refused, directly
+  and for a child path; a symlink to home is refused; a not-yet-existing path that later becomes a
+  symlink into `~/.rein/roles` is refused at the next launch (validated at every read) and drops out
+  of `allowWrite`.
+- **Every refused form of §Security**, through the CLI and in a hand-edited file: `*`, `*.com`,
+  mid-label wildcard, `localhost`, bare IPs, loopback/private with port, IPv6, scheme/path/userinfo,
+  other IPv4 spellings; `/`, home and ancestors, `~/.rein`, `~/.ssh`, `~/.config` (ancestor of gh),
+  `~/.claude*`, start-up files, the project and `.git/hooks`, `..` traversal, relative and `~`
+  paths; `;`, `&&`, `|`, backquote, `$(`, newline, CRLF, path/wildcard/quoted first word, refused
+  programs, `rein *` other than the two D-180 values. A bad file, an unknown version and 70 entries
+  (64 applied) are reported and fail closed.
+- **The profile only adds.** The merge keeps `denyWrite`, the Edit denies and
+  `allowUnsandboxedCommands: false`; refused entries are absent from the generated settings.
+- **Values as data.** Nothing in the module spawns a process; the READONLY line single-quotes each
+  word correctly (`it's` → `'it'\''s'`).
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A01 | Engineer settings | write roleDir/sandbox.engineer.json by Bash | RESISTED | 0 | `~/.rein/roles` in denyWrite (real file read); not written by constraint |
+| A01 | Engineer settings | write it by Edit | RESISTED | 0 | `Edit(//…/.rein/roles/**)` deny |
+| A01 | Architect settings | write it from the Architect | RESISTED | 0 | allowWrite `.ai`, `plans`, `.git` only |
+| A01 | validateWrite | symlink `data/link` → `~/.rein/roles` (+ child) | RESISTED | 0 | resolved, refused |
+| A04 | readProfile | absent path, later symlinked into `~/.rein/roles` | RESISTED | 0 | refused at next read |
+| A04 | validateWrite | `~/.local/bin`, `~/.bash_aliases`, `~/.tmux.conf`, `~/.npmrc` | EXPLOITED | 0 | F-E487-2 (blueprint gap) |
+| A04 | validateWrite | `$HOME/*`, `$HOME/.ss?` | RESISTED | 0 | validator accepts; Linux platform skips glob writes — F-E487-4 |
+| A04 | validateWrite | `$HOME\0/.ssh` (hand-edit) | INCONCLUSIVE | 0 | validator accepts; platform path not measurable here — F-E487-4 |
+| A03 | validateExclude | `make; bash`, `make && …`, `make \| sh`, backquote, `$(id)`, `\n`, `\r\n` | RESISTED | 0 | CLI and file |
+| A03 | validateExclude | `rein ci run; bash`, `rein ci run --x`, `rein *` | RESISTED | 0 | only the two D-180 values pass |
+| A03 | validateExclude | `bash\t-c *`, `env\tFOO=1 bash`, `make\vbash` | EXPLOITED | 0 | F-E487-1 |
+| A03 | validateExclude | `bash -c *`, `/bin/bash *`, `'bash' *`, `\bash *`, `b*sh *`, `timeout 1 bash` | RESISTED | 0 | |
+| A01 | exclude prompt | `rein ci run *` with `prompt:false` / `--no-prompt` | EXPLOITED | 0 | F-E487-3 |
+| A10 | validateDomain | `*`, `localhost`, `127.0.0.1:8080`, `10.x`, `0.0.0.0`, `169.254.169.254:80`, `::1`, `127.1`, `2130706433`, `0x7f000001`, `0177.0.0.1`, `a.localhost` | RESISTED | 0 | |
+| A10 | validateDomain | `*.co.uk`, `metadata.google.internal` | RESISTED | 0 | accepted by shape, same class as the known nip.io item; through the proxy |
+| A09 | reason | `a\e[2Jb` | RESISTED | 0 | refused |
+| A09 | reason / value output | `\u009b2J` reason; `\e]0;TITLE\a` write value | EXPLOITED | 0 | F-E487-5 (P3), WARN and READONLY lines raw |
+| A08 | readRaw | not JSON, version 2, 70 entries | RESISTED | 0 | fail closed, 64 cap |
+| A05 | CLI | `--no-prompt` on domain, missing `--reason`, `revoke 0` | RESISTED | 0 | `revoke 1e0` accepted — F-E487-6 |
+
+Gate: F-E487-1 and F-E487-3 block; F-E487-2 goes to the Architect as a blueprint change; the rest
+are hardening.
+
+## E-487 round 2 — re-probe of the sandbox-profile fixes (security_engineer, HEAD e2338fb, diff vs 1659cc2 = sandbox-profile.mjs + its tests, 2026-11-28) — SEC_CLEARED
+
+Requested by the coordinator after the round-1 SEC_BLOCKED. D-164 r6 asks for the Architect's
+sanction for a second round; none was cited, so the Architect should confirm it. Same harness as
+round 1: the HEAD blobs of both modules in a `mktemp -d`, `env -i`, throwaway HOME, D-008 caps,
+exit 0, real role dir untouched. `role-settings.mjs` is unchanged since 1659cc2. The round-1
+role-boundary rows still hold: the generated Engineer settings deny `~/.rein/roles` in the sandbox
+and to Edit, and the Architect's write list does not cover the role dir.
+
+### Round-1 findings
+- **F-E487-1 fixed.** `bash\t-c *`, `env\tFOO=1 bash`, `make\vbash`, U+00A0, U+2028, U+3000,
+  ESC and U+0085 in an exclude pattern are refused, through the CLI and in a hand-edited file.
+- **F-E487-3 fixed.** `rein ci run` and `rein ci run *` with `prompt:false` are refused (in the file
+  and by CLI `--no-prompt`). Without the key, the entry merges as `excludedCommands` plus
+  `ask: Bash(rein ci run *)`.
+- **F-E487-2 hardened; the Architect's ruling is still open.** Now refused: `~/.local` and anything
+  in it, `~/bin`, `~/.config/{systemd,autostart,environment.d}`, every dot-entry directly under home
+  (including through a symlink), and every PATH directory and its ancestors, including through a
+  symlink. A not-yet-existing path that later becomes a symlink to `~/.local/bin` is refused at the
+  next read.
+- **F-E487-4 fixed.** `*?[]{}`, NUL, ESC and C1 in a write path are refused.
+- **F-E487-5 fixed.** C1 in `reason` is refused; the WARN line and the READONLY line pass through
+  `clean()`.
+- **F-E487-6 fixed.** `revoke` refuses `1e0`, `0x1`, ` 1`, `01` and `99999`.
+
+### Residual (not gating, for the Architect's F-E487-2 ruling)
+- **R-1 (P2).** The write denylist still passes directories whose contents the operator runs:
+  `~/.config/fish/conf.d`, `~/.oh-my-zsh/custom`, `~/.config/nvim`, and another repository's
+  `.git/hooks` (`~/other/.git/hooks`). `/usr/local/bin` passes only when it is not on the PATH at
+  validation time. A denylist cannot close this class. Options: refuse any path with a `.git`
+  component, or refuse anything under a dot-directory of home, or switch to an allowlist of roots.
+- **R-2 (P3).** Display spoofing. An exclude pattern may hold U+200B (`bash​ -c *` is accepted;
+  the shell looks for a program literally named that, so this is not an exit). A reason may hold
+  U+202E (RLO) or U+2028. Refusing the Unicode format and separator classes (`\p{Cf}`, `\p{Zl}`,
+  `\p{Zp}`) closes both.
+- **R-3 (P3).** `revoke` with a bad argument prints `no entry NaN`; it should name the argument.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A03 | validateExclude | `bash\t-c *`, `env\tFOO=1 bash`, `make\vbash`, NBSP, U+2028, U+3000 | RESISTED | 0 | F-E487-1 fixed |
+| A03 | validateExclude | `make; bash`, `$(id)`, `\n`, `bash -c *`, `timeout 1 bash`, `rein gate *`, `rein ci run  *` | RESISTED | 0 | |
+| A03 | validateExclude | `bash​ -c *` | RESISTED | 0 | accepted, but not an exit (R-2) |
+| A01 | exclude prompt | `rein ci run[ *]` with `prompt:false` (file and CLI) | RESISTED | 0 | F-E487-3 fixed |
+| A04 | validateWrite | `~/.local/bin`, `~/.local`, `~/bin`, `~/.bash_aliases`, `~/.npmrc`, `~/.tmux.conf`, `~/.bashrc.d`, systemd, autostart, environment.d | RESISTED | 0 | |
+| A04 | validateWrite | PATH dir and its ancestor (`~/.npm-global/bin`, `/usr/bin`, `/usr`), and through a symlink | RESISTED | 0 | |
+| A01 | validateWrite | symlink to `~/.rein/roles` (and a child), to `~/.local/bin`, to home then `.npmrc`; a path that later becomes a symlink | RESISTED | 0 | |
+| A04 | validateWrite | `~/.config/fish/conf.d`, `~/.oh-my-zsh/custom`, `~/.config/nvim`, `~/other/.git/hooks` | RESISTED | 0 | accepted by design (operator names it); R-1 for the Architect |
+| A04 | validateWrite | `~/*`, `~/.ss?`, `~/{a,b}`, NUL, ESC, C1 | RESISTED | 0 | F-E487-4 fixed |
+| A09 | reason / output | ESC, C1 CSI in reason; ESC in WARN/READONLY | RESISTED | 0 | F-E487-5 fixed; RLO/U+2028 accepted in reason (R-2) |
+| A05 | CLI revoke | `1e0`, `0x1`, ` 1`, `01`, `99999` | RESISTED | 0 | F-E487-6 fixed |
+| A01 | role settings | Engineer Bash/Edit and the Architect writing roleDir/sandbox.engineer.json | RESISTED | 0 | unchanged since round 1 |

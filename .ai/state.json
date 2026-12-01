@@ -4,8 +4,8 @@
     "current_tier": 3,
     "release_verdict": null,
     "focus": "E-391 (hard-cut rename, final run, merge on operator's yes) → tag v0.4.0 → E-393 (CLI_GATE bypasses, P1) → E-385 → E-390 → E-394/E-395 (doctor P3) → E-392 (Windows WSL2 leg) → E-388/E-387",
-    "rein_version": "0.5.0",
-    "provisioned_at": "2026-11-17T16:54:57.703Z"
+    "rein_version": "0.6.0",
+    "provisioned_at": "2026-12-01T10:36:35.352Z"
   },
   "tasks": [
     {
@@ -2627,44 +2627,116 @@
     {
       "id": "E-481",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Fix `certifyingRunFor` in src/mcp/shared/ci-runs.js per D-177 r1 so that an ERROR run is not a verdict: for a sha the newest certifying row with status PASS, FAIL or SKIPPED decides; an ERROR row neither certifies nor hides an older row for the same sha; a later FAIL still overrides an earlier PASS; when ERROR rows are the only rows for a sha the ancestor rule applies as if there were none, and a refusal names the ERROR run. Keep `rein ci status` in step with the gate. Acceptance: `node --test tests/unit/ci-runs.test.mjs` passes with 4 new rows: (1) PASS then a newer ERROR at the same sha gives ok true, via \"self\"; (2) PASS then a newer FAIL gives ok false; (3) only an ERROR row at a sha whose PASS ancestor differs only under .ai/ gives ok true, via \"ancestor\"; (4) only an ERROR row with no ancestor gives ok false and kind \"ERROR\". One commit.",
       "created_at": "2026-11-26T12:43:46.212Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-11-26T14:45:34.882Z",
+      "summary": "An ERROR run is not a verdict: verdictRun; certifyingRunFor, ciVerdict and rein ci status skip ERROR rows; ERROR-only falls through to record and ancestor rules, else refused naming the run (D-177 r1)",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-11-26T12:43:46.219Z"
+      "updated_at": "2026-11-26T14:45:34.889Z"
     },
     {
       "id": "E-482",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Change src/claude/agents/critic_acceptance.md per D-177 r2 so that the acceptance agent never runs `rein ci run`: a clause about CI is observed with `rein ci status <sha>` (or `rein ci list`) and is UNVERIFIED with the reason `no run recorded` when the record holds no run for the sha; remove the sentence in rule 4 that allows one `rein ci run`. Rebuild the plugin copy. Acceptance: `grep -c \"rein ci status\" src/claude/agents/critic_acceptance.md` prints 1 or more; the file src/claude/agents/critic_acceptance.md holds no sentence that permits `rein ci run`; `bash tests/suites/agent_contracts_test.sh` passes with 1 new assertion that the file forbids `rein ci run`. One commit.",
       "created_at": "2026-11-26T12:43:49.402Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-11-26T14:45:35.111Z",
+      "summary": "critic_acceptance never runs rein ci run; Rule 5 reads CI with rein ci status <sha>, UNVERIFIED 'no run recorded' (D-177 r2). REVIEW_PASS + ACCEPT_PASS at 7ad7044; CI PASS at 8ade9e0.",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-11-26T12:43:49.403Z"
+      "updated_at": "2026-11-26T14:45:35.117Z"
     },
     {
       "id": "E-483",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Limit the `[UNAPPROVED_DEP]` check in src/shared/review-checks.mjs (line 112) per D-177 r3 to manifests: count an added `\"name\":` line only inside the diff section of a `package.json` at any depth; added lines in any other file do not trigger it. Acceptance: the unit test file for review-checks.mjs passes under `node --test` with 3 new rows: (1) a diff that adds `\"key\":` lines to .ai/state.json gives no UNAPPROVED_DEP; (2) a diff that adds a dependency line to package.json with no DECISIONS.md in the diff gives UNAPPROVED_DEP WARN; (3) the same with packages/x/package.json gives the WARN too. One commit.",
       "created_at": "2026-11-26T12:43:51.937Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-11-26T14:45:35.346Z",
+      "summary": "[UNAPPROVED_DEP] counts added keys only inside a package.json diff section at any depth (D-177 r3). REVIEW_PASS + ACCEPT_PASS at 7ad7044; CI PASS at 8ade9e0.",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-11-26T12:43:51.937Z"
+      "updated_at": "2026-11-26T14:45:35.352Z"
+    },
+    {
+      "id": "E-484",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 2,
+      "description": "Move `fast_tier_seconds` from ratcheted to recorded per D-178 r7: remove it from `RATCHET` in src/mcp/shared/ci-budget.js so that it never fails a run, keep it in every run's budget block and in `rein ci budget`, let `[BUDGET_DRIFT]` cover it like the other timing fields (latest green run more than 25 % over the median of the last five), and bring the header comment and .ai-free docs that call it a gate in step; `suites` stays a gate at +0. Acceptance: the unit test file for ci-budget.js passes under `node --test` with 2 new or changed rows: (1) a run whose fast_tier_seconds is 2 times the best gives no `[BUDGET_REGRESSION]`; (2) a run with one more suite than the best still gives `[BUDGET_REGRESSION] suites`; `grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js` still prints 1 or more (the field is recorded). One commit.",
+      "created_at": "2026-11-26T14:27:34.368Z",
+      "completed_at": "2026-12-01T15:39:32.479Z",
+      "summary": "fast_tier_seconds is recorded, not ratcheted; [BUDGET_DRIFT] watches it (D-178 r7). CI PASS at e232dc1",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-01T15:39:32.486Z"
+    },
+    {
+      "id": "E-485",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 2,
+      "description": "Change `verdictRun` and its callers in src/mcp/shared/ci-runs.js per D-178 r9 so that a SKIPPED row does not hide a verdict where a skip is not accepted: without `allowSkipped` the newest certifying PASS or FAIL row for the sha decides and SKIPPED rows are not looked at; with only SKIPPED rows the gate refuses as today and its line names the skip; with `allowSkipped` nothing changes (the newest of PASS, FAIL and SKIPPED decides). Acceptance: `node --test tests/unit/ci-runs.test.mjs` passes with 4 new rows: (1) PASS then a newer SKIPPED, allowSkipped false, gives ok true via \"self\"; (2) FAIL then a newer SKIPPED, allowSkipped false, gives ok false with kind \"FAIL\"; (3) only SKIPPED, allowSkipped false, gives ok false with kind \"SKIPPED\"; (4) FAIL then a newer SKIPPED, allowSkipped true, gives ok true. One commit.",
+      "created_at": "2026-11-26T14:27:37.463Z",
+      "completed_at": "2026-12-01T15:39:32.682Z",
+      "summary": "a SKIPPED row no longer hides a PASS/FAIL verdict where a skip is not accepted (D-178 r9). CI PASS at e232dc1",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-01T15:39:32.689Z"
+    },
+    {
+      "id": "E-486",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 1,
+      "description": "Probe whether the full suite runs inside the Engineer's sandbox from an exported tree, with no code change and no commit: export `main`'s tip with `git archive <sha>` into a new directory under `$TMPDIR` (no `git worktree add`), run from it the same runner command and lanes that `rein ci run` starts in its worktree, but directly, so that no row is written to ci_runs; run it twice. Report which suites and rows fail in the sandbox and do not fail in the operator's run at the same sha, each with the sandbox limit it hit (tmux, a write outside `$TMPDIR`, a write under `~/.rein`, a local server, `.git/` access, other), what `rein ci run` reads from `.git/` or from the worktree besides the files, and the wall time against the operator's run. Do not change the sandbox settings and do not work around a limit. Acceptance: the handoff entry in .ai/COMM.md for this task holds a table with one row per suite that fails only in the sandbox (or the sentence that the count is 0), the two wall times, and a recommendation: replace the worktree with an export, or exempt the command from the sandbox; `git status --short` shows no change under src/ or tests/.",
+      "created_at": "2026-11-26T14:52:59.705Z",
+      "completed_at": "2026-11-26T20:25:53.495Z",
+      "summary": "Probe ran twice from a git-archive export of main 1030a32 inside the sandbox: 64 rows fail (44 tmux socket, 20 no .git/), plus a 16-minute npm install through the proxy. Report accepted by the Archite",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-11-26T20:25:53.502Z"
+    },
+    {
+      "id": "E-487",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 3,
+      "description": "Build the sandbox profile per D-179 and .ai/blueprints/sandbox-profile.md §Components 5, 1, 2 and 3. First measure M1 to M3 on this machine and write plans/e-487-sandbox-profile-measurement.md; apply the ruled fallback for each one that fails. Then add src/shared/sandbox-profile.mjs (read, validate, add, revoke; the refusal rules of §Security; a bad file gives no entries and never throws), merge the valid entries in `engineerSettings` in src/shared/role-settings.mjs (`domain` to allowedDomains, `write` to allowWrite, `exclude` to sandbox.excludedCommands plus a `permissions.ask` rule unless `prompt` is false), print the `[SANDBOX_PROFILE]` and `[SANDBOX_PROFILE_REFUSED]` lines at `rein pane engineer` and `rein start`, and add `rein sandbox list|allow|revoke|check` with the outputs and error lines of §API. `architectSettings` does not read the profile. Acceptance: the file plans/e-487-sandbox-profile-measurement.md holds a result for M1, M2 and M3; `node --test tests/unit/sandbox-profile.test.mjs` passes with 1 row per refusal rule of §Security (at least 12 rows), 1 row that a file that is not JSON gives 0 entries, and 1 row that 65 entries are refused; a unit row shows `engineerSettings` with a 3-entry profile holds the 3 values in the three settings and the default 4 hosts, and `architectSettings` is unchanged by the same file; `rein sandbox allow domain '*' --reason x` exits 1 with `[SANDBOX_PROFILE_INVALID]`; `rein sandbox allow exclude 'bash *' --reason x` exits 1; `rein sandbox allow domain pypi.org --reason x` run in the Engineer's sandbox exits 1 with `[SANDBOX_PROFILE_READONLY]`. One commit.",
+      "created_at": "2026-11-26T15:27:55.331Z",
+      "completed_at": "2026-11-30T10:56:43.316Z",
+      "summary": "Sandbox profile built per D-179/D-180: M1-M3 measured (plans/e-487-sandbox-profile-measurement.md; M3 network fallback applied); src/shared/sandbox-profile.mjs validator and rein sandbox CLI, merged i",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-11-30T10:56:43.324Z"
+    },
+    {
+      "id": "E-488",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 2,
+      "description": "Write the Engineer's sandbox rule per D-179 r6 and .ai/blueprints/sandbox-profile.md §Component 4: in the canonical ENGINEER.md rulefile, state that on a sandbox limit the Engineer gives the operator one `rein sandbox allow <kind> <value> --reason \"<why>\"` line with the narrowest entry, or `! <command>` for a command needed once, never asks the operator to run the blocked command by hand, and never proposes `--no-prompt`; add `rein sandbox` to the README's command list with the three kinds in one line each. Keep the rulefile within its size limit. Acceptance: `grep -c \"rein sandbox allow\" ENGINEER.md` (the canonical rulefile's path) prints 1 or more; `grep -c \"rein sandbox\" README.md` prints 1 or more; the suite that checks the rulefiles' size and contract passes. One commit.",
+      "created_at": "2026-11-26T15:27:58.341Z",
+      "completed_at": "2026-11-30T15:52:25.923Z",
+      "summary": "ENGINEER.md sandbox rule (allow line, narrowest entry, ! once, never --no-prompt, rein ci run bare) and rein sandbox in README; template synced. CI PASS at cfec965",
+      "depends_on": [
+        "E-487"
+      ],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-11-30T15:52:25.930Z"
     }
   ],
   "stamps": [
@@ -8979,6 +9051,312 @@
       "timestamp": "2026-11-26T12:33:51.341Z",
       "summary": "[REVIEW_PASS] E-477 at 676c75d — 0 FAIL, 1 note ‖ c776788..HEAD leaves src/shared/cli-bookkeeping.mjs, src/shared/comm-status.sh, hooks/, both E-477 test files untouched ‖ docs/commands.md:29 handoff [COMM_LOCAL] text intact; later edits add recheck rows only ‖ node --test bookkeeping-commands + project-upgrade: 41/41 pass; no COMM_IGNORED in cli-bookkeeping.mjs",
       "sha": "676c75d993178857abeaaf39b76f63f6286542ba",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-26T14:26:13.970Z",
+      "summary": "[CHECKS_PASS] at 7ad7044 — 0 hold, 0 retired",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-483",
+      "timestamp": "2026-11-26T14:26:38.593Z",
+      "summary": "[REVIEW_PASS] E-483 at 7ad7044 — 0 FAIL, 2 notes ‖ src/shared/review-checks.mjs:121-132 manifestAddedKeys keys on '+++ b/<path>' headers; a diff made with --no-prefix/mnemonicprefix would count nothing (fine for rein review's own git diff) ‖ tests/unit/traversal-policy.test.mjs:117-130 R4-R6 are three tests of one rule where D-088 #9 prefers table rows; R6 also proves the state.json section is excluded beside a nested manifest; 59/59 pass",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-482",
+      "timestamp": "2026-11-26T14:26:41.351Z",
+      "summary": "[REVIEW_PASS] E-482 at 7ad7044 — 0 FAIL, 3 notes ‖ src/claude/agents/critic_acceptance.md:42-47 new Rule 5 matches D-177 r2; one-run allowance removed; grep -c 'rein ci status' = 1 ‖ tests/suites/agent_contracts_test.sh:41-43 one new assertion; suite run PASS=75 FAIL=0 ‖ critic_acceptance.md:70-71 rewrap leaves a short line (cosmetic); :86 replay rule still names rein ci run, now redundant but consistent ‖ plugin rebuild is out of repo (install-rein.sh into ~/.rein/plugin), not checked by this review",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-481",
+      "timestamp": "2026-11-26T14:26:54.315Z",
+      "summary": "[REVIEW_PASS] E-481 at 7ad7044 — 0 FAIL, 3 notes ‖ src/shared/ci-record.mjs:140 `ci status` now lets a team record answer an ERROR-only sha; no test row covers this branch (the 4 acceptance rows test the gate and ciVerdict) ‖ src/mcp/shared/ci-runs.js:496 ownRunWhy says \"its only run, #id\" but names only the newest of several ERROR rows; \"only\" is loose wording ‖ src/mcp/shared/ci-runs.js:486 an ERROR refusal replaces the nearest-ancestor differs, so the refusal no longer lists the files outside .ai/ (D-177 r1 asks for the ERROR run to be named, so this is allowed) ‖ tests/unit/ci-runs.test.mjs 48/48 pass, 4 new rows match the acceptance",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-483",
+      "timestamp": "2026-11-26T14:27:07.846Z",
+      "summary": "E-483#2 | out=3 | grep -c 'test(\"E-483.R' tests/unit/traversal-policy.test.mjs",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-483",
+      "timestamp": "2026-11-26T14:27:10.846Z",
+      "summary": "[ACCEPT_PASS] E-483 at 7ad7044 — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | node --test tests/unit/traversal-policy.test.mjs exit 0, 59 pass 0 fail ‖ 2 | PASS | grep -c 'test(\"E-483.R' = 3 (R4, R5, R6), all passing ‖ 3 | PASS | E-483.R4: diffOf(.ai/state.json, \"summary\": line) -> UNAPPROVED_DEP undefined, passes ‖ 4 | PASS | E-483.R5: package.json \"left-pad\" line, no DECISIONS.md -> [P1, WARN], passes ‖ 5 | PASS | E-483.R6: packages/x/package.json \"left-pad\" -> WARN with that detail, passes ‖ 6 | PASS | git log --grep=E-483: one commit 9ede277 (review-checks.mjs + test file)",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-482",
+      "timestamp": "2026-11-26T14:27:17.858Z",
+      "summary": "E-482#1 | lines>=1 | grep -n \"rein ci status\" src/claude/agents/critic_acceptance.md",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-482",
+      "timestamp": "2026-11-26T14:27:21.882Z",
+      "summary": "[ACCEPT_PASS] E-482 at 7ad7044 — 5 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | grep -c \"rein ci status\" critic_acceptance.md printed 1 (line 45, Rule 5) ‖ 2 | PASS | grep -n \"rein ci run\": only l.42 \"Never run `rein ci run`\" and l.86 check-exclusion; no permitting sentence; Rule 4 allowance gone ‖ 3 | PASS | bash tests/suites/agent_contracts_test.sh exit 0, SUITE_RESULT PASS=75 FAIL=0 ‖ 4 | PASS | e051cee adds 1 assert_status \"critic_acceptance forbids rein ci run\" (grep 'Never run `rein ci run`') ‖ 5 | PASS | git log --all --grep=E-482 shows one commit e051cee (2 files)",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-481",
+      "timestamp": "2026-11-26T14:27:27.688Z",
+      "summary": "E-481#2 | out=4 | grep -c '^test(\"E-481: ' tests/unit/ci-runs.test.mjs",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-481",
+      "timestamp": "2026-11-26T14:27:31.097Z",
+      "summary": "[ACCEPT_PASS] E-481 at 7ad7044 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | node --test tests/unit/ci-runs.test.mjs exit 0, 48 pass 0 fail ‖ 2 | PASS | 4 new rows: grep -c '^test(\"E-481: ' = 4, all four pass ‖ 3 | PASS | row 1 asserts [ok,kind,via]=[true,PASS,self] for PASS then newer ERROR; passes ‖ 4 | PASS | row 2 asserts [false,FAIL,self] for PASS then newer FAIL; passes ‖ 5 | PASS | row 3 asserts [true,ancestor,tested] for ERROR-only sha with .ai/-only PASS ancestor; passes ‖ 6 | PASS | row 4 asserts ok false, kind ERROR, refusal names run #id; passes ‖ 7 | PASS | git log --grep=E-481 shows one commit 13fc263 (ci-runs.js, ci-record.mjs, test)",
+      "sha": "7ad704488e00e36c6a3a934de9f3adf77aa36faa",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-28T15:14:26.463Z",
+      "summary": "[CHECKS_PASS] at 18e4637 — 3 hold, 0 retired",
+      "sha": "18e4637934e8b337287b53a4b0989dafc28e8a26",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_FAIL",
+      "agent": "reviewer",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T15:16:04.477Z",
+      "summary": "[REVIEW_FAIL] E-487 at 18e4637 — 1 FAIL, 6 notes ‖ FAIL sandbox-profile.mjs:218,226,242 other IPv4 spellings pass: 127.1, 2130706433, 0x7f000001, 0177.0.0.1:80, 10.1:5432 (getaddrinfo->127.0.0.1); portless = every loopback port via proxy ‖ note :177 exclude accepts '.', source, nohup, timeout, nice, setsid, awk (re-run a shell); for SEC round ‖ note M3 reading (refuse loopback/private, keep public host:port) fits NO_PROXY cause; port limiting never measured: Architect to confirm ‖ note *.nip.io-style names resolve to loopback; not checkable by shape ‖ note role-settings.mjs:256 lines also print at rein pane architect; stderr print untested ‖ note import cycle role-settings<->sandbox-profile safe only while no module-level use ‖ note 36/36 pass; CLI '*' and 'bash *' exit 1",
+      "sha": "18e4637934e8b337287b53a4b0989dafc28e8a26",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T15:17:17.493Z",
+      "summary": "[REVIEW_PASS] E-487 at 1659cc2 — 0 FAIL, 5 notes ‖ prior FAIL fixed: sandbox-profile.mjs:106 numeric last label must be canonical dotted quad; 127.1, 2130706433, 0x7f000001, 0x7f.1, 0177.0.0.1:80, 10.1:5432, 127.000.0.1:80 refused, 5 rows ‖ note sandbox-profile.mjs:38 23 wrapper first words beyond §Security's list: right fix, Architect to add to blueprint ‖ note M3 reading (refuse loopback/private, keep public host:port) OK, but port limiting unmeasured; with nip.io-style names it goes to the Architect via handoff ‖ note commit body says 'tests: 36 rows', file now has more ‖ note import cycle role-settings<->sandbox-profile safe only while neither uses the other at load ‖ sandbox-profile + role-settings unit 50/50 pass; --no-profile-lines covered by a writeRoleFiles row",
+      "sha": "1659cc26766b2462e90b7877c6530d2f53fb5816",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_BLOCKED",
+      "agent": "security_engineer",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T15:21:29.240Z",
+      "summary": "HEAD 1659cc2: role boundary holds (Engineer denyWrite+Edit deny on ~/.rein/roles; Architect writes .ai/plans/.git only), symlink and every §Security form refused. BLOCKED: F-E487-1 exclude 'bash\\t-c *' passes (first word split on space only); F-E487-3 'rein ci run *' accepts prompt:false so Engineer-committed tests could write the profile unprompted; F-E487-2 (Architect) write accepts ~/.local/bin (claude launcher), ~/.bash_aliases, ~/.tmux.conf, ~/.npmrc. INCONCLUSIVE: NUL write value. P3: raw value/C1 reason in WARN and READONLY lines, revoke 1e0.",
+      "sha": "1659cc26766b2462e90b7877c6530d2f53fb5816",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T15:23:26.222Z",
+      "summary": "[REVIEW_PASS] E-487 at e2338fb — 0 FAIL, 4 notes ‖ SEC delta checked: tab/C0/C1 in exclude, prompt:false on rein ci run (D-180 r3), write ~/.local ~/bin ~/.config/{systemd,autostart,environment.d}, home dot-entries, PATH dirs, globs, control chars, C1 reason, cleaned WARN/READONLY, strict revoke; each has a row ‖ note tests/unit/sandbox-profile.test.mjs accepted+merge+project rows use the runner's PATH (validateWrite :141 o.path ?? process.env.PATH): with $TMPDIR's dir on PATH 3 rows fail; pass path explicitly (E-236) ‖ note write and exclude refusals beyond §Security list: Architect to fold into blueprint ‖ note M3 public host:port and nip.io-style names go to Architect (handoff) ‖ note import cycle role-settings<->sandbox-profile ‖ 59/59 sandbox-profile+role-settings pass",
+      "sha": "e2338fb228612cd7153f6e70345b9dfbd30a728d",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T15:24:08.569Z",
+      "summary": "Round 2 at HEAD e2338fb (asked for by the coordinator; D-164 r6 needs the Architect's sanction for a second round). F-E487-1/3/4/5/6 fixed: tab/Unicode whitespace in exclude, rein ci run prompt:false, glob/NUL/C1 write values, raw output, and revoke parsing all re-probed RESISTED. F-E487-2 hardened; the Architect's ruling is still open. Role boundary unchanged and holds. No EXPLOITED or INCONCLUSIVE rows. Residuals for the Architect: R-1 write denylist passes ~/.config/fish/conf.d, ~/.oh-my-zsh/custom and other repos' .git/hooks; R-2 ZWSP/RLO display spoofing (P3).",
+      "sha": "e2338fb228612cd7153f6e70345b9dfbd30a728d",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T21:59:06.262Z",
+      "summary": "E-487#1 | out=4 | grep -cE '^\\| M[123] ' plans/e-487-sandbox-profile-measurement.md",
+      "sha": "9da499c9cdeb76c2de107f5bb4eb3ed80f168fb5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-487",
+      "timestamp": "2026-11-28T21:59:16.878Z",
+      "summary": "[ACCEPT_PASS] E-487 at 9da499c — 8 PASS, 0 FAIL, 1 UNVERIFIED ‖ 1 | PASS | plans file: M1, M2, M3 write PASS, M3 network FAIL (fallback applied) ‖ 2 | PASS | node --test sandbox-profile.test.mjs: 52 pass 0 fail; 42 'refused' rows ‖ 3 | PASS | row 'a file that is not JSON gives 0 entries' passes ‖ 4 | PASS | row '65 entries: the 65th is refused' passes ‖ 5 | PASS | row 'engineerSettings merges a 3-entry profile; architectSettings unchanged' passes, asserts 4 default hosts ‖ 6 | PASS | scratch project: allow domain '*' exit 1 [SANDBOX_PROFILE_INVALID] ‖ 7 | PASS | scratch project: allow exclude 'bash *' exit 1 [SANDBOX_PROFILE_INVALID] ‖ 8 | UNVERIFIED | gate block: classifier refuses it to a subagent; denyWrite ~/.rein/roles and READONLY unit row corroborate ‖ 9 | PASS | git show --stat e2338fb: one code commit; 9da499c is .ai/ only",
+      "sha": "9da499c9cdeb76c2de107f5bb4eb3ed80f168fb5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-30T10:56:43.023Z",
+      "summary": "[CHECKS_PASS] at 651b531 — 3 hold, 0 retired",
+      "sha": "651b531e878125560a6046577e0327d7effc55d2",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-30T11:01:59.233Z",
+      "summary": "[CHECKS_PASS] at b0da7a5 — 4 hold, 0 retired",
+      "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-488",
+      "timestamp": "2026-11-30T11:02:45.250Z",
+      "summary": "[REVIEW_PASS] E-488 at b0da7a5 — 0 FAIL, 4 notes ‖ ENGINEER.md:35-38 rule matches D-179 r6/D-180 r4 (allow line, narrowest, ! once, no --no-prompt, ci run bare); template identical; role_provisioning 142/0 ‖ ENGINEER.md is exactly 2048 B: zero headroom, the next rule needs a trim ‖ ENGINEER.md:12,22 trims dropped `rein pane architect` and brief-contents wording; not load-bearing, R02-R08 pins kept ‖ docs/commands.md has no rein sandbox row though README says it lists every command (outside task scope) ‖ rule text has no test beyond acceptance greps; docs-only, consistent with E-460 dropping text pins",
+      "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-488",
+      "timestamp": "2026-11-30T11:04:06.094Z",
+      "summary": "E-488#1 | exit=0 | grep -c \"rein sandbox allow\" ENGINEER.md",
+      "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-488",
+      "timestamp": "2026-11-30T11:04:06.941Z",
+      "summary": "E-488#2 | exit=0 | grep -c \"rein sandbox\" README.md",
+      "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-488",
+      "timestamp": "2026-11-30T11:04:14.634Z",
+      "summary": "[ACCEPT_PASS] E-488 at b0da7a5 — 4 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `grep -c \"rein sandbox allow\" ENGINEER.md` printed 1, exit 0; root ENGINEER.md cmp-identical to src/templates/ENGINEER.md ‖ 2 | PASS | `grep -c \"rein sandbox\" README.md` printed 3, exit 0 ‖ 3 | PASS | `bash tests/suites/role_provisioning_test.sh` exit 0, PASS=142 FAIL=0, E-460.R01-R08 green (ENGINEER.md 2048 <= 2048 B); rein_sync_test.sh exit 0 ‖ 4 | PASS | `git log 09853ff..HEAD` = only b0da7a5, touching ENGINEER.md, README.md, src/templates/ENGINEER.md",
+      "sha": "b0da7a591824ed4682a7204cd3a2df5967a25bb3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-11-30T16:08:06.399Z",
+      "summary": "[CHECKS_PASS] at 89effa6 — 6 hold, 0 retired",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:08:31.201Z",
+      "summary": "[REVIEW_PASS] E-485 at 89effa6 — 0 FAIL, 2 notes ‖ src/mcp/shared/ci-runs.js:467 D-178 r9 built: no-skip path reads newest PASS/FAIL, falls back to SKIPPED only to refuse; allowSkipped path unchanged ‖ src/mcp/shared/ci-runs.js:171 ciVerdict keeps default (SKIPPED counts) — matches r9's gate scope, noted not a finding ‖ tests/unit/ci-runs.test.mjs:411 4 rows as ordered, extends E-481 rows; row 3 also asserts the DONE-gate line names the skip; 54/54 pass",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_FAIL",
+      "agent": "reviewer",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:08:42.304Z",
+      "summary": "[REVIEW_FAIL] E-484 at 89effa6 (commit ec1482f) — 1 FAIL, 3 notes ‖ FAIL src/bin/rein:5561-5564 `rein ci budget` help still says suites and fast_tier_seconds only move down, fast tier +10%, FAILS; task asks docs calling it a gate be brought in step, gap not named ‖ note src/mcp/shared/ci-budget.js:122 budgetSet still accepts a fast_tier_seconds ruling, which now has no effect on any gate (harmless, consistent with full_seconds) ‖ note .claude/rules/test-harness.md rule 12 and .ai/blueprints/test-economics.md:77 still say ratcheted (outside Engineer reach, flagged to Architect) ‖ note tests/unit/ci-runs.test.mjs: 54/54 pass; both acceptance rows present at :817-820; drift rows cover fast_tier_seconds via DRIFT_FIELDS; grep -c prints 6",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:09:02.327Z",
+      "summary": "[ACCEPT_PASS] E-485 at 89effa6 — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` exit 0, 54 pass 0 fail; 4 E-485 rows in HEAD diff of the test file ‖ 2 | PASS | row \"PASS then a newer SKIPPED, no skip accepted\" passes, asserts [true,\"PASS\",\"self\"] ‖ 3 | PASS | row \"FAIL then a newer SKIPPED, no skip accepted\" passes, asserts [false,\"FAIL\",\"self\"] ‖ 4 | PASS | row \"only SKIPPED, no skip accepted\" passes, asserts [false,\"SKIPPED\",\"self\"] and gate line names the skip ‖ 5 | PASS | row \"FAIL then a newer SKIPPED, skip accepted\" passes, asserts [true,\"SKIPPED\",\"self\"] (ok true) ‖ 6 | PASS | `git log --oneline main..HEAD | grep -c E-485` = 1; 89effa6 touches ci-runs.js and its test only",
+      "sha": "89effa63787becea3f3630718d4b8992233cdc69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:09:43.139Z",
+      "summary": "[REVIEW_PASS] E-485 at dc1ece0 — 0 FAIL, 0 notes ‖ range-diff 5802fcd..89effa6 vs 5802fcd..dc1ece0: E-485 commit identical (=), only E-484 gained src/bin/rein help text ‖ src/mcp/shared/ci-runs.js:146-151,467,502 match D-178 r9 (DONE gate: newest PASS/FAIL decides; only-SKIPPED refuses naming the skip; allowSkipped unchanged) ‖ tests/unit/ci-runs.test.mjs 54/54 pass incl. 4 new rows",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:09:52.036Z",
+      "summary": "[REVIEW_PASS] E-484 at dc1ece0 — 0 FAIL, 2 notes ‖ src/bin/rein:5561 prior FAIL fixed: `bash src/bin/rein ci --help` now says suites only gate (+0), fast_tier_seconds recorded, [BUDGET_DRIFT] flags a rise (D-178 r7) ‖ src/mcp/shared/ci-budget.js:25,149 fast_tier_seconds out of RATCHET, into DRIFT_FIELDS; grep -c prints 6 ‖ tests/unit/ci-runs.test.mjs:817-820 both acceptance rows present; node --test 54/54 pass; drift rows auto-extend via DRIFT_FIELDS ‖ note: tests/suites/rein_ci_test.sh:633 still passes as substring now that summary appends \" (recorded)\" ‖ note: .claude/rules/test-harness.md rule 12 and .ai/blueprints/test-economics.md:77 stale, Architect-owned, already flagged",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-485",
+      "timestamp": "2026-11-30T16:10:10.789Z",
+      "summary": "[ACCEPT_PASS] E-485 at dc1ece0 — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` exit 0, 54 pass 0 fail, 4 new E-485 rows added by dc1ece0 ‖ 2 | PASS | row \"PASS then a newer SKIPPED, no skip accepted\" passes, asserts [ok true, PASS, via self] with allowSkipped false ‖ 3 | PASS | row \"FAIL then a newer SKIPPED, no skip accepted\" passes, asserts [ok false, kind FAIL] ‖ 4 | PASS | row \"only SKIPPED, no skip accepted\" passes, asserts [ok false, kind SKIPPED] and gate line names the skip ‖ 5 | PASS | row \"FAIL then a newer SKIPPED, skip accepted\" passes, asserts ok true (kind SKIPPED) with allowSkipped true ‖ 6 | PASS | `git log --oneline --grep=E-485` shows one commit dc1ece0 (src/mcp/shared/ci-runs.js + test file)",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:10:21.261Z",
+      "summary": "E-484#4 | exit=0 | grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-484",
+      "timestamp": "2026-11-30T16:10:24.367Z",
+      "summary": "[ACCEPT_PASS] E-484 at dc1ece0 — 5 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` (imports ci-budget.js) exit 0, 54 pass 0 fail ‖ 2 | PASS | test row asserts budgetCheck with fast_tier_seconds 2*best is [] (E-484 row), passing in that run ‖ 3 | PASS | test row asserts suites 46 vs best 45 gives [\"[BUDGET_REGRESSION] suites\"], passing; RATCHET = {suites} only ‖ 4 | PASS | `grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js` printed 6 ‖ 5 | PASS | `git log --oneline --grep=E-484` shows one commit, 7e548cd",
+      "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-01T15:39:29.490Z",
+      "summary": "[CHECKS_PASS] at e232dc1 — 6 hold, 0 retired",
+      "sha": "e232dc1fd20ae535a94b56b5e377c9d96485b7a9",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

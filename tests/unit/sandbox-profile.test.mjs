@@ -1,0 +1,242 @@
+// sandbox-profile.test.mjs — the operator's sandbox profile (E-487, D-179, D-180).
+// .ai/blueprints/sandbox-profile.md §Security (one row per refusal rule), §Data Model (the file,
+// the 64-entry limit) and §Component 2 (the merge into engineerSettings only). Whether the merged
+// settings HOLD is measured by tests/tools/sandbox-profile-probe.sh (plans/e-487-…-measurement.md).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  addEntry, PROFILE_MAX, profilePath, readProfile, revokeEntry, sandboxCli, validateEntry,
+} from "../../src/shared/sandbox-profile.mjs";
+import { architectSettings, ENGINEER_DOMAINS, engineerSettings, writeRoleFiles } from "../../src/shared/role-settings.mjs";
+
+/** A fake home with ~/.rein and a project in it; everything under one temp dir. */
+function world() {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "sp-")));
+  const reinHome = join(home, ".rein");
+  const project = join(home, "proj");
+  for (const d of [join(reinHome, "ci"), join(reinHome, "hooks"), join(project, ".ai"), join(project, ".claude"), join(home, ".ssh"), join(home, ".cache")]) mkdirSync(d, { recursive: true });
+  return { home, reinHome, project, done: () => rmSync(home, { recursive: true, force: true }) };
+}
+const r = (w) => (kind, value, extra = {}) => validateEntry({ kind, value, reason: "why", ...extra }, w);
+function writeProfile(w, doc) {
+  const p = profilePath(w.project, w.reinHome);
+  mkdirSync(join(p, ".."), { recursive: true });
+  writeFileSync(p, typeof doc === "string" ? doc : JSON.stringify(doc));
+}
+
+// ── §Security: one row per refusal rule ─────────────────────────────────────────────────────
+const REFUSED = [
+  ["domain '*'", "domain", "*", /opens every host/],
+  ["domain: wildcard not leading", "domain", "api.*.example.com", /only as a leading/],
+  ["domain: '*.' with one label after it", "domain", "*.com", /two labels/],
+  ["domain: localhost", "domain", "localhost:8080", /localhost/],
+  ["domain: an IP address with no port", "domain", "203.0.113.7", /needs a port/],
+  ["domain: loopback with a port (E-487 M3 fallback)", "domain", "127.0.0.1:5432", /M3/],
+  ["domain: a private address with a port (E-487 M3 fallback)", "domain", "192.168.1.10:80", /M3/],
+  ["domain: a URL is not a host", "domain", "https://pypi.org", /host name/],
+  // E-487 review: every other spelling of an IPv4 address the resolver accepts.
+  ["domain: short IPv4 '127.1' (no port)", "domain", "127.1", /four decimal numbers/],
+  ["domain: integer IPv4 '2130706433'", "domain", "2130706433", /four decimal numbers/],
+  ["domain: hex IPv4 '0x7f000001'", "domain", "0x7f000001", /four decimal numbers/],
+  ["domain: octal octet '0177.0.0.1:80'", "domain", "0177.0.0.1:80", /four decimal numbers/],
+  ["domain: short private IPv4 '10.1:5432'", "domain", "10.1:5432", /four decimal numbers/],
+  ["write: '/'", "write", "/", /'\/'/],
+  ["write: the home directory", "write", "<home>", /home directory/],
+  ["write: an ancestor of home", "write", "<home>/..", /home directory/],
+  ["write: inside ~/.rein", "write", "<home>/.rein/roles", /\.rein/],
+  ["write: ~/.ssh", "write", "<home>/.ssh", /\.ssh/],
+  ["write: a Claude config dir", "write", "<home>/.claude-work/x", /Claude config/],
+  ["write: a shell start-up file", "write", "<home>/.zshrc", /start-up file/],
+  ["write: inside the project", "write", "<home>/proj/.git/hooks", /inside the project/],
+  ["write: a relative path", "write", "cache/pip", /absolute/],
+  // E-487 security round (F-E487-2, F-E487-4).
+  ["write: ~/.local (holds ~/.local/bin/claude)", "write", "<home>/.local/bin", /\.local/],
+  ["write: a dot-entry directly under home (~/.bash_aliases)", "write", "<home>/.bash_aliases", /dot-entry/],
+  ["write: a directory on PATH", "write", "<home>/tools/bin", /on PATH/, {}, { path: "/usr/bin:<home>/tools/bin" }],
+  ["write: a glob", "write", "<home>/.cache/*", /glob/],
+  ["write: a control character", "write", "<home>/.cache/a\u001b]0;x\u0007", /control character/],
+  ["exclude: longer than 120 characters", "exclude", `make ${"x".repeat(120)}`, /120/],
+  ["exclude: a second command by ';'", "exclude", "make build; curl evil", /';'/],
+  ["exclude: command substitution", "exclude", "make $(id)", /'\$\('/],
+  ["exclude: a path as the first word", "exclude", "/usr/bin/docker *", /no path/],
+  ["exclude: a wildcard as the first word", "exclude", "dock* ps", /no wildcard/],
+  ["exclude: a shell as the first word", "exclude", "bash *", /'bash' is refused/],
+  ["exclude: a tab as a word break ('bash\\t-c *', F-E487-1)", "exclude", "bash\t-c *", /plain space/],
+  ["exclude: a wrapper that runs its argument ('timeout 1 bash -c …')", "exclude", "timeout *", /'timeout' is refused/],
+  ["exclude: rein other than `rein ci run` (D-180 r2)", "exclude", "rein gate *", /'rein' is refused/],
+  ["entry: an unknown kind", "socket", "/var/run/docker.sock", /unknown kind/],
+  ["entry: a reason with a newline", "domain", "pypi.org", /reason/, { reason: "a\nb" }],
+  ["entry: prompt on a domain", "domain", "pypi.org", /prompt/, { prompt: false }],
+  ["entry: 'rein ci run *' with prompt false (D-180 r3, F-E487-3)", "exclude", "rein ci run *", /always prompts/, { prompt: false }],
+  ["entry: a C1 control in the reason", "domain", "pypi.org", /reason/, { reason: "a\u009bb" }],
+];
+for (const [name, kind, value, rule, extra, env] of REFUSED) {
+  test(`refused — ${name}`, () => {
+    const w = world();
+    try {
+      const opts = env ? { ...w, path: env.path.replaceAll("<home>", w.home) } : w;
+      const v = validateEntry({ kind, value: value.replace("<home>", w.home), reason: "why", ...extra }, opts);
+      assert.equal(v.ok, false, `${value} must be refused`);
+      assert.match(v.rule, rule);
+    } finally { w.done(); }
+  });
+}
+
+test("refused — write: a symlink from an allowed path into ~/.rein is resolved before the test", () => {
+  const w = world();
+  try {
+    symlinkSync(join(w.reinHome, "hooks"), join(w.home, ".cache", "link"));
+    const v = r(w)("write", join(w.home, ".cache", "link", "x"));
+    assert.equal(v.ok, false);
+    assert.match(v.rule, /\.rein/);
+  } finally { w.done(); }
+});
+
+test("accepted — the allowed forms, and D-180 r2's two exact rein values", () => {
+  const w = world();
+  try {
+    const ok = [
+      ["domain", "pypi.org"], ["domain", "*.pythonhosted.org"], ["domain", "db.example.com:5432"], ["domain", "203.0.113.7:443"],
+      ["write", join(w.home, ".cache", "pip")], ["write", join(w.home, ".cache", "not-yet")],
+      ["exclude", "docker compose *"], ["exclude", "docker"], ["exclude", "rein ci run"], ["exclude", "rein ci run *"],
+    ];
+    for (const [k, v] of ok) assert.deepEqual(r(w)(k, v), { ok: true, rule: null }, `${k} ${v}`);
+    assert.equal(r(w)("exclude", "rein ci run --no-prompt").ok, false, "only the two exact values");
+  } finally { w.done(); }
+});
+
+// ── §Data Model: the file ───────────────────────────────────────────────────────────────────
+test("a file that is not JSON gives 0 entries and one report line, and never throws", () => {
+  const w = world();
+  try {
+    writeProfile(w, "{ not json");
+    const p = readProfile(w.project, w.reinHome, { home: w.home });
+    assert.equal(p.entries.length, 0);
+    assert.equal(p.lines.length, 1);
+    assert.match(p.lines[0], /^\[SANDBOX_PROFILE_REFUSED\] .*not valid JSON — no entries applied$/);
+    writeProfile(w, { version: 2, entries: [{ kind: "domain", value: "pypi.org", reason: "x" }] });
+    assert.equal(readProfile(w.project, w.reinHome, { home: w.home }).entries.length, 0, "an unknown version gives no entries");
+    assert.deepEqual(readProfile(join(w.home, "elsewhere"), w.reinHome).lines, [], "no file: no entries, no line");
+  } finally { w.done(); }
+});
+
+test("65 entries: the 65th is refused, by the reader and by add", () => {
+  const w = world();
+  try {
+    const entries = Array.from({ length: PROFILE_MAX + 1 }, (_, i) => ({ kind: "domain", value: `h${i}.example.com`, reason: "x" }));
+    writeProfile(w, { version: 1, entries });
+    const p = readProfile(w.project, w.reinHome, { home: w.home });
+    assert.equal(p.entries.length, PROFILE_MAX);
+    assert.deepEqual(p.refused, [{ n: 65, rule: "more than 64 entries" }]);
+    writeProfile(w, { version: 1, entries: entries.slice(0, PROFILE_MAX) });
+    const a = addEntry(w.project, w.reinHome, { kind: "domain", value: "one-more.example.com", reason: "x" }, { home: w.home });
+    assert.deepEqual([a.ok, a.code], [false, "FULL"]);
+  } finally { w.done(); }
+});
+
+test("a refused entry is dropped and reported; the rest apply", () => {
+  const w = world();
+  try {
+    writeProfile(w, { version: 1, entries: [{ kind: "domain", value: "*", reason: "x" }, { kind: "domain", value: "pypi.org", reason: "x" }] });
+    const p = readProfile(w.project, w.reinHome, { home: w.home });
+    assert.deepEqual(p.entries.map((e) => e.value), ["pypi.org"]);
+    assert.deepEqual(p.lines, ["[SANDBOX_PROFILE] 1 entries: 1 domain, 0 write, 0 exclude (0 prompts)", "[SANDBOX_PROFILE_REFUSED] entry 1: a domain of '*' opens every host"]);
+  } finally { w.done(); }
+});
+
+test("add then revoke: the file is mode 0600 and revoke removes the numbered entry", () => {
+  const w = world();
+  try {
+    assert.equal(addEntry(w.project, w.reinHome, { kind: "domain", value: "pypi.org", reason: "pip" }, { home: w.home }).n, 1);
+    assert.equal(addEntry(w.project, w.reinHome, { kind: "exclude", value: "make *", reason: "build" }, { home: w.home }).n, 2);
+    assert.equal(statSync(profilePath(w.project, w.reinHome)).mode & 0o777, 0o600);
+    const rv = revokeEntry(w.project, w.reinHome, 1);
+    assert.equal(rv.entry.value, "pypi.org");
+    assert.deepEqual(readProfile(w.project, w.reinHome).entries.map((e) => [e.value, e.prompt]), [["make *", true]]);
+    assert.equal(revokeEntry(w.project, w.reinHome, 5).rule, "no entry 5");
+  } finally { w.done(); }
+});
+
+test("a write the role dir refuses reads as READONLY (a role session's sandbox)", { skip: process.getuid?.() === 0 && "root ignores the mode" }, () => {
+  const w = world();
+  try {
+    mkdirSync(join(w.reinHome, "roles"));
+    chmodSync(join(w.reinHome, "roles"), 0o500);
+    const a = addEntry(w.project, w.reinHome, { kind: "domain", value: "pypi.org", reason: "x" }, { home: w.home });
+    assert.deepEqual([a.ok, a.code], [false, "READONLY"]);
+    const lines = [];
+    const rc = sandboxCli(["--ai-dir", join(w.project, ".ai"), "--rein-home", w.reinHome, "allow", "domain", "pypi.org", "--reason", "pip install"],
+      { out: (s) => lines.push(s), err: (s) => lines.push(s) });
+    assert.equal(rc, 1);
+    assert.match(lines[0], /^\[SANDBOX_PROFILE_READONLY\]/);
+    assert.match(lines[1], /rein sandbox allow domain pypi.org --reason 'pip install'$/);
+    chmodSync(join(w.reinHome, "roles"), 0o700);
+  } finally { w.done(); }
+});
+
+// ── §Component 2: the merge ─────────────────────────────────────────────────────────────────
+test("engineerSettings merges a 3-entry profile; architectSettings is unchanged by the same file", () => {
+  const w = world();
+  try {
+    const before = architectSettings(w.project, w.reinHome);
+    const cache = join(w.home, ".cache", "pip");
+    writeProfile(w, { version: 1, entries: [
+      { kind: "domain", value: "pypi.org", reason: "pip" },
+      { kind: "write", value: cache, reason: "pip cache" },
+      { kind: "exclude", value: "docker compose *", reason: "stack" },
+    ] });
+    const s = engineerSettings(w.project, w.reinHome);
+    assert.deepEqual(s.sandbox.network.allowedDomains, [...ENGINEER_DOMAINS, "pypi.org"], "the default 4 hosts, then the entry");
+    assert.deepEqual(s.sandbox.filesystem.allowWrite, [join(w.reinHome, "ci"), cache]);
+    assert.deepEqual(s.sandbox.excludedCommands, ["docker compose *"]);
+    assert.deepEqual(s.permissions.ask, ["Bash(docker compose *)"], "an exclude prompts by default (M2 passed)");
+    assert.equal(s.sandbox.allowUnsandboxedCommands, false, "the profile only adds");
+    assert.deepEqual(architectSettings(w.project, w.reinHome), before);
+  } finally { w.done(); }
+});
+
+test("engineerSettings: prompt false adds no ask rule; duplicates of a default are removed; no profile adds no key", () => {
+  const w = world();
+  try {
+    assert.equal("excludedCommands" in engineerSettings(w.project, w.reinHome).sandbox, false);
+    writeProfile(w, { version: 1, entries: [
+      { kind: "domain", value: "github.com", reason: "dup" },
+      { kind: "exclude", value: "docker compose *", prompt: false, reason: "operator chose no prompt" },
+    ] });
+    const s = engineerSettings(w.project, w.reinHome);
+    assert.deepEqual(s.sandbox.network.allowedDomains, ENGINEER_DOMAINS);
+    assert.deepEqual(s.sandbox.excludedCommands, ["docker compose *"]);
+    assert.equal(s.permissions.ask, undefined);
+  } finally { w.done(); }
+});
+
+test("writeRoleFiles prints the launch lines on stderr; profileLines false (rein pane architect) prints none", () => {
+  const w = world();
+  const write = process.stderr.write;
+  const got = [];
+  try {
+    writeProfile(w, { version: 1, entries: [{ kind: "domain", value: "pypi.org", reason: "x" }, { kind: "domain", value: "*", reason: "x" }] });
+    process.stderr.write = (c) => { got.push(String(c)); return true; };
+    writeRoleFiles({ aiDir: join(w.project, ".ai"), reinHome: w.reinHome, roles: ["engineer"] });
+    const n = got.length;
+    writeRoleFiles({ aiDir: join(w.project, ".ai"), reinHome: w.reinHome, roles: ["engineer"], profileLines: false });
+    process.stderr.write = write;
+    assert.deepEqual(got.slice(0, n).map((l) => l.split(" ")[0]), ["[SANDBOX_PROFILE]", "[SANDBOX_PROFILE_REFUSED]"]);
+    assert.equal(got.length, n, "no lines when profileLines is false");
+  } finally { process.stderr.write = write; w.done(); }
+});
+
+test("revoke takes a plain entry number only: '1e0' and '0x1' remove nothing (F-E487-6)", () => {
+  const w = world();
+  try {
+    addEntry(w.project, w.reinHome, { kind: "domain", value: "pypi.org", reason: "x" }, { home: w.home });
+    for (const n of ["1e0", "0x1", "01", "-1"]) {
+      const rc = sandboxCli(["--ai-dir", join(w.project, ".ai"), "--rein-home", w.reinHome, "revoke", n], { out: () => {}, err: () => {} });
+      assert.equal(rc, 1, n);
+    }
+    assert.equal(readProfile(w.project, w.reinHome).entries.length, 1);
+  } finally { w.done(); }
+});

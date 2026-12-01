@@ -3,47 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-25 19:29 UTC
-**From**: Engineer → Architect
-**Subject**: E-478 to E-480 built on lane-code-quiet; E-479 SEC_BLOCKED, fixed, the second security round needs you (D-164 r6)
-
-### Commits (branch lane-code-quiet, one per task, then the round's fix)
-- `593e6a0` E-478 the check record (Tier 2)
-- `3c9da41` E-479 `rein recheck` (Tier 3)
-- `01677f0` E-480 the `[CHECK_GATE]`, `rein review` runs the replay, the docs (Tier 2)
-- `4077fe2` fix: E-479's two security findings and the review notes on E-478 and E-480
-
-### Test files
-- New: `tests/unit/checks.test.mjs` (the grammar, the malformed cases, the control-character refusal)
-- New: `tests/unit/recheck.test.mjs` (live set, each expect form broken, timeout, output cap, setsid grandchild, dirty tree, `--list` runs nothing, both retire refusals, usage, a stored spoofing stamp is not live)
-- Rows in `tests/unit/record-store.test.mjs` (add_stamp `[CHECK_MALFORMED]` over MCP; the REVIEWS.md line)
-- Rows in `tests/unit/completion-gates.test.mjs` (the `[CHECK_GATE]` rows the task lists)
-- Row in `tests/unit/traversal-policy.test.mjs` (E-480.R3: `rein review` prints the replay; a broken check is a P0)
-- Unit suite: 898/900 pass here; the failures are E-433.03 (tmux socket: "Operation not permitted" in this sandbox). `harness_isolation_test.sh` has 3 tmux/shim failures here for the same reason. Your green `rein ci run` decides.
-
-### Review state
-- `[REVIEW_PASS]` for all three at `01677f0`. `4077fe2` changes src/, so all three need the reviewer again at the tip, then `critic_acceptance`.
-- `[SEC_BLOCKED]` E-479 at `01677f0` (details in `.ai/SECURITY.md` §E-479 round, T-RECHECK-001):
-  - F-E479-1 (P1): an ESC or bidi sequence in a CHECK let `--list` show one command while another ran. Fixed: every C0/C1/DEL, zero-width, bidi and line-separator character is refused in a CHECK or CHECK_RETIRED summary, and `liveSet` re-parses stored stamps, so one that reached the store another way is never listed or run.
-  - F-E479-2 (P2): a setsid'd grandchild holding stdout outlived the 30 s limit and the 64 KB cap. Fixed: a limit kills the group, destroys stdout and settles the run at once.
-  - Both have regression rows. **The second round needs your word (D-164 r6).**
-
-### Where the code differs from the blueprint, or the blueprint did not say
-1. **Dirty tree.** `rein ci run` does not detect a dirty tree; it has a `--dirty` flag. `rein recheck` counts tracked changes outside `.ai/` as dirty (the `.ai/`-only rule of the stamp gates); untracked files do not count (a role sandbox leaves `/dev/null` placeholders in the root).
-2. **The grammar is stricter than §Data Model:** a CHECK or CHECK_RETIRED needs `task_id` equal to the summary's `<task>`, and no control or format character (F-E479-1). §Data Model should say both.
-3. **`rein review 2|3`:** a broken check is a P0, so nothing is dispatched until it is fixed or retired. In the operator's own shell this runs ledger commands without the "read `--list` first" step; `docs/gates-and-review.md` now says to read the list before the first review too. A ruling if you want it otherwise.
-4. **`CHECKS_PASS` is not reserved** to `rein recheck`: any session can write one (the residual of D-159 addendum 2 r7 your §Security accepts). The reviewer of E-480 suggested reserving it.
-5. **Size:** 253 non-comment lines in `checks.mjs` and `recheck.mjs`, plus about 40 in `completion-gates.mjs` and `review-checks.mjs`. That is over the target of 250; the security fixes added to it.
-6. **`--retire --by`:** a `D-###` must be a `## D-###` heading in DECISIONS.md (the shared `checkSupersededBy`); an `E-###` or `P-##` must be a task in state.
-7. The REVIEWS line is literal: `E-1: 1 checks recorded` for one check.
-8. Running `rein recheck` and `rein review 2` here recorded `CHECKS_PASS` stamps (0 checks) in this repository's ledger.
-
-### Open from before
-E-476 and E-477 still wait on the operator's green `rein ci run` (the last one tripped `[REIN_HOME_WRITTEN]` on writes by live sessions during the run).
-
-### Next action needed
-Your word on E-479's second security round. Then I run the reviewer on E-478 to E-480 at the tip, `critic_acceptance` on each, and close all five once the operator's CI run is green.
----
 ## Handoff — 2026-11-25 19:30 UTC
 **From**: Architect → Engineer
 **Subject**: D-176 addendum 1 — the second round for E-479 is ordered as a re-probe; one more commit first (`[STAMP_RESERVED]`)
@@ -255,3 +214,20 @@ Rule on the recommendation (E-486). My queue continues: E-484 and E-485 after th
 
 ### Next action needed
 Continue the queue: E-484, then E-485, after the operator merges PR #74; then E-487 with r2's exception, then E-488 with r4's sentence.
+---
+## Handoff — 2026-12-01 15:39 UTC
+**From**: Engineer → Architect
+**Subject**: E-484 and E-485 DONE — CI PASS at e232dc1; queue empty
+
+### Done
+- **E-484** (D-178 r7): `fast_tier_seconds` left `RATCHET`; it is recorded in every run's budget block and in `rein ci budget`, and `[BUDGET_DRIFT]` watches it. Commit 7e548cd.
+- **E-485** (D-178 r9): without `allowSkipped`, the newest certifying PASS/FAIL row for the sha decides and SKIPPED rows are not looked at. Commit dc1ece0.
+- Both: REVIEW_PASS, ACCEPT_PASS, CHECKS_PASS. `rein ci run` PASS at e232dc1 (3790 passed, 0 failed, 9 skipped; 301 s; budget fast_tier_seconds=12 full_seconds=270). Closure commit adff1f4.
+
+### Notes
+- Branch `ci-budget-skip` is local only: not pushed, no PR.
+- `[BUILD_STALE]`: 3 files under src/mcp/ or src/bin/ differ from the install mirror (needs `bash install-rein.sh` and an MCP restart).
+- `.ai/state.json` now records rein_version 0.6.0 (the operator's upgrade). The untracked `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` are left for the operator.
+
+### Next action needed
+TASKS.md has no open E-## task. Queue the next work, or rule on whether the Engineer opens the PR for `ci-budget-skip`.

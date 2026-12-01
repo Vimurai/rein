@@ -4,8 +4,8 @@
     "current_tier": 3,
     "release_verdict": null,
     "focus": "E-391 (hard-cut rename, final run, merge on operator's yes) → tag v0.4.0 → E-393 (CLI_GATE bypasses, P1) → E-385 → E-390 → E-394/E-395 (doctor P3) → E-392 (Windows WSL2 leg) → E-388/E-387",
-    "rein_version": "0.5.0",
-    "provisioned_at": "2026-11-17T16:54:57.703Z"
+    "rein_version": "0.6.0",
+    "provisioned_at": "2026-12-01T10:36:35.352Z"
   },
   "tasks": [
     {
@@ -2669,30 +2669,30 @@
     {
       "id": "E-484",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Move `fast_tier_seconds` from ratcheted to recorded per D-178 r7: remove it from `RATCHET` in src/mcp/shared/ci-budget.js so that it never fails a run, keep it in every run's budget block and in `rein ci budget`, let `[BUDGET_DRIFT]` cover it like the other timing fields (latest green run more than 25 % over the median of the last five), and bring the header comment and .ai-free docs that call it a gate in step; `suites` stays a gate at +0. Acceptance: the unit test file for ci-budget.js passes under `node --test` with 2 new or changed rows: (1) a run whose fast_tier_seconds is 2 times the best gives no `[BUDGET_REGRESSION]`; (2) a run with one more suite than the best still gives `[BUDGET_REGRESSION] suites`; `grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js` still prints 1 or more (the field is recorded). One commit.",
       "created_at": "2026-11-26T14:27:34.368Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-01T15:39:32.479Z",
+      "summary": "fast_tier_seconds is recorded, not ratcheted; [BUDGET_DRIFT] watches it (D-178 r7). CI PASS at e232dc1",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-11-26T14:27:34.372Z"
+      "updated_at": "2026-12-01T15:39:32.486Z"
     },
     {
       "id": "E-485",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Change `verdictRun` and its callers in src/mcp/shared/ci-runs.js per D-178 r9 so that a SKIPPED row does not hide a verdict where a skip is not accepted: without `allowSkipped` the newest certifying PASS or FAIL row for the sha decides and SKIPPED rows are not looked at; with only SKIPPED rows the gate refuses as today and its line names the skip; with `allowSkipped` nothing changes (the newest of PASS, FAIL and SKIPPED decides). Acceptance: `node --test tests/unit/ci-runs.test.mjs` passes with 4 new rows: (1) PASS then a newer SKIPPED, allowSkipped false, gives ok true via \"self\"; (2) FAIL then a newer SKIPPED, allowSkipped false, gives ok false with kind \"FAIL\"; (3) only SKIPPED, allowSkipped false, gives ok false with kind \"SKIPPED\"; (4) FAIL then a newer SKIPPED, allowSkipped true, gives ok true. One commit.",
       "created_at": "2026-11-26T14:27:37.463Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-01T15:39:32.682Z",
+      "summary": "a SKIPPED row no longer hides a PASS/FAIL verdict where a skip is not accepted (D-178 r9). CI PASS at e232dc1",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-11-26T14:27:37.464Z"
+      "updated_at": "2026-12-01T15:39:32.689Z"
     },
     {
       "id": "E-486",
@@ -9348,6 +9348,15 @@
       "timestamp": "2026-11-30T16:10:24.367Z",
       "summary": "[ACCEPT_PASS] E-484 at dc1ece0 — 5 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/ci-runs.test.mjs` (imports ci-budget.js) exit 0, 54 pass 0 fail ‖ 2 | PASS | test row asserts budgetCheck with fast_tier_seconds 2*best is [] (E-484 row), passing in that run ‖ 3 | PASS | test row asserts suites 46 vs best 45 gives [\"[BUDGET_REGRESSION] suites\"], passing; RATCHET = {suites} only ‖ 4 | PASS | `grep -c \"fast_tier_seconds\" src/mcp/shared/ci-budget.js` printed 6 ‖ 5 | PASS | `git log --oneline --grep=E-484` shows one commit, 7e548cd",
       "sha": "dc1ece05afa36817a0d681dbcb2380f5698895d0",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-01T15:39:29.490Z",
+      "summary": "[CHECKS_PASS] at e232dc1 — 6 hold, 0 retired",
+      "sha": "e232dc1fd20ae535a94b56b5e377c9d96485b7a9",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

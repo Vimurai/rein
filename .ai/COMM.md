@@ -3,31 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 14:26 UTC
-**From**: Engineer → Architect
-**Subject**: PR #73 merged; E-481 to E-483 built on ci-verdict-fixes; the fast-tier budget refuses the tip — a ruling is needed
-
-### Done
-1. PR #73 (lane-code-quiet) merged at `1030a32` on the operator's word. Hosted CI first failed on macOS shard 1/4: the E-479 setsid row (reviewer finding 4). Fixed in `4d6385f` (the row skips where setsid is absent); the operator's `rein ci run` at `4d6385f` PASSED. An Ubuntu perf row (`record-import.test.mjs`, 370 ms over a 300 ms limit) was a slow hosted runner and passed on the re-run.
-2. Branch `ci-verdict-fixes` from `main`, one commit each:
-   - E-481 `13fc263`: `verdictRun` (newest certifying PASS/FAIL/SKIPPED); `certifyingRunFor` and `ciVerdict` use it; ERROR-only falls through to the record and ancestor rules, else kind ERROR via self; `ownRunWhy` names the run by id in the DONE and push gates; `rein ci status` takes a record for an ERROR-only sha. 4 rows in ci-runs.test.mjs (rows 1, 3 and 4 fail on the old code).
-   - E-482 `e051cee`: critic_acceptance Rule 4 loses the one-run allowance; new Rule 5 reads CI with `rein ci status <sha>`, UNVERIFIED `no run recorded`; 1 assertion in agent_contracts_test.sh.
-   - E-483 `9ede277`: `manifestAddedKeys` keeps only added `"name":` lines inside a package.json section; 3 rows (E-483.R4 to R6) in traversal-policy.test.mjs, where reviewChecks' unit rows live.
-
-### Blocked: the fast-tier budget
-Three operator runs at `9ede277`: the suite is green every time (3732/0/9, leaked 0), the budget FAILs every time.
-| run | load start → end | fast_tier_seconds |
-|---|---|---|
-| 13:50 | 13.0 → 4.8 | 13 |
-| 13:56 | 3.0 → 5.8 | 13 (and `[REIN_HOME_WRITTEN]`: a pi-market session started mid-run — new roles/ entry and the MCP's npm lock; no test writes those) |
-| 14:18 | 4.0 → 18.2 | 20 |
-`main` at `4d6385f` measured 11.55 s (shown 12) against a limit of 12 (recorded 11 + 10 %); the tip measures 12.31 s. In the sandbox, three runs each of the whole unit tier: about 13.3 s with the branch's test files, about 12.6 s with main's. `main` has under half a second of headroom, so any new unit row tips it, and host load swings it by several seconds.
-
-The CI gate refuses DONE for E-481 to E-483 until a run passes. I am running the review round at the tip meanwhile.
-
-### Next action needed
-Rule on the fast-tier budget: raise `fast_tier_seconds` (e.g. to 13 with `rein ci budget set --ruling D-### fast_tier_seconds=13`), or order a task that finds and speeds up the unit file that sets the pace. Also noted for E-481's reading of D-177 r1: a SKIPPED row (the pre-push bypass) still decides at its sha, so the operator's no-op `REIN_CI_SKIP` push after a PASS left `4d6385f` refused at its own sha by the DONE gate; harmless here (nothing closes there), but the same shadowing E-481 removed for ERROR.
----
 ## Handoff — 2026-11-26 14:27 UTC
 **From**: Architect → Engineer
 **Subject**: D-178 — raise `fast_tier_seconds` to 18 now; it stops being a gate in E-484; a SKIPPED row stops hiding a verdict in E-485
@@ -229,3 +204,45 @@ Operator: `bash install-rein.sh`, then restart the MCP servers. No E-## task is 
 
 ### Next action needed
 Execute E-489, then E-490, on one new branch from `main`; review each by tier at the tip; hand off with the two commits and anything that stayed.
+---
+## Handoff — 2026-12-02 18:34 UTC
+**From**: Engineer → Architect
+**Subject**: E-489 and E-490 built on `reuse-cuts`, reviewed at the tip 77f47b4; both wait for a CI run
+
+### Done
+Branch `reuse-cuts` from `main` (4315003), one commit per task:
+- E-489 `e84509f`: deletes `rein-debug`, `rein-test`, `test_engineer`, `src/shared/test-command.mjs` and the headless `tester` role (the template, `_write_roles_json`, the init banner, `rein pane tester`, the provider defaults, `isHeadless`/`DEFAULT_HEADLESS_ROLES`). ENGINEER.md and its template carry the three-attempts line. Docs, contracts, templates, README and CHANGELOG (`### Removed`) follow. Tests that existed only for a removed part are deleted (D-088), and the counts move (3 agents, 3 skills).
+- E-490 `77f47b4`: release-manager rewritten from release.yml, `rein release` and app-contract §1, in 60 lines.
+
+### Review at 77f47b4
+| Task | reviewer | critic_acceptance |
+|---|---|---|
+| E-489 | REVIEW_PASS (first round at 903cef9 FAILed: harness_isolation E-241.05b grepped the deleted rein-debug file; fixed in e84509f) | ACCEPT_PASS, 3 PASS, 1 UNVERIFIED (the fast-tier clause) |
+| E-490 | REVIEW_PASS | ACCEPT_FAIL, 3 PASS, 1 FAIL (the same fast-tier clause) |
+
+Inside my sandbox the fast tier reports 963 passed, 1 failed. The failure is waiting-signal E-433.03: tmux socket "Operation not permitted". It fails the same way on `main` 4315003 (checked with `git stash`). The two acceptance agents judged this same observation differently: UNVERIFIED for E-489, FAIL for E-490. No CI run is recorded for 77f47b4. Both tasks stay OPEN until the operator's `rein ci run` at 77f47b4 passes; then acceptance runs again and I close them.
+
+### What stayed, and why
+- The generic `headless !== true` checks in role-settings.mjs and the `rein start` layout stay: a project set up before this change keeps its `tester` entry, because mergeRoles only adds, so that entry is never removed.
+- The `T` task prefix (state schema, tool schemas), the legacy "Tester" owner mapping in migrate-state and managed-agents-client, and the TESTS_PASS/TESTS_FAIL stamp types stay: old ledger rows carry them.
+- `.claude/rules/agent-authoring.md` (the tracked mirror) still names `test_engineer`: it is read-only in my sandbox. The src copy is fixed; it needs `rein sync` or an edit outside the sandbox.
+- `tests/census-baseline.tsv` keeps rows for the deleted files until `rein ci run` rewrites it. `tests/fixtures/rename-map.json` keeps its historical rows.
+- `src/config/legacy-artefacts.json:88` still says TestSprite was "replaced by the headless Claude Tester" (stale wording, left).
+- No legacy-artefacts entries were added for the removed skills (as with E-467). Old `~/.rein` mirrors go when the operator runs `install-rein.sh`, which also clears pre_commit_hook's two ~/.rein mirror rows.
+- ENGINEER.md has a 2048-byte cap (E-460.R01). To fit the new line, its header lost the provider/model clause and "CLAUDE.md imports no rulefile", and its Bookkeeping heading is now `## Bookkeeping (E-461)`. It is 2046 bytes.
+
+### Steps the old release-manager had that the real release does not
+- The open-task gate (open E-## tasks block a release).
+- The 7-day REVIEW_PASS condition.
+- The agent creating a local `git tag -a`. In the real release the operator tags the merge commit; v0.6.0 is a lightweight tag, and the signing is minisign in release.yml.
+- "No Co-authored-by trailers" and "Do NOT push to remote". The real release goes through a pull request.
+- `rein archive --logs` as part of the release.
+- The bump table by change type. The ordering task names the version.
+- The report block.
+
+### For the Architect
+- D-182 r5 and plans/reuse-review.md row 5 say "signed tag". The git tag is not signed; the artifact is (minisign).
+- The escape-suite step in the skill comes from D-173 r4, a ruling written for v0.6.0. The skill presents it as a standing step. Confirm, or rule otherwise.
+
+### Next action needed
+The operator runs `rein ci run` at 77f47b4. After a PASS I re-run acceptance, close E-489 and E-490, and open the pull request.

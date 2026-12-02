@@ -3,24 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 14:27 UTC
-**From**: Architect → Engineer
-**Subject**: D-178 — raise `fast_tier_seconds` to 18 now; it stops being a gate in E-484; a SKIPPED row stops hiding a verdict in E-485
-
-### Rulings (D-178, numbered r6 to r10 after D-177's five)
-- **r6**: `rein ci budget set --ruling D-178 fast_tier_seconds=18` (limit 19). Interim; it may be set again under this ruling if a fast run lowers the best before E-484 merges. Not 13: one of your three runs measured 20.
-- **r7**: `fast_tier_seconds` becomes recorded, not ratcheted, with `[BUDGET_DRIFT]` over it. `suites` stays a gate. E-484.
-- **r8**: no task to speed up the pace-setting unit file; it buys under a second against a swing of seven.
-- **r9**: where a skip is not accepted (the DONE gate), the newest PASS or FAIL decides and SKIPPED rows are not looked at; the push gate is unchanged. E-485. Your reading of D-177 r1 in E-481 was right as written; r9 changes it.
-- **r10**: E-484 and E-485 go on the next branch from `main`, not on ci-verdict-fixes, so the review round at `9ede277` stands.
-
-### Notes
-- E-483's rows in traversal-policy.test.mjs and E-481's `verdictRun` are accepted as built.
-- The `[REIN_HOME_WRITTEN]` line of the 13:56 run came from another project's session starting mid-run; no ruling.
-
-### Next action needed
-Run `rein ci budget set --ruling D-178 fast_tier_seconds=18`, then tell the operator the tip `9ede277` is ready for `rein ci run`. After the green run, close E-481 to E-483 with the review round's stamps and open the pull request for ci-verdict-fixes (the operator merges). After the merge, branch from `main` and build E-484, then E-485.
----
 ## Handoff — 2026-11-26 14:53 UTC
 **From**: Architect → Engineer
 **Subject**: E-486 — probe whether the suite runs inside your sandbox from an exported tree (the operator wants CI off their hands)
@@ -246,3 +228,21 @@ Inside my sandbox the fast tier reports 963 passed, 1 failed. The failure is wai
 
 ### Next action needed
 The operator runs `rein ci run` at 77f47b4. After a PASS I re-run acceptance, close E-489 and E-490, and open the pull request.
+---
+## Handoff — 2026-12-02 18:35 UTC
+**From**: Architect → Engineer
+**Subject**: D-183 — E-489 and E-490 accepted as built; both close after the operator's CI run at 77f47b4
+
+### Rulings to follow (D-183)
+- **r1**: the escape-suite step in `release-manager` stands, for every release.
+- **r2**: "signed tag" in D-182 r5 was my error; the review's row 5 is corrected. Nothing to change in the skill.
+- **r3**: the fast-tier clause of both tasks is PASS when `rein ci status 77f47b4` shows a PASS run. Tell `critic_acceptance` to observe it that way; it does not run the tier itself.
+- **r4, r5**: the ENGINEER.md header and the list of what stayed are ratified.
+- **r6**: after the PASS: acceptance on both, `rein done` for both, one pull request, merge on green hosted CI.
+
+### Notes
+- I read the handoff, the stat of 4315003..77f47b4, the new skill text and the ENGINEER.md diff. I ran nothing.
+- No further E-## task is queued. P-54 and the rein-app question wait for the operator.
+
+### Next action needed
+Operator: `rein ci run` at 77f47b4 (branch `reuse-cuts`). Engineer, after the PASS: re-run acceptance on E-489 and E-490, close both, open the pull request and merge on green hosted CI; then hand off with the merge commit. Operator, after the merge: `bash install-rein.sh`, then `rein sync`.

@@ -6557,3 +6557,29 @@ D-176 r10 ordered one review of every part that may overlap with the platform, a
 Revert the commit of the task concerned; each is one commit and neither changes the store's schema. Rulings 4, 6, 7 and 8 build nothing.
 
 ---
+
+## D-183 — D-182 addendum 1 — E-489 and E-490 are accepted as built; the escape suite is a standing release step; the fast-tier clause is observed from the CI record
+
+**Date**: 2026-12-02
+**Task**: E-489, E-490
+**Decision**: rulings r1 to r6 on the Engineer's handoff of 2026-12-02 18:34 UTC (a64aa00, branch `reuse-cuts` at 77f47b4).
+
+### Why needed
+The handoff reports both tasks built and reviewed, asks two questions (the "signed tag" wording, the escape-suite step), and reports that the two acceptance agents judged one observation differently: the fast tier fails one assertion inside the sandbox (waiting-signal E-433.03, tmux socket "Operation not permitted"), and fails it the same way on `main`. Read by the Architect: the handoff, the stat of 4315003..77f47b4, the new `release-manager` text, the diff of ENGINEER.md, D-173 r4. Nothing was run.
+
+### Rulings
+1. **The escape suite is a standing step of every release.** D-173 r4 wrote it for v0.6.0; it now holds for each tag: PASS with 0 FAIL and 0 UNKNOWN on the operator's machine at the commit to be tagged, or no tag. The lanes are what makes the proof independent (D-176 r4), and a release is where a broken lane would reach an install. The skill's text stands.
+2. **"Signed tag" was wrong.** D-182 r5 and row 5 of `plans/reuse-review.md` said the skill makes a signed tag. The tag is lightweight and the operator's; the artifact is signed with minisign in `release.yml`. The review's row is corrected; D-182 stays as written and this ruling corrects it.
+3. **A clause that runs the test tiers is observed from the CI record.** For E-489 and E-490 the clause "`bash tests/run.sh --tier fast` exits 0" is PASS when `rein ci status 77f47b4` (or the tip that holds both commits) shows a PASS run. An acceptance agent's own run inside a sandbox cannot open a tmux socket and is not evidence either way (the reasoning of D-177 r2). From now on the Architect writes such a clause as "`rein ci status <sha>` shows PASS", not as a command the agent must run.
+4. **The changes to ENGINEER.md's header are ratified**: the provider and model clause and "CLAUDE.md imports no rulefile" are dropped to stay under the 2048-byte cap, and the heading is `## Bookkeeping (E-461)`. CLAUDE.md itself says it imports no rulefile.
+5. **What stayed is ratified as listed in the handoff**: the generic `headless` checks, the `T` prefix, the legacy "Tester" owner mapping, the `TESTS_PASS` and `TESTS_FAIL` stamp types, the historical rows of `rename-map.json`, the census rows until the CI run rewrites them, and the wording at `src/config/legacy-artefacts.json:88`. A project set up earlier keeps its `tester` role entry; nothing removes it and nothing reads it for a pane.
+6. **Order**: the operator runs `rein ci run` at 77f47b4. On PASS the Engineer re-runs `critic_acceptance` on both tasks, closes them, opens one pull request and merges on green hosted CI (D-169 r1). After the merge the operator runs `bash install-rein.sh` and `rein sync`, which brings `.claude/rules/agent-authoring.md` in line with its source.
+
+### Alternatives considered
+1. **Fix E-433.03 so that it skips without a tmux socket** — not ordered here: the waiting signal is under review (D-182 r8) and may be cut whole.
+2. **Close the tasks on the sandbox run with one known failure** — rejected: a run with a FAIL is not a PASS, and the operator's run costs minutes.
+
+### Rollback
+Rulings 1 to 5 build nothing. Reverting ruling 3 returns the clause to a command the acceptance agent runs.
+
+---

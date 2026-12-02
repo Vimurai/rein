@@ -140,7 +140,7 @@ Commands:
                    rein start                      # panes launch with CLAUDE_CONFIG_DIR
   rein pane <architect|engineer> [-- <claude args>]
                  Bind THIS pane to a role and launch Claude Code with that role's
-                 model and permission overlay. The tester is headless (no pane).
+                 model and permission overlay.
   rein account list | add <name> [--dir <path>] | remove <name> | sync <name>
                  Claude accounts (D-095): one config directory per claude.ai login,
                  registered in ~/.rein/accounts.json; 'default' is ~/.claude
@@ -491,16 +491,11 @@ _write_roles_json() {
     "engineer": {
       "provider": "${epr}",
       "pane_identifier": "${epn}"${eline}
-    },
-    "tester": {
-      "provider": "claude",
-      "model": "sonnet",
-      "headless": true
     }
   }
 }
 EOF
-  echo "✓ Wrote .ai/roles.json (architect=${apr}:${apn}${amod:+ · $amod}, engineer=${epr}:${epn}${emod:+ · $emod}, tester=claude · sonnet (headless))"
+  echo "✓ Wrote .ai/roles.json (architect=${apr}:${apn}${amod:+ · $amod}, engineer=${epr}:${epn}${emod:+ · $emod})"
 }
 
 # E-182/E-184 follow-up: cosmetic Triad-banner labels for do_init. Prints
@@ -517,7 +512,7 @@ EOF
 # Emits "<arch_provider>·<arch_model>|<eng_provider>·<eng_model>"; the model half is empty
 # when a role declares none.
 _roles_banner_labels() {
-  local roles_file=".ai/roles.json" arch="claude·fable" eng="claude·opus" tst="claude·sonnet" parsed=""
+  local roles_file=".ai/roles.json" arch="claude·fable" eng="claude·opus" parsed=""
   if [[ -f "$roles_file" ]] && command -v python3 &>/dev/null; then
     parsed="$(python3 - "$roles_file" 2>/dev/null <<'PY' || printf ''
 import json, sys
@@ -528,18 +523,17 @@ try:
         p = r.get("provider") or dprov
         m = r.get("model") or (dmodel if p == dprov else "")
         return "%s\u00b7%s" % (p, m) if m else p
-    sys.stdout.write("%s|%s|%s" % (label("architect", "claude", "fable"),
-                                   label("engineer", "claude", "opus"),
-                                   label("tester", "claude", "sonnet")))
+    sys.stdout.write("%s|%s" % (label("architect", "claude", "fable"),
+                                label("engineer", "claude", "opus")))
 except Exception:
     sys.stdout.write("")
 PY
 )"
-    if [[ "$parsed" == *"|"*"|"* ]]; then
-      IFS='|' read -r arch eng tst <<< "$parsed"
+    if [[ "$parsed" == *"|"* ]]; then
+      IFS='|' read -r arch eng <<< "$parsed"
     fi
   fi
-  printf '%s|%s|%s' "$arch" "$eng" "$tst"
+  printf '%s|%s' "$arch" "$eng"
 }
 
 # v3.0 (W3-T3): single source for scaffolding/refreshing the project-scoped agent
@@ -2485,15 +2479,13 @@ do_init() {
   echo "  Builds the tmux Triad layout and binds each pane to its role."
   echo "  Idempotent — safe to re-run.  rein start --status | --kill   (rein doctor checks readiness)"
   echo ""
-  local _arch_label _eng_label _tst_label
-  IFS='|' read -r _arch_label _eng_label _tst_label <<< "$(_roles_banner_labels)"
+  local _arch_label _eng_label
+  IFS='|' read -r _arch_label _eng_label <<< "$(_roles_banner_labels)"
   echo "Triad Workflow (commands now run as agent prompts/skills):"
   # %-18s, not %-12s: labels now carry a model ("claude · fable") and the old width
   # silently truncated nothing but misaligned the arrows.
   printf '  Architect %-18s → Writes to architect.md / blueprints\n' "(${_arch_label})"
   printf '  Engineer  %-18s → Implements code based on blueprints\n' "(${_eng_label})"
-  # E-255: the Tester is a headless Claude role — its label is derived like the other two.
-  printf '  Tester    %-18s → Quality gate via skill: rein-test (headless)\n' "(${_tst_label})"
   echo ""
   echo "MCP servers enabled in .mcp.json (the Rein servers in registry.json)."
 }
@@ -2589,9 +2581,9 @@ except:
   PARSED_TMPDIR=$(mktemp -d)
   PARSED_TMPFILE="${PARSED_TMPDIR}/parsed.json"
 
-  local _al _el _tl
-  IFS='|' read -r _al _el _tl <<< "$(_roles_banner_labels)"
-  REIN_ARCH_OWNER="Architect (${_al})" REIN_TESTER_OWNER="Tester (${_tl//·/ · })" \
+  local _al _el
+  IFS='|' read -r _al _el <<< "$(_roles_banner_labels)"
+  REIN_ARCH_OWNER="Architect (${_al})" \
   python3 - "$TASKS_FILE" "$PARSED_TMPFILE" <<'PY'
 import json, re, sys
 
@@ -2601,7 +2593,7 @@ out_file   = sys.argv[2]
 # cannot be read, "Architect" is still true, whereas a vendor-qualified label may not be.
 import os as _os
 ARCH_OWNER = _os.environ.get("REIN_ARCH_OWNER") or "Architect"
-TESTER_OWNER = _os.environ.get("REIN_TESTER_OWNER") or "Tester"
+TESTER_OWNER = "Tester"   # a legacy owner name; the Tester role is gone (D-182 r3)
 
 tasks = []
 
@@ -2736,7 +2728,6 @@ PY
   echo "[MIGRATE-STATE] Migration complete."
   printf "  Tasks seeded to state.json: %s\n" "$TASK_COUNT"
   echo "  state.sqlite: seeded from state.json by its next opener (an empty index counts as unseeded — D-108)"
-  echo "  To verify: open Claude Code and run skill: rein-test"
 }
 
 
@@ -4735,7 +4726,7 @@ try:
 except Exception:
     roles = {}
 ordered = sorted(
-    # E-255: a headless role (the Tester) has no pane — never laid out, whatever its key.
+    # E-255: a role marked headless has no pane — never laid out, whatever its key.
     ((str(v.get("pane_identifier", "99")), k) for k, v in roles.items()
      if k in ("engineer", "architect") and isinstance(v, dict) and v.get("headless") is not True),
     key=lambda t: (int(t[0]) if t[0].lstrip("-").isdigit() else 99, t[1]),
@@ -5264,10 +5255,6 @@ do_pane() {
   local role="${1:-}"
   case "$role" in
     architect|engineer) ;;
-    tester)
-      # E-255 (D-069): the Tester is headless — dispatched as a subagent, never a pane.
-      echo "rein pane: tester is headless; run skill: rein-test" >&2
-      return 2 ;;
     ""|-h|--help)
       echo "Usage: rein pane <architect|engineer> [-- <extra provider args>]"
       echo "  Binds THIS tmux pane to a role and launches that role's provider CLI."

@@ -6523,3 +6523,94 @@ The Engineer's handoff of 2026-12-01 15:39 UTC (9c8eaf1) reports E-484 and E-485
 Before the merge: close the pull request and reopen #74. After the merge: revert the merge commit; the tasks' commits stay one per task.
 
 ---
+
+## D-182 — The reuse review is ruled for Rein's own parts: `rein-debug`, `rein-test` and `test_engineer` are cut; `release-manager` is rewritten; model routing is configuration; rein-app is not ruled
+
+**Date**: 2026-12-02
+**Task**: P-56 (closed), E-489, E-490, P-54 (scope changed)
+**Decision**: the operator accepted the recommendation of `plans/reuse-review.md` on 2026-12-02 ("lets goo", after reading its summary). Rein's own parts are ruled as the review's section 3 items 1 to 5 say, with one change in r4. Items 6 and 7 (rein-app, the waiting signal) wait for the operator's answer to one question.
+
+### Why needed
+D-176 r10 ordered one review of every part that may overlap with the platform, and ruled that nothing is removed before it is ruled. P-56 wrote it. The platform's side was read from code.claude.com on 2026-12-02 by a documentation subagent; the page names are in the review.
+
+### Rulings
+1. **`rein-debug` is cut.** The platform has no equivalent, but the skill records nothing and proves nothing (D-176 r5). Its one rule that matters moves into ENGINEER.md as one line: after three failed attempts on the same failing test, the Engineer stops and hands off to the Architect with the attempts listed.
+2. **`rein-test` is cut.** A session runs the project's test command without a skill.
+3. **`test_engineer` is cut**, and with it the headless `tester` role and `src/shared/test-command.mjs` if nothing else reads them. No gate reads `TESTS_PASS`; the `reviewer` already fails a changed behaviour with no test. The stamp types `TESTS_PASS` and `TESTS_FAIL` stay readable, since old ledger rows carry them.
+4. **`reviewer` and `security_engineer` are kept unchanged.** The review suggested that each point at `/code-review` and `/security-review` for the general pass. That is not ordered: both agents run without the Skill tool, so they cannot call those commands, and their stamps against the task text are the proof. The operator may run `/code-review` or `/security-review` on a branch at any time; neither replaces a stamp.
+5. **`release-manager` is kept and rewritten** to describe the release as it is made (`rein release`, the signed tag, `release.yml`), at most 60 lines.
+6. **`rein pane` and the tmux layout are kept as they are; the wake stays the platform's `SendMessage`.** Nothing more is built on tmux.
+7. **P-54 is configuration** (D-176 r13 applies): a `model` on a subagent, or the Agent tool's per-call model, does the routing. No E-## task for code is written. P-54 remains as a ruling to write: the model per tier, the escalation rule of D-171 r2, and the baseline. It waits for the operator's baseline numbers (`/usage` in the Engineer's pane after one ordinary Tier 2 task).
+8. **rein-app and the waiting signal are not ruled.** The review recommends parking everything in rein-app except the Review Desk, and cutting the waiting-signal hook if the lanes stay frozen. Both depend on the operator's answer to: does the operator want to give a verdict per finished task by looking at the evidence? Until then `docs/app-contract.md` and the hook do not change.
+9. **Order for the Engineer**: E-489, then E-490, on one branch from `main`, one commit each, review at the tip (D-174 r8's shape). CI on the operator's word (D-170 r1).
+
+### Alternatives considered
+1. **Keep `rein-debug` because nothing native replaces it** — rejected: "no native equivalent" is the first question of D-176 r5, not the second. A part that proves nothing is not kept.
+2. **Replace `reviewer` with `/code-review`** — rejected: it compares with no task and records no verdict.
+3. **Rule rein-app now as recommended** — rejected: the recommendation is conditional on a question only the operator can answer, and it was not asked in a form that "lets goo" answers.
+
+### Impact
+- Unlocks: E-489, E-490. About 300 lines of prompt, one agent and one role go.
+- Risk if wrong: the Engineer loops on a failing test without the skill's budget. The line in ENGINEER.md carries the rule; the skill is one revert away.
+
+### Rollback
+Revert the commit of the task concerned; each is one commit and neither changes the store's schema. Rulings 4, 6, 7 and 8 build nothing.
+
+---
+
+## D-183 — D-182 addendum 1 — E-489 and E-490 are accepted as built; the escape suite is a standing release step; the fast-tier clause is observed from the CI record
+
+**Date**: 2026-12-02
+**Task**: E-489, E-490
+**Decision**: rulings r1 to r6 on the Engineer's handoff of 2026-12-02 18:34 UTC (a64aa00, branch `reuse-cuts` at 77f47b4).
+
+### Why needed
+The handoff reports both tasks built and reviewed, asks two questions (the "signed tag" wording, the escape-suite step), and reports that the two acceptance agents judged one observation differently: the fast tier fails one assertion inside the sandbox (waiting-signal E-433.03, tmux socket "Operation not permitted"), and fails it the same way on `main`. Read by the Architect: the handoff, the stat of 4315003..77f47b4, the new `release-manager` text, the diff of ENGINEER.md, D-173 r4. Nothing was run.
+
+### Rulings
+1. **The escape suite is a standing step of every release.** D-173 r4 wrote it for v0.6.0; it now holds for each tag: PASS with 0 FAIL and 0 UNKNOWN on the operator's machine at the commit to be tagged, or no tag. The lanes are what makes the proof independent (D-176 r4), and a release is where a broken lane would reach an install. The skill's text stands.
+2. **"Signed tag" was wrong.** D-182 r5 and row 5 of `plans/reuse-review.md` said the skill makes a signed tag. The tag is lightweight and the operator's; the artifact is signed with minisign in `release.yml`. The review's row is corrected; D-182 stays as written and this ruling corrects it.
+3. **A clause that runs the test tiers is observed from the CI record.** For E-489 and E-490 the clause "`bash tests/run.sh --tier fast` exits 0" is PASS when `rein ci status 77f47b4` (or the tip that holds both commits) shows a PASS run. An acceptance agent's own run inside a sandbox cannot open a tmux socket and is not evidence either way (the reasoning of D-177 r2). From now on the Architect writes such a clause as "`rein ci status <sha>` shows PASS", not as a command the agent must run.
+4. **The changes to ENGINEER.md's header are ratified**: the provider and model clause and "CLAUDE.md imports no rulefile" are dropped to stay under the 2048-byte cap, and the heading is `## Bookkeeping (E-461)`. CLAUDE.md itself says it imports no rulefile.
+5. **What stayed is ratified as listed in the handoff**: the generic `headless` checks, the `T` prefix, the legacy "Tester" owner mapping, the `TESTS_PASS` and `TESTS_FAIL` stamp types, the historical rows of `rename-map.json`, the census rows until the CI run rewrites them, and the wording at `src/config/legacy-artefacts.json:88`. A project set up earlier keeps its `tester` role entry; nothing removes it and nothing reads it for a pane.
+6. **Order**: the operator runs `rein ci run` at 77f47b4. On PASS the Engineer re-runs `critic_acceptance` on both tasks, closes them, opens one pull request and merges on green hosted CI (D-169 r1). After the merge the operator runs `bash install-rein.sh` and `rein sync`, which brings `.claude/rules/agent-authoring.md` in line with its source.
+
+### Alternatives considered
+1. **Fix E-433.03 so that it skips without a tmux socket** — not ordered here: the waiting signal is under review (D-182 r8) and may be cut whole.
+2. **Close the tasks on the sandbox run with one known failure** — rejected: a run with a FAIL is not a PASS, and the operator's run costs minutes.
+
+### Rollback
+Rulings 1 to 5 build nothing. Reverting ruling 3 returns the clause to a command the acceptance agent runs.
+
+---
+
+## D-184 — `rein ci run` leaves the sandbox in every project by default; one profile for all projects; one door for tests
+
+**Date**: 2026-12-02
+**Task**: E-491, E-492, E-493; `.ai/blueprints/sandbox-profile.md` §Revision 2026-12-02
+**Decision**: the CI exclusion becomes part of the settings Rein generates for every project, so the operator runs no command per project. A profile for all projects and a single-test filter on `rein ci run` are added. The prompt on a CI run stays.
+
+### Why needed
+Operator, 2026-12-02: "most ci testing and other testing that requires out of sandbox prompt me to write command and sometimes its a waste of time", and, on the proposal to add an entry per project, "i dont want to run this command for each project this should be in rein sync". Read by the Architect: of eleven role dirs one holds a profile entry; `validateEntry` refuses `--no-prompt` for `rein ci run`; `EXCLUDE_REFUSED_PROGRAMS` refuses every shell, interpreter and package runner, so no other test command can be an entry.
+
+### Rulings
+1. **The CI exclusion is built in.** `rein ci run` and `rein ci run *` are excluded from the sandbox in every project's Engineer settings, written by `rein sync` and at every launch. This reverses D-180 alt. 2 and D-179 r10's "by the operator's command" on the operator's word.
+2. **It still prompts.** One keypress per run; the operator types nothing. D-180 r3 stands: the keypress is the operator's word for CI (D-170 r1).
+3. **A profile for all projects**, `~/.rein/roles/sandbox.engineer.json`, for hosts and commands the operator wants everywhere. No `write` entries in it.
+4. **One door for tests.** `rein ci run --only <name>` runs single suites or unit files, also on a dirty tree, and certifies nothing. The Engineer uses it for any test the sandbox refuses and no longer asks the operator to type a test command. D-179 r6 is amended by that sentence.
+5. **Not ruled: no prompt at all for CI.** It would reverse F-E487-3. The operator can order it after using the keypress for a while.
+6. **Tiers and order.** E-491 and E-492 are Tier 3 (the role boundary), E-493 is Tier 2. One branch from `main` after `reuse-cuts` merges, one commit each, review at the tip, one `security_engineer` round for the two Tier 3 tasks together.
+
+### Alternatives considered
+1. **A command the operator runs once per project** — rejected by the operator.
+2. **Allow shells and interpreters as entries, so `bash tests/run.sh` can be excluded** — rejected: an excluded `bash` is the whole sandbox off.
+3. **Turn the unsandboxed retry back on** — rejected as in D-179 alt. 1.
+
+### Impact
+- Unlocks: E-491 to E-493. After the next install and `rein sync`, every project's Engineer runs CI itself for one keypress.
+- Risk if wrong: the operator presses the key without reading. The run is recorded with its sha either way.
+
+### Rollback
+Revert the commit of the task concerned (the blueprint's §Rollback (revision)). No schema change in the store; a profile file left on disk is ignored by an older build.
+
+---

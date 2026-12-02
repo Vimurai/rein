@@ -12,7 +12,7 @@ steps from install to a closed task. These pages go deeper, one topic each.
 | [Review by tier](gates-and-review.md) | A task was refused DONE, or you want to know what each tier needs; the hooks. |
 | [The role sandbox](role-sandbox.md) | What each role may write and reach, and how that is enforced. |
 | [Troubleshooting and FAQ](troubleshooting.md) | Something is off, or you have a question. |
-| [Agents and skills](agents-and-skills.md) | The 4 agents and 5 skills of the `rein` plugin. |
+| [Agents and skills](agents-and-skills.md) | The 3 agents and 3 skills of the `rein` plugin. |
 | [MCP server](mcp-servers.md) | The ledger's server. |
 | [Configuration](configuration.md) | Every config file and environment variable. |
 | [CI](ci.md) | Running `rein ci`, the test budget, the hosted pipeline. |

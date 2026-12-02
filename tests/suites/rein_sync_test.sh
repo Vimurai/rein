@@ -1120,7 +1120,7 @@ assert_not_contains "D-172.r14d: registry no longer lists archive_done_tasks" "a
 # the retirement is complete:
 #
 #   * no canonical source and no tracked .claude mirror remains;
-#   * the canonical skill count is pinned (5 since E-467);
+#   * the canonical skill count is pinned (3 since E-489);
 #   * no rulefile, template, skill, agent or MCP server still names one — the only places
 #     the names may appear are the legacy registry (which must, so `rein clean` can remove
 #     the provisioned copies), .ai/archive, CHANGELOG and this suite;
@@ -1143,9 +1143,10 @@ done
 _n="$(cd "$REPO_ROOT" && find src -path '*/node_modules' -prune -o -name SKILL.md -print | wc -l | tr -d ' ')"
 # E-430 (D-159 r5): rein-digest and digest_updater retired — 43 → 41. E-464 retired review_synthesizer
 # (40, this count was not moved then); E-460 removed rein-preflight — 39. E-467 (D-170 r4: at most 6)
-# kept blueprint-writer, rein-review, rein-debug, rein-test and release-manager — 5, plus the
-# src/templates/SKILL.md template this count has always included — 6.
-assert_status 0 "E-283.02: 5 canonical skills + the template (got ${_n})" test "$_n" -eq 6
+# kept blueprint-writer, rein-review, rein-debug, rein-test and release-manager — 5; E-489 (D-182)
+# cut rein-debug and rein-test — 3, plus the src/templates/SKILL.md template this count has
+# always included — 4.
+assert_status 0 "E-283.02: 3 canonical skills + the template (got ${_n})" test "$_n" -eq 4
 
 # Every mention outside the permitted places is a leftover reference.
 _hits="$(cd "$REPO_ROOT" && git grep -lE "(${PATTERN})" -- . \

@@ -108,13 +108,12 @@ test("mergeProviders drops retired, keeps user-added and existing values, adds m
 test("mergeRoles rebinds a role whose provider is gone and adds missing roles", () => {
   const tpl = readJson(join(TEMPLATES, "roles.json"));
   const { doc, changes } = mergeRoles(
-    { roles: { architect: { provider: "agy" }, engineer: { provider: "claude", custom: 1 } }, u: 1 },
+    { roles: { architect: { provider: "agy" } }, u: 1 },
     tpl, new Set(["claude"]));
   assert.deepEqual(doc.roles.architect, tpl.roles.architect, "architect back on the template default");
-  assert.deepEqual(doc.roles.engineer, { provider: "claude", custom: 1 }, "engineer untouched");
-  assert.deepEqual(doc.roles.tester, tpl.roles.tester, "tester added");
+  assert.deepEqual(doc.roles.engineer, tpl.roles.engineer, "engineer added");
   assert.equal(doc.u, 1);
-  assert.deepEqual(changes, ["~architect → template default", "+tester"]);
+  assert.deepEqual(changes, ["~architect → template default", "+engineer"]);
 });
 
 test("mergeRoles keeps a role bound to a user-added provider", () => {
@@ -148,7 +147,6 @@ test("runMerge upgrades a 3.0-shaped project, keeps backups, and is idempotent",
     const roles = readJson(join(ai, "roles.json"));
     const prov = readJson(join(ai, "providers.json"));
     assert.equal(roles.roles.architect.provider, "claude");
-    assert.ok(roles.roles.tester, "tester role gained");
     assert.equal(roles.roles.engineer.custom_note, "keep");
     assert.equal(roles.x_user_key, 42);
     assert.deepEqual(Object.keys(prov.providers).sort(), ["claude", "myllm"]);

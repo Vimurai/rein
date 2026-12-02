@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: Handles the sprint release lifecycle — bumps package.json version, aggregates DONE tasks into CHANGELOG.md, creates a signed git tag, and optionally runs `rein archive --logs`.
+description: Prepares a Rein release as it is really made — version bump, CHANGELOG section, one pull request — then hands the tag to the operator; release.yml builds, signs (minisign) and publishes, and `rein release verify` checks the result.
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: Read, Edit, Bash, Glob, Grep
@@ -10,123 +10,51 @@ agent: default
 
 # Release Manager
 
-## Dynamic Context Injection
-Current version: !node -p "require('./package.json').version" 2>/dev/null || cat package.json 2>/dev/null | grep '"version"' || echo "(no package.json)"
-Done tasks this sprint: !grep "^- \[x\]" .ai/TASKS.md 2>/dev/null | tail -10 || echo "(none)"
 Last tag: !git describe --tags --abbrev=0 2>/dev/null || echo "(no tags)"
 
-## Role
+Read first: `.github/workflows/release.yml`, `rein release --help` (stage, manifest, sign,
+verify) and `docs/app-contract.md` §1. This skill changes no release code and no workflow; a
+change to either makes the task Tier 3: stop and hand off to the Architect.
 
-You are the **Release Manager**. You handle end-of-sprint lifecycle mechanics only — no architecture decisions, no source code changes.
+## 1. Before the release
+- The task that orders the release names the version. Ask the operator to confirm that the
+  GitHub environment `release` holds `REIN_RELEASE_KEY` and the `v*` tag ruleset is in place;
+  if not, stop. Work on a branch from an up-to-date `main`.
 
-## Applicability
+## 2. The version bump
+- `package.json` and `package-lock.json` (`npm version X.Y.Z --no-git-tag-version`).
+- Every file that states the current version: `grep -rn "<old version>"` over `docs/`, `tests/`
+  and `NOTICE`; v0.6.0 moved `docs/app-contract.md`, `tests/unit/doctor-json.test.mjs` and
+  `tests/unit/release-manifest.test.mjs`. A sentence naming an old tag as the one that holds
+  removed parts stays.
 
-Invoke at sprint close when:
-- All open E-## tasks are DONE (`task_counts.OPEN == 0`).
-- A `[REVIEW_PASS]` exists in `.ai/REVIEWS.md` within the last 7 days (E-464: the reviewer's stamp).
-- The user explicitly requests a release.
+## 3. The CHANGELOG section
+- `## [Unreleased]` becomes `## [X.Y.Z] — <title> — YYYY-MM-DD`; add an empty `[Unreleased]`.
+- Check it against the DONE tasks since the last tag (`rein task show <id>` for each), and list
+  removed commands, agents and skills under BREAKING.
+- release.yml publishes exactly the text under `## [X.Y.Z]`; with no such section it refuses.
 
-## Step 1 — Verify Sprint Closure
+## 4. The pull request
+- One commit `chore(release): vX.Y.Z — <title> (E-##)`, review by tier, one pull request.
+- Ask the operator to run the escape suite (`tests/suites/sandbox_escape_test.sh`) at the tip
+  and quote its `SUITE_RESULT` line in the pull request. The operator merges on green CI.
 
+## 5. The tag — the operator's step
+Name the merge commit and ask the operator to create and push `vX.Y.Z` on it. Never create or
+push the tag, read `REIN_RELEASE_KEY`, or sign with any key but the throwaway fixture.
+
+## 6. What release.yml does on the tag
+1. The full CI matrix runs on the tag; every required check must be `success`.
+2. In the environment `release`: `rein release stage`, then `rein release manifest`; the
+   manifest version must equal the tag.
+3. `rein release sign` (minisign, key from `REIN_RELEASE_KEY`), then `rein release verify`.
+4. `gh release create` with the CHANGELOG section and the sha256 lines, and three assets:
+   `rein-X.Y.Z.tar.gz`, its `.minisig` and `manifest.json`.
+
+## 7. Verify the result
 ```bash
-# Confirm no open tasks
-python3 -c "
-import json
-s = json.load(open('.ai/state.json'))
-open_tasks = [t for t in s['tasks'] if t['status'] == 'OPEN']
-print(f'Open tasks: {len(open_tasks)}')
-for t in open_tasks:
-    print(f'  {t[\"id\"]}: {t[\"description\"][:60]}')
-"
+gh release view vX.Y.Z --json assets          # exactly the three assets
+gh release download vX.Y.Z --pattern "rein-X.Y.Z.tar.gz*"
+rein release verify rein-X.Y.Z.tar.gz --pubkey docs/contract/release-key.pub   # exit 0
 ```
-
-**Stop if any open tasks remain.** Report to the user and exit.
-
-## Step 2 — Determine Version Bump
-
-| Change type | Bump |
-|-------------|------|
-| Breaking change (Tier 3, `!` suffix or BREAKING CHANGE in body) | Major (`X.0.0`) |
-| New features (Tier 2, `feat:`) | Minor (`x.Y.0`) |
-| Bug fixes / chores only (Tier 1, `fix:`/`chore:`) | Patch (`x.y.Z`) |
-
-Ask the user to confirm the bump type if ambiguous.
-
-## Step 3 — Bump `package.json`
-
-```bash
-npm version <patch|minor|major> --no-git-tag-version
-```
-
-Or edit manually if npm is unavailable:
-```json
-"version": "<new-version>"
-```
-
-## Step 4 — Aggregate CHANGELOG.md
-
-Read all DONE tasks since the last tag and append a new section to `CHANGELOG.md`:
-
-```markdown
-## [<new-version>] — YYYY-MM-DD
-
-### Added
-- E-###: <description> (Tier N)
-
-### Changed
-- E-###: <description> (Tier N)
-
-### Fixed
-- E-###: <description> (Tier N)
-```
-
-Source tasks from `state.json` (filter `status == "DONE"` and `completed_at > last_tag_date`).
-
-If `CHANGELOG.md` doesn't exist, create it with a standard header first.
-
-## Step 5 — Commit the Release
-
-```bash
-git add package.json CHANGELOG.md
-git commit -m "chore(release): v<version> — sprint E-###–E-### closed"
-```
-
-Rules:
-- No `--author` flags.
-- No `Co-authored-by` trailers.
-- Follow Conventional Commits format.
-
-## Step 6 — Tag the Commit
-
-```bash
-git tag -a "v<version>" -m "Release v<version> — <one-line sprint summary>"
-```
-
-Confirm the tag: `git tag --list "v<version>"`
-
-## Step 7 — Optional Archive
-
-If `.ai/` logs are bloated (LOG.md > 200 lines), archive them (E-467 moved the retired
-rein-archive skill into the command):
-```bash
-rein archive --logs
-```
-
-## Step 8 — Report
-
-Output to the user:
-```
-✓ Released v<version>
-  Tag:       v<version>
-  Commit:    <sha>
-  Tasks:     E-###–E-### (N tasks)
-  Changelog: CHANGELOG.md updated
-  Archive:   <ran / skipped>
-```
-
-## Forbidden Actions
-
-- Do NOT push to remote unless explicitly requested.
-- Do NOT bump version if open tasks exist.
-- Do NOT modify `src/` — this skill is release mechanics only.
-- Do NOT skip the CHANGELOG update.
+Close the task with the release URL, the tarball sha256 and the tagged commit.

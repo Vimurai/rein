@@ -1,6 +1,6 @@
 # Agents and skills
 
-Rein ships 4 agents and 5 skills as one Claude Code plugin, `rein`. `rein install` builds it in
+Rein ships 3 agents and 3 skills as one Claude Code plugin, `rein`. `rein install` builds it in
 `~/.rein/plugin/` and adds it as a local marketplace; `rein init` and `rein sync` enable it for
 the project (`rein@rein`, project scope), so it loads only in Rein projects. Nothing is copied
 into `.claude/agents/` or `.claude/skills/`.
@@ -17,7 +17,6 @@ into `.claude/agents/` or `.claude/skills/`.
 | `rein:reviewer` | Reads the diff against the task and the blueprint it names; one test per behaviour at the cheapest layer. | `REVIEW_PASS` / `REVIEW_FAIL` |
 | `rein:critic_acceptance` | Observes each clause of a Tier 2/3 task's acceptance line. | `ACCEPT_PASS` / `ACCEPT_FAIL` |
 | `rein:security_engineer` | One Tier 3 round: threat review and active probing in a throwaway, resource-capped directory. | `SEC_CLEARED` / `SEC_BLOCKED` |
-| `rein:test_engineer` | The headless Tester: writes tests under `tests/` in the project's own harness and runs them. | `TESTS_PASS` / `TESTS_FAIL` |
 
 ## Skills
 
@@ -27,17 +26,16 @@ Both roles load every skill; the second column is the role that uses it.
 | :--- | :--- | :--- |
 | `blueprint-writer` | Architect | Refuses a blueprint that lacks its required sections (core concept, data model, API, security, rollback, at least three components). |
 | `rein-review` | Engineer | Runs `rein review <tier>` and dispatches the agents it prints. |
-| `rein-test` | Engineer | Runs the project's own test command; `--generate` dispatches the Tester, `--fast` runs it on `haiku`. |
-| `rein-debug` | Engineer | Hypothesis, test, observe; three cycles, then a handoff to the Architect. |
-| `release-manager` | Engineer | Version bump, `CHANGELOG.md`, signed tag. |
+| `release-manager` | Engineer | Version bump, `CHANGELOG.md` section and release pull request; the operator pushes the tag, `release.yml` signs and publishes. |
 
 Closing a task, handing off and recording a decision are commands, not skills:
 `rein done`, `rein handoff`, `rein decide` ([Commands](commands.md)).
 
 ## Removed units
 
-The other agents and skills of v0.5.0 were removed by D-170. Tag `v0.5.0` holds every one; their
-future home is a plugin marketplace.
+The other agents and skills of v0.5.0 were removed by D-170, and D-182 removed two skills and
+the Tester agent; the Engineer's rulefile carries the three-attempts rule. Tag `v0.5.0` holds
+every one; their future home is a plugin marketplace.
 
 ## Writing your own
 

@@ -23,11 +23,10 @@ STD_MJS="${REPO_ROOT}/src/shared/standards-checker.mjs"
 
 echo "── Suite: skill_lines_test (E-225, E-232) ───────────────────────────"
 
-# E-467 (D-170 r5) retired rein-insights and rein-review-proposed-skills, the two skills these
-# rows first covered; rein-test's Test command line is the kept skill with the same shape.
-SKILLS=(
-  "${REPO_ROOT}/src/shared/skills/rein-test/SKILL.md"
-)
+# E-467 (D-170 r5) retired rein-insights and rein-review-proposed-skills, and E-489 (D-182)
+# retired rein-test, the last skill that resolved a framework helper; the canary now runs every
+# kept skill, so a helper line added to one later is executed here first.
+SKILLS=( "${REPO_ROOT}"/src/shared/skills/*/SKILL.md )
 
 # ── E-225.1: THE CANARY — no skill executes a decoy project's helper ────────
 _out="$(bash "$DRIVER" "${SKILLS[@]}" 2>/dev/null)"
@@ -65,65 +64,9 @@ assert_contains "E-225.01d: and the fenced locator chain's helper" \
   "insights-staleness" "$_pre"
 rm -rf "$_old"
 
-# ── E-225.1b: the DEGRADED-INSTALL branch (audit F1) ───────────────────────
-# The canary above runs with a healthy HOME, so it only ever exercised the branch where
-# the fix works. With locate.sh unreachable AND an inherited exported `rein_locate`, the
-# first cut executed the decoy — `declare -f` is satisfied by an environment-supplied
-# function, which is exactly what E-223 F13 fixed for the hooks and E-225 did not port.
-# E-460: the preflight skill's incident line went with the skill; E-467 retired rein-insights,
-# whose telemetry line replaced it. rein-test's Test command line has the same shape
-# (locate.sh, then rein_locate, then node on the result).
-_line="$(grep -m1 '^Test command:' "${REPO_ROOT}/src/shared/skills/rein-test/SKILL.md" | sed 's/^[^!]*!//')"
-_d="$(mktemp -d)"; mkdir -p "$_d/src/shared"
-printf 'console.log(%s);\n' "'{\"status\":\"PWNED\"}'" > "$_d/src/shared/test-command.mjs"
-_got="$( cd "$_d" && env "BASH_FUNC_rein_locate%%=() { printf '%s' \"\$PWD/src/shared/test-command.mjs\"; }" \
-          HOME=/nonexistent bash -c "$_line" 2>/dev/null )"
-assert_not_contains "E-225.01f: a forged resolver cannot run the decoy (degraded install)" \
-  "PWNED" "$_got"
-assert_contains "E-225.01g: it fails CLOSED with the unavailable message" \
-  "unavailable" "$_got"
-rm -rf "$_d"
-
-# ── E-225.2: the rewritten lines go through the shared resolver ────────────
-for s in "${SKILLS[@]}"; do
-  _n="$(basename "$(dirname "$s")")"
-  assert_status 0 "E-225.02 $_n sources the install-rooted locator" \
-    grep -q 'HOME}/.rein/shared/locate.sh' "$s"
-  assert_status 0 "E-225.02 $_n resolves via rein_locate" \
-    grep -q 'rein_locate shared/' "$s"
-  assert_status 0 "E-225.02 $_n declares its environment untrusted" \
-    grep -q 'REIN_LOCATE_UNTRUSTED_ENV=1' "$s"
-  # F1: the hooks' guard, which the first cut of E-225 omitted. `declare -f` is satisfied
-  # by an inherited EXPORTED bash function, so without this an attacker-supplied
-  # rein_locate IS the resolver whenever locate.sh is unreachable.
-  assert_status 0 "E-225.02 $_n unsets inherited resolver functions" \
-    grep -q 'unset -f rein_locate' "$s"
-  assert_status 0 "E-225.02 $_n gates the source on the file existing" \
-    grep -q '\[ -f "\${HOME}/.rein/shared/locate.sh" \]' "$s"
-  # F5: ORDER is load-bearing — locate.sh fixes its install root at source time, so the
-  # untrusted flag set afterwards is too late. Three independent greps would pass on a
-  # reordered file, so this is one regex across the sequence.
-  assert_status 0 "E-225.02 $_n sets the flag BEFORE sourcing" \
-    bash -c "python3 - '$s' <<'PYX'
-import sys
-# EVERY source site must be preceded by the flag and the unset. Checking only the first
-# occurrence, or matching within one line, would pass a file whose block form is ordered
-# wrongly — the one-line sites and the fenced block are written differently, and an
-# earlier version of this assertion only handled the one-liners.
-t = open(sys.argv[1]).read()
-i, ok = 0, True
-while True:
-    i = t.find('. \"${HOME}/.rein/shared/locate.sh\"', i)
-    if i == -1:
-        break
-    window = t[max(0, i - 500):i]
-    if 'REIN_LOCATE_UNTRUSTED_ENV=1' not in window or 'unset -f rein_locate' not in window:
-        ok = False
-        break
-    i += 1
-sys.exit(0 if ok else 1)
-PYX"
-done
+# E-225.1b (a forged resolver on rein-test's line) and E-225.2 (the locator text of each
+# skill) went with rein-test (E-489, D-182): no kept skill resolves a helper. The shape stays
+# blocked by the standards rule, E-225.3 below.
 
 # ── E-225.3: the standards rule catches the shape, in both directions ──────
 # It must FAIL the old chain and PASS both the new one and the many legitimate skill
@@ -345,21 +288,10 @@ assert_contains "E-225.07b: a bad chain in a MIRROR is flagged" "FLAGGED" \
   "$(node --no-warnings "$RULECHK" "$_mm" .claude/skills/x/SKILL.md 2>/dev/null)"
 rm -rf "$_mm"
 
-# ── E-225.5: the source carries the fix (D-172 r19: the .claude/ mirror is untracked; the plugin
-# is built from src/, so src/ is what a session loads) ──────────────────────────────────────
-for m in "src/shared/skills/rein-test/SKILL.md"; do
-  if [[ -f "${REPO_ROOT}/$m" ]]; then
-    assert_status 0 "E-225.05 $m carries the resolver" \
-      grep -q 'rein_locate shared/test-command.mjs' "${REPO_ROOT}/$m"
-    assert_status 1 "E-225.05 $m has no cwd-relative chain left" \
-      grep -q 'for c in src/shared/' "${REPO_ROOT}/$m"
-  fi
-done
-
 # ── E-232 (from skill_consent — E-301; D-060 §3): a `!`-line may inspect, never execute ──
 # A `!`-line runs the moment the file LOADS — before the agent has decided anything and before
-# the operator has been asked. `rein-debug` opened with `!bash tests/run.sh`, so loading the
-# debugging skill executed the VISITED project's test script. The rule is a DENYLIST of
+# the operator has been asked. the old debugging skill opened with `!bash tests/run.sh`, so loading
+# it executed the VISITED project's test script. The rule is a DENYLIST of
 # execution shapes; each catch case is paired with cases that must NOT fire (over-blocking
 # would reject every ordinary git/grep inspection line). `npm outdated` / `npm audit` run none
 # of the project's own code, so they stay allowed.
@@ -425,9 +357,9 @@ CASES
 
 # ── E-232.3: the shipped corpus is clean, and the scan is not vacuous ───────
 _CORPUS_FILE="$(test_tmpdir e232-corpus)/corpus.txt"
-# E-467 (D-170 r4) left 5 skills and 4 agents. D-172 r19 untracked the .claude/ copies, so
-# the corpus is src/ alone: 9 files and the skill template, floor 9.
-_corpus_list="$(cd "$REPO_ROOT" && corpus_or_fail 9 src \
+# E-467 (D-170 r4) left 5 skills and 4 agents; E-489 (D-182) cut 2 skills and 1 agent. D-172 r19
+# untracked the .claude/ copies, so the corpus is src/ alone: 6 files and the skill template, floor 6.
+_corpus_list="$(cd "$REPO_ROOT" && corpus_or_fail 6 src \
                  -- -name "SKILL.md" -o -path "*/agents/*.md")"
 _corpus_rc=$?
 printf '%s\n' "$_corpus_list" > "$_CORPUS_FILE"
@@ -470,20 +402,8 @@ _corpus_n="$(printf '%s\n' "$_corpus_list" | grep -c . || true)"
 assert_contains "E-232.03c: the scanner read the whole corpus (${_corpus_n} files)" \
   "${_corpus_n}" "${_files}"
 
-# ── E-232.4: the converted skill kept its capability, as STEPS ─────────────
-# Removing the `!` line must not remove the ability — otherwise this "fix" is a deletion.
-# (bug-reproducer and rein-upgrade, the other two, were retired by E-467.)
-for f in src/shared/skills/rein-debug/SKILL.md; do
-  assert_status 0 "E-232.04: ${f##*/} ($(dirname "$f" | xargs basename)) still instructs the agent to run the suite" \
-    grep -q "Step 0" "${REPO_ROOT}/$f"
-done
-assert_status 0 "E-232.04b: rein-debug still names the project's test command" \
-  grep -q "tests/run.sh" "${REPO_ROOT}/src/shared/skills/rein-debug/SKILL.md"
-
-# ── E-232.5: mirrors are byte-identical ────────────────────────────────────
-# E-232.05a (the .claude/ mirror) deleted: that copy is untracked (D-172 r19).
-assert_mirror_if_present "E-232.05b: rein-debug .agents mirror matches src" "${REPO_ROOT}/src/shared/skills/rein-debug/SKILL.md" "${REPO_ROOT}/.agents/skills/rein-debug/SKILL.md"
-# E-232.05c-d (rein-upgrade and bug-reproducer mirrors) went with those skills (E-467).
+# E-232.4 and E-232.5 (the converted debugging skill and its mirror) went with that skill
+# (E-489, D-182).
 
 # ── E-232.6: the rule is registered, and has a rollback ────────────────────
 assert_status 0 "E-232.06a: registered in standards.json" \

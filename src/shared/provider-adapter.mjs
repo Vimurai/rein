@@ -23,15 +23,10 @@ import { resolve as resolvePath, join } from "node:path";
 
 // D-066 defaults — used when .ai/roles.json is absent or malformed. Kept in sync with
 // src/templates/roles.json (architect=claude:1 · fable, engineer=claude:0 · opus).
-// E-255 (D-069): the Tester is the third Claude role — headless, no pane.
-export const DEFAULT_ROLE_PROVIDERS = { architect: "claude", engineer: "claude", tester: "claude" };
+export const DEFAULT_ROLE_PROVIDERS = { architect: "claude", engineer: "claude" };
 // Per-role model fallbacks, applied only when the role's provider is claude — another
 // provider has no use for a claude model name.
-export const DEFAULT_ROLE_MODELS = { architect: "fable", engineer: "opus", tester: "sonnet" };
-// Roles that are headless when roles.json does not say otherwise. A headless role is
-// dispatched as a subagent (the Tester via skill: rein-test) and is never laid out as a
-// pane, never bound by `rein pane`, and never minted a role token (claude-native-consolidation.md §Security).
-export const DEFAULT_HEADLESS_ROLES = new Set(["tester"]);
+export const DEFAULT_ROLE_MODELS = { architect: "fable", engineer: "opus" };
 
 // Built-in adapter fallbacks, so a project whose .ai/providers.json predates E-210
 // (no launch/print_mode keys) still resolves a working argv instead of throwing.
@@ -102,16 +97,10 @@ export function roleModel(aiDir, role) {
   return t;
 }
 
-/** True when `role` has no pane: an explicit `headless` in roles.json wins over the default. */
-export function isHeadless(aiDir, role) {
-  const h = roleEntry(aiDir, role).headless;
-  return typeof h === "boolean" ? h : DEFAULT_HEADLESS_ROLES.has(role);
-}
-
 /**
  * Human label for a role, DERIVED from roles.json (E-255, D-066 lineage):
- * "Tester (claude · sonnet)". The model falls back to the default only for a claude
- * binding; an unmodelled role renders as "Tester (claude)". Never a vendor literal.
+ * "Engineer (claude · opus)". The model falls back to the default only for a claude
+ * binding; an unmodelled role renders as "Engineer (claude)". Never a vendor literal.
  */
 export function roleLabel(aiDir, role) {
   const name = String(role || "");
@@ -121,7 +110,7 @@ export function roleLabel(aiDir, role) {
   try {
     model = roleModel(aiDir, name) || (provider === "claude" ? (DEFAULT_ROLE_MODELS[name] ?? "") : "");
   } catch {
-    model = "invalid model"; // a label is display only; the launch and the Tester refuse
+    model = "invalid model"; // a label is display only; the launch refuses
   }
   if (!provider) return title;
   return model ? `${title} (${provider} · ${model})` : `${title} (${provider})`;

@@ -10,7 +10,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { roleModel, roleLabel, RoleConfigError } from "../../src/shared/provider-adapter.mjs";
-import { testerModel } from "../../src/shared/test-command.mjs";
 
 const RESOLVE = fileURLToPath(new URL("../../src/shared/resolve-launch.mjs", import.meta.url));
 const INJECT = "haiku\n--mcp-config\n/tmp/m.json";
@@ -34,10 +33,9 @@ test("roleModel: a model name passes, trimmed; anything else is refused, never d
     for (const [r, m] of Object.entries(ok)) assert.equal(roleModel(p.ai, r), m.trim());
   } finally { p.done(); }
   for (const bad of [INJECT, "haiku\r--settings", "--dangerously-skip-permissions", "a b", "x".repeat(65), 5]) {
-    const q = project({ engineer: { provider: "claude", model: bad }, tester: { provider: "claude", model: bad } });
+    const q = project({ engineer: { provider: "claude", model: bad } });
     try {
       assert.throws(() => roleModel(q.ai, "engineer"), (e) => e instanceof RoleConfigError && /ROLE_MODEL_INVALID/.test(e.message), JSON.stringify(bad));
-      assert.throws(() => testerModel(q.ai), RoleConfigError, "the Tester's model is refused too");
       assert.match(roleLabel(q.ai, "engineer"), /invalid model/, "a label never throws");
     } finally { q.done(); }
   }

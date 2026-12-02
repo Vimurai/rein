@@ -744,8 +744,7 @@ assert_status 0 "E-241.04c: and is registered" \
   grep -q 'no_raw_exit_trap_in_tests' "${REPO_ROOT}/src/shared/standards.json"
 assert_status 0 "E-241.05a: review question #4 is in the reviewer" \
   grep -q 'called inside a command substitution' "${REPO_ROOT}/src/claude/agents/reviewer.md"
-assert_status 0 "E-241.05b: and in rein-debug" \
-  grep -q 'called inside a command substitution' "${REPO_ROOT}/src/shared/skills/rein-debug/SKILL.md"
+# E-241.05b (the same question in rein-debug) went with that skill (E-489, D-182 r1).
 
 echo ""
 

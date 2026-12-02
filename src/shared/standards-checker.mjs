@@ -508,7 +508,7 @@ export const RULE_REGISTRY = {
    * before the operator has been asked. Such a line may therefore inspect, but must never
    * EXECUTE a program the visited project supplies.
    *
-   * `rein-debug` opened with `!bash tests/run.sh`, so merely loading the debugging skill ran
+   * The old debugging skill opened with `!bash tests/run.sh`, so merely loading it ran
    * the visited project's test script. `rein-upgrade` did the same with `!npm run test`,
    * which the threat model had recorded as "agent-initiated" — it is not; it is a `!`-line.
    *

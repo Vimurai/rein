@@ -14,7 +14,7 @@ exec "$SHELL"             # reload the shell so `rein` is found
 rein doctor               # every ✗ names its fix
 ```
 
-`install-rein.sh` runs `rein install`, which builds the `rein` plugin (4 agents, 5 skills, the
+`install-rein.sh` runs `rein install`, which builds the `rein` plugin (3 agents, 3 skills, the
 session hooks) and adds its marketplace to Claude Code.
 
 ## 2. Turn your project into a Rein project

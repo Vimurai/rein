@@ -48,9 +48,9 @@ echo ""
 # E-149..E-152 (performance_engineer, db_architect, dependency_manager, sre_responder and their
 # skills rein-profile, rein-migration, rein-upgrade, rein-triage) went with those units (E-467, D-170 r5).
 
-# ── E-467 (D-170 r4): exactly the four kept agents ship ──
-assert_match "the agent tree holds exactly the four kept agents" \
-  '^critic_acceptance.md reviewer.md security_engineer.md test_engineer.md $' \
+# ── E-467 (D-170 r4), E-489 (D-182 r3): exactly the three kept agents ship ──
+assert_match "the agent tree holds exactly the three kept agents" \
+  '^critic_acceptance.md reviewer.md security_engineer.md $' \
   "$(cd "${REPO_ROOT}/src/claude/agents" && ls | tr '\n' ' ')"
 
 # ── E-44 (from security_engineer_agent_test — E-302): active pen-testing upgrade ──
@@ -164,7 +164,7 @@ assert_status 1 "the generated .claude/settings.json has no execute_code allow" 
 ctx() { grep -E '^context:' "$1" 2>/dev/null | head -1 | awk '{print $2}'; }
 
 # ── Operational skills run in-thread (context: default) — the source (D-172 r19: no .claude copy)
-for s in rein-debug rein-test release-manager; do   # trigger-audit, rein-sync-state retired (E-467)
+for s in release-manager; do   # trigger-audit, rein-sync-state (E-467), rein-debug, rein-test (E-489) retired
   assert_contains "T-100: $s source is default" "default" "$(ctx "${REPO_ROOT}/src/shared/skills/$s/SKILL.md")"
 done
 
@@ -178,15 +178,16 @@ assert_contains "T-100: reviewer agent stays fork" "fork" "$(ctx "${REPO_ROOT}/s
 # ── `context: local` (invalid Claude Code value) must appear NOWHERE ─────────
 # E-251: the corpus is built with corpus_or_fail — a moved or missing root must fail the
 # scan loudly rather than let `grep -rl` report zero hits over zero files. E-467 (D-170 r4) left
-# 5 skills; D-172 r19 untracked the .claude/ mirror, so the corpus is src/: 5 files.
+# 5 skills and E-489 (D-182) cut two; D-172 r19 untracked the .claude/ mirror, so the corpus is
+# src/: 3 files.
 _ctx_rc=0
-_ctx_corpus="$(cd "$REPO_ROOT" && corpus_or_fail 5 src/shared/skills src/claude/skills -- -type f -name SKILL.md)" || _ctx_rc=$?
-assert_status 0 "T-100: context corpus built (all roots present, >=5 SKILL.md)" test "$_ctx_rc" -eq 0
+_ctx_corpus="$(cd "$REPO_ROOT" && corpus_or_fail 3 src/shared/skills src/claude/skills -- -type f -name SKILL.md)" || _ctx_rc=$?
+assert_status 0 "T-100: context corpus built (all roots present, >=3 SKILL.md)" test "$_ctx_rc" -eq 0
 local_hits=$(cd "$REPO_ROOT" && printf '%s\n' "$_ctx_corpus" | grep . | xargs grep -lE "^context:[[:space:]]*local" 2>/dev/null | wc -l | tr -d ' ')
 assert_match "T-100: no invalid 'context: local' anywhere" '^0$' "$local_hits"
 
 # ── No operational skill still forks ─────────────────────────────────────────
-for s in rein-debug rein-test release-manager; do   # trigger-audit, rein-sync-state retired (E-467)
+for s in release-manager; do   # trigger-audit, rein-sync-state (E-467), rein-debug, rein-test (E-489) retired
   if grep -qE "^context:[[:space:]]*fork" "${REPO_ROOT}/src/shared/skills/$s/SKILL.md" 2>/dev/null; then
     _fail "T-100: $s must NOT be context: fork"
   else
@@ -194,81 +195,17 @@ for s in rein-debug rein-test release-manager; do   # trigger-audit, rein-sync-s
   fi
 done
 
-# ── E-113 (from vibe_stamp_alignment_test — E-302) → E-467: the vibe audit is gone from rein-test ──
-# E-467 (D-170 r5) retired the vibe and chaos units (ux_reviewer, chaos_monkey, vibe-check-mcp), so
-# the [VIBE_CLEARED] rows went with them; what stays pinned is that no --vibe path is left.
-AI_TEST="${REPO_ROOT}/src/shared/skills/rein-test/SKILL.md"
-assert_status 1 "rein-test offers no --vibe audit (E-467)"  grep -qE -- '--vibe|VIBE_' "$AI_TEST"
-assert_status 1 "rein-test names no retired vibe agent"     grep -qE 'ux_reviewer|chaos_monkey|vibe-check-mcp' "$AI_TEST"
-assert_status 0 "rein-test still records the Tester's stamp via add_stamp" \
-  grep -q 'add_stamp' "$AI_TEST"
-
-# ── mirror identity for rein-test (~/.rein; the .claude/ copy is untracked — D-172 r19) ──
-assert_status 0 "rein-test ~/.rein mirror identical" \
-  diff -q "$AI_TEST" "${HOME}/.rein/shared/skills/rein-test/SKILL.md"
+# E-113 (no --vibe path in rein-test) went with rein-test (E-489, D-182 r2).
 
 # E-64 T-PR-S01..S05 (the task-planner skill taught framework routing) were deleted by E-461 with
 # the skill. The routing itself is pinned by task_synchronizer_test T-FW-S01..S07, and add_task's
 # own schema text names is_framework_task and [WORKSPACE_NOT_FOUND].
 
-# ── E-43 (from ai_debug_skill_test — E-302): rein-debug skill TASK_BUDGET upgrade ──
-# Verifies the skill body in src/shared/skills (source of truth) and the tracked
-# .claude/skills mirror carry the contract bits
-# the workflow-optimizations.md blueprint mandates: 3-cycle budget,
-# BUDGET_EXHAUSTED state, escalation to the Architect (`rein handoff` since E-467 retired
-# advisor-mcp), hypothesis distinctness.
-# The canonical source plus the Claude workspace copy — the only workspace in v4 (E-254).
-SKILL_FILES=(
-  "${REPO_ROOT}/src/shared/skills/rein-debug/SKILL.md"
-)
-
-echo ""
-echo "  [T-DEBUG-S01] Source and workspace copy exist"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 0 "exists: ${f#${REPO_ROOT}/}" test -f "$f"
+# ── E-489 (D-182 r1): rein-debug's one kept rule lives in the Engineer's rulefile ──
+# T-DEBUG-S01..S06 pinned the skill's 3-cycle budget; the skill is cut, and the rule is one line.
+for f in ENGINEER.md src/templates/ENGINEER.md; do
+  assert_status 0 "$f: three failed attempts on one test → hand off to the Architect" \
+    grep -q "After three failed attempts on the same failing test, stop and hand off to the" "${REPO_ROOT}/$f"
 done
-
-echo ""
-echo "  [T-DEBUG-S02] Frontmatter names no retired advisor-mcp tool (E-467)"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 1 "${f##*/skills/} → allowed-tools names no advisor-mcp" \
-    grep -qE 'allowed-tools:.*mcp__advisor-mcp' "$f"
-done
-
-echo ""
-echo "  [T-DEBUG-S03] Description references TASK_BUDGET"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 0 "${f##*/skills/} → description names TASK_BUDGET" \
-    grep -qE '^description:.*TASK_BUDGET' "$f"
-done
-
-echo ""
-echo "  [T-DEBUG-S04] Body enforces 3-cycle budget"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 0 "${f##*/skills/} → 'Max iterations: 3'"        grep -qE "Max iterations:\*\*[[:space:]]*3|Max iterations:[[:space:]]*3" "$f"
-  assert_status 0 "${f##*/skills/} → BUDGET_EXHAUSTED state"     grep -q "BUDGET_EXHAUSTED"               "$f"
-  assert_status 0 "${f##*/skills/} → Iteration N/3 prompt"       grep -q "Iteration N/3"                  "$f"
-  assert_status 0 "${f##*/skills/} → Hypotheses must be distinct" grep -q "distinct"                      "$f"
-done
-
-echo ""
-echo "  [T-DEBUG-S05] Escalation block hands off to the Architect (rein handoff, E-467)"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 0 "${f##*/skills/} → BUDGET_EXHAUSTED escalation block present" \
-    grep -q "Escalation — BUDGET_EXHAUSTED" "$f"
-  assert_status 0 "${f##*/skills/} → runs rein handoff --to architect" \
-    grep -q "rein handoff --to architect" "$f"
-  assert_status 0 "${f##*/skills/} → forbids 4th cycle without architect" \
-    grep -qE 'Do NOT start a 4th cycle|4th cycle' "$f"
-done
-
-echo ""
-echo "  [T-DEBUG-S06] Override pathway documented"
-for f in "${SKILL_FILES[@]}"; do
-  assert_status 0 "${f##*/skills/} → AI_DEBUG_BUDGET env override documented" \
-    grep -q "AI_DEBUG_BUDGET" "$f"
-done
-
-# T-DEBUG-S07 (src ↔ .claude mirror) deleted: the .claude/ copy is untracked (D-172 r19).
 
 assert_summary

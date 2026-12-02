@@ -156,7 +156,7 @@ assert_status 0 "E-270.03j: the authored .ai/ files are byte-identical" test "$(
 
 _roles() { python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(eval(sys.argv[2]))' "${PROJ}/.ai/roles.json" "$1"; }
 _prov() { python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(eval(sys.argv[2]))' "${PROJ}/.ai/providers.json" "$1"; }
-assert_status 0 "E-270.03k: roles.json gained the tester role" test "$(_roles "d['roles']['tester']['model']")" = "sonnet"
+# E-270.03k (roles.json gained the tester role) went with the role (E-489, D-182 r3).
 assert_status 0 "E-270.03l: the agy-bound architect is back on the template default" \
   test "$(_roles "d['roles']['architect']['provider']")" = "claude"
 assert_status 0 "E-270.03m: the engineer's custom value survives" \

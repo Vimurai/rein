@@ -369,11 +369,11 @@ key=$(node -e "const c=require('${GP}/custom.json'); process.stdout.write(Object
 assert_contains "T-5: generate_mcp_json writes the requested top-level key" "serverList" "$key"
 rm -rf "$GP"
 
-# ── E-255 (from headless_tester_test — E-302): the headless Tester role (claude, sonnet, no pane) ──
-# Template/writer, `rein start`/`rein pane`/overlays ignore a headless role, derived labels, rein-test
-# command detection and --fast model selection, and TestSprite gone from registry and .mcp.json.
+# ── E-255 (from headless_tester_test — E-302): a headless role has no pane ──
+# E-489 (D-182 r3) cut the Tester role; a project provisioned before it keeps a stale
+# `tester` entry, so `rein start` and the overlays still ignore a headless role. Derived
+# labels, and TestSprite gone from registry and .mcp.json.
 AI="${REPO_ROOT}/src/bin/rein"
-TESTCMD="${REPO_ROOT}/src/shared/test-command.mjs"
 SBOX="$(mktemp -d -t headless-tester-XXXXXX)"
 register_cleanup "rm -rf '$SBOX'"
 
@@ -388,15 +388,13 @@ V4_ROLES='{ "roles": {
   "engineer":  { "provider": "claude", "pane_identifier": "0", "model": "opus" },
   "tester":    { "provider": "claude", "model": "sonnet", "headless": true } } }'
 
-# ── E-255.1: the template and the writer carry the headless tester ──────────
-echo "  [E-255.1] roles.json template + _write_roles_json"
-_t="$(node -e "const r=require('${REPO_ROOT}/src/templates/roles.json').roles.tester||{}; process.stdout.write([r.provider,r.model,r.headless,r.pane_identifier===undefined].join(','))")"
-assert_contains "E-255.01a: template tester = claude · sonnet, headless, no pane" "claude,sonnet,true,true" "$_t"
-
+# ── E-489 (D-182 r3): the template and the writer carry no tester ──────────
+echo "  [E-489] roles.json template + _write_roles_json"
+assert_status 1 "E-489.01a: the template has no tester role" grep -q '"tester"' "${REPO_ROOT}/src/templates/roles.json"
 _w="${SBOX}/writer"; mkdir -p "$_w/.ai"
 ( cd "$_w" && bash -c "source '$AI'; _write_roles_json" >/dev/null )
-_t="$(node -e "const r=require('${_w}/.ai/roles.json').roles; process.stdout.write([r.architect.provider,r.engineer.provider,r.tester.provider,r.tester.model,r.tester.headless].join(','))")"
-assert_contains "E-255.01b: _write_roles_json emits the headless tester beside both panes" "claude,claude,claude,sonnet,true" "$_t"
+_t="$(node -e "const r=require('${_w}/.ai/roles.json').roles; process.stdout.write(Object.keys(r).join(','))")"
+assert_contains "E-489.01b: _write_roles_json writes exactly the two pane roles" "architect,engineer" "$_t"
 
 # ── E-255.2: rein start ignores headless roles ────────────────────────────────
 echo "  [E-255.2] rein start / _start_roles"
@@ -426,11 +424,8 @@ if skip_unless_cmd tmux "E-255.02: rein start --dry-run plans tmux panes"; then
   assert_not_contains "E-255.02f: headless:true removes any role from the layout, the architect included" 'pane\ architect' "$_out2"
 fi
 
-# ── E-255.3: rein pane tester refuses with the pointer to rein-test ─────────────
-echo "  [E-255.3] rein pane tester"
-assert_status 2 "E-255.03a: rein pane tester exits 2" bash -c "cd '$_p' && bash '$AI' pane tester 2>/dev/null"
-assert_contains "E-255.03b: the message says headless and names skill: rein-test" \
-  "tester is headless; run skill: rein-test" "$(cd "$_p" && bash "$AI" pane tester 2>&1)"
+# E-255.3 (rein pane tester pointed at rein-test) went with the role (E-489): `tester` is now
+# an unknown role, refused like any other.
 
 # ── E-255.4: no settings overlay for a headless role ────────────────────────
 echo "  [E-255.4] settings overlays"
@@ -440,82 +435,33 @@ assert_exists "${_ov}/.claude/settings.engineer.json"
 assert_exists "${_ov}/.claude/settings.architect.json"
 assert_status 1 "E-255.04a: no settings.tester.json is written" test -e "${_ov}/.claude/settings.tester.json"
 
-# ── E-255.5: labels are derived for all three roles ─────────────────────────
+# ── E-255.5: labels are derived for the two roles ─────────────────────────
 echo "  [E-255.5] derived labels"
 _lab() {
   REIN_MOD="file://${ADAPTER}" node --input-type=module -e '
 const m = await import(process.env.REIN_MOD);
-const d = process.argv[1];
-process.stdout.write(["architect","engineer","tester"].map(r => m.roleLabel(d, r)).join("|") + "|" +
-  ["architect","engineer","tester"].map(r => m.isHeadless(d, r)).join(","));
+process.stdout.write(["architect","engineer"].map(r => m.roleLabel(process.argv[1], r)).join("|"));
 ' "$1"
 }
-assert_contains "E-255.05a: v4 roles → claude · fable / opus / sonnet, only tester headless" \
-  "Architect (claude · fable)|Engineer (claude · opus)|Tester (claude · sonnet)|false,false,true" "$(_lab "$_p/.ai")"
-_cust="$(_proj custom '{ "roles": { "tester": { "provider": "claude", "model": "opus", "headless": false } } }')"
-assert_contains "E-255.05b: a re-bound tester model changes the label (never a literal)" \
-  "Tester (claude · opus)" "$(_lab "$_cust/.ai")"
-assert_contains "E-255.05c: explicit headless:false wins over the default" "false,false,false" "$(_lab "$_cust/.ai")"
+assert_contains "E-255.05a: v4 roles → claude · fable / opus" \
+  "Architect (claude · fable)|Engineer (claude · opus)" "$(_lab "$_p/.ai")"
+_cust="$(_proj custom '{ "roles": { "engineer": { "provider": "claude", "model": "sonnet" } } }')"
+assert_contains "E-255.05b: a re-bound model changes the label (never a literal)" \
+  "Engineer (claude · sonnet)" "$(_lab "$_cust/.ai")"
 assert_contains "E-255.05d: no roles.json falls back to the defaults" \
-  "Tester (claude · sonnet)|false,false,true" "$(_lab "${SBOX}/nonexistent/.ai")"
+  "Architect (claude · fable)|Engineer (claude · opus)" "$(_lab "${SBOX}/nonexistent/.ai")"
 
 _bl="$(cd "$_cust" && bash -c "source '$AI'; _roles_banner_labels")"
-assert_contains "E-255.05e: banner labels carry three fields, tester from roles.json" "claude·fable|claude·opus|claude·opus" "$_bl"
-assert_status 1 "E-255.05f: the init banner no longer hard-codes a Tester vendor" \
-  grep -qE "Tester +%-18s.*\"\\((TestSprite|[A-Za-z]+)\\)\"" "$AI"
+assert_contains "E-255.05e: banner labels carry two fields, from roles.json" "claude·fable|claude·sonnet" "$_bl"
 
-# ── E-255.6: rein-test resolves the real test command ─────────────────────────
-echo "  [E-255.6] test-command detection"
-_tc() { node "$TESTCMD" "$@" 2>/dev/null; }
-_d="${SBOX}/npm"; mkdir -p "$_d/tests"; echo '{"scripts":{"test":"vitest run"}}' > "$_d/package.json"; : > "$_d/tests/run.sh"
-assert_contains "E-255.06a: package.json test wins over tests/run.sh" '"command":"npm test","source":"package.json"' "$(_tc "$_d")"
-_d="${SBOX}/placeholder"; mkdir -p "$_d/tests"; : > "$_d/tests/run.sh"
-echo '{"scripts":{"test":"echo \"Error: no test specified\" && exit 1"}}' > "$_d/package.json"
-assert_contains "E-255.06b: the npm init placeholder is skipped → tests/run.sh" '"command":"bash tests/run.sh"' "$(_tc "$_d")"
-_d="${SBOX}/py"; mkdir -p "$_d"; printf '[tool.pytest.ini_options]\n' > "$_d/pyproject.toml"
-assert_contains "E-255.06c: pyproject [tool.pytest] → pytest" '"command":"pytest"' "$(_tc "$_d")"
-_d="${SBOX}/pytests"; mkdir -p "$_d/tests"; : > "$_d/tests/test_app.py"
-assert_contains "E-255.06d: tests/test_*.py → pytest" '"command":"pytest"' "$(_tc "$_d")"
-_d="${SBOX}/go"; mkdir -p "$_d"; echo 'module x' > "$_d/go.mod"
-assert_contains "E-255.06e: go.mod → go test ./..." '"command":"go test ./..."' "$(_tc "$_d")"
-_d="${SBOX}/none"; mkdir -p "$_d"; printf '[tool.black]\n' > "$_d/pyproject.toml"
-assert_status 3 "E-255.06f: no test command → exit 3, never a guess" node "$TESTCMD" "$_d"
-assert_contains "E-255.06g: …and command is null" '"command":null' "$(_tc "$_d")"
-assert_contains "E-255.06h: this repository resolves to its own harness" '"command":"npm test"' "$(_tc "$REPO_ROOT")"
-
-# ── E-255.7: model selection — sonnet by default, haiku under --fast ────────
-echo "  [E-255.7] tester model"
-_d="${SBOX}/npm"
-assert_contains "E-255.07a: default Tester model is sonnet" '"model":"sonnet"' "$(_tc "$_d")"
-assert_contains "E-255.07b: --fast runs the Tester on haiku" '"model":"haiku"' "$(_tc --fast "$_d")"
-mkdir -p "$_d/.ai"; echo '{ "roles": { "tester": { "provider": "claude", "model": "opus", "headless": true } } }' > "$_d/.ai/roles.json"
-assert_contains "E-255.07c: roles.json tester model is honoured" '"model":"opus"' "$(_tc "$_d")"
-assert_contains "E-255.07d: --fast still wins over roles.json" '"model":"haiku"' "$(_tc --fast "$_d")"
-
-# ── E-255.8: the agent and the skill ────────────────────────────────────────
-echo "  [E-255.8] test_engineer agent + rein-test skill"
-AGENT="${REPO_ROOT}/src/claude/agents/test_engineer.md"
-SKILL="${REPO_ROOT}/src/shared/skills/rein-test/SKILL.md"
-assert_exists "$AGENT"
-assert_status 0 "E-255.08a: test_engineer frontmatter pins model: sonnet" \
-  bash -c "grep < <(sed -n '1,/^---\$/{/^---\$/!p;}' '$AGENT' | sed -n '1,12p') -qx 'model: sonnet'"
-# D-110 r1/r2: the rule-matchers pin sonnet, every other agent inherits — the pinned set is
-# exactly this list, and no agent pins below sonnet.
+# E-255.6 to E-255.8 (rein-test's command detection, the Tester's model, the test_engineer
+# agent) went with those parts (E-489, D-182 r2 and r3).
+# D-110 r1/r2: no agent pins a model; every one inherits the session's (E-489 removed the
+# last pin, test_engineer's sonnet).
 _pinned="$(cd "${REPO_ROOT}/src/claude/agents" && for _f in *.md; do
-  grep < <(sed -n '2,/^---$/p' "$_f") -qE '^model:' && printf '%s=%s ' "${_f%.md}" "$(sed -n '2,/^---$/p' "$_f" | sed -n 's/^model: *//p')"
+  grep < <(sed -n '2,/^---$/p' "$_f") -qE '^model:' && printf '%s ' "${_f%.md}"
 done)"
-_want="test_engineer=sonnet "   # E-467 removed the three rule-matchers (docs-architect, memory_curator, sre_responder)
-assert_status 0 "D-110.01: exactly test_engineer pins model: sonnet (E-464 removed the four critics, E-467 the rule-matchers) (got: ${_pinned})" \
-  test "$_pinned" = "$_want"
-assert_status 0 "E-255.08b: test_engineer stamps through add_stamp, and only that MCP tool" \
-  bash -c "grep < <(grep -E '^tools:' '$AGENT') -q 'mcp__task-synchronizer-mcp__add_stamp' && [ \"\$(grep -E '^tools:' '$AGENT' | grep -oE 'mcp__[a-z-]+__[a-z_]+' | wc -l | tr -d ' ')\" = 1 ]"
-assert_status 0 "E-255.08c: test_engineer writes only under tests/" grep -q 'Write ONLY under `tests/`' "$AGENT"
-for _flag in -- --generate --fast; do   # --vibe went with ux_reviewer and chaos_monkey (E-467)
-  [[ "$_flag" == "--" ]] && continue
-  assert_status 0 "E-255.08d: rein-test documents ${_flag}" grep -q -- "## ${_flag}\|(${_flag} flag)" "$SKILL"
-done
-assert_status 0 "E-255.08e: rein-test resolves the command through test-command.mjs" grep -q 'shared/test-command.mjs' "$SKILL"
-# E-255.08f (.claude/agents/test_engineer.md mirrors src) deleted: that copy is untracked (D-172 r19).
+assert_status 0 "D-110.01: no agent pins a model (got: ${_pinned})" test -z "$_pinned"
 
 # ── E-255.9: TestSprite is gone from every generated surface ────────────────
 echo "  [E-255.9] third-party test cloud removed"

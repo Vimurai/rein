@@ -207,7 +207,7 @@ the browser it opens; back in the terminal, the session starts. Type `/exit` to 
 
 Clone the repository and run its installer. It copies Rein to `~/.rein`, installs the MCP
 server's dependencies, adds `~/.rein/bin` to your `PATH`, and runs `rein install`, which builds
-the `rein` Claude Code plugin (4 agents, 5 skills, the session hooks) and adds its local
+the `rein` Claude Code plugin (3 agents, 3 skills, the session hooks) and adds its local
 marketplace to Claude Code.
 
 ```bash
@@ -218,7 +218,7 @@ rein doctor
 ```
 
 *What you should see:* the installer ends with a summary and no `[ERROR]` line, after
-`✓ plugin rein@rein built in ~/.rein/plugin: 4 agents, 5 skills, …`. `rein doctor` prints
+`✓ plugin rein@rein built in ~/.rein/plugin: 3 agents, 3 skills, …`. `rein doctor` prints
 sections of `✓` lines. A `✗` line names its own fix:
 
 | `rein doctor` line | Means | Fix |

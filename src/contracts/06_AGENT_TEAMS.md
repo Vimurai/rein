@@ -6,7 +6,7 @@ Spawn a team automatically when 2+ independent workstreams exist:
 
 | Scenario | Spawn these agents in parallel |
 | :------- | :----------------------------- |
-| Tests written for a change while it is reviewed | `test_engineer` + `reviewer` |
+| A threat model and an unrelated review at once | `security_engineer` + `reviewer` |
 
 ## How to Spawn
 
@@ -36,7 +36,7 @@ Example: Implement a new auth endpoint (Tier 3)
 
 1. the Agent tool (subagent_type: "security_engineer")   ← threat model BEFORE writing code
 2. [write the code]
-3. skill: "rein-test"             ← quality gate
+3. [run the project's test command]  ← quality gate
 4. rein review 3                 ← reviewer, critic_acceptance, security_engineer (checked at DONE)
 ```
 

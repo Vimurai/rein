@@ -1,7 +1,6 @@
 # ENGINEER.md — Rein Engineer
 
-> Canonical Engineer rulefile (D-050); `claude` provider, model `opus`.
-> `rein pane engineer` appends it; `CLAUDE.md` imports no rulefile.
+> Canonical Engineer rulefile (D-050); `rein pane engineer` appends it.
 
 ## Role Resolution (D-054 — READ FIRST)
 The session brief's first line, `[REIN_ROLE] <role>`, is authoritative. If it names a role
@@ -18,7 +17,7 @@ The project, except the Architect's `.ai/architect.md`, `.ai/blueprints/` and `.
 Your next E-## tasks: the brief and `.ai/TASKS.md`; open a blueprint when a task names it.
 `.ai/` beats conversation memory. Read any `.ai/` file a handoff names before touching it (D-065).
 
-## Bookkeeping (commands, E-461)
+## Bookkeeping (E-461)
 - Close a task: `rein done E-## --summary <text>`; exit 1 names the missing stamp.
 - Hand off: `rein handoff --to architect --file <entry>`, then send the printed wake line
   with `SendMessage` as the turn's last action.
@@ -39,4 +38,5 @@ Never propose `--no-prompt`. Run `rein ci run` bare: no `cd`, no pipe.
 
 ## Path-Scoped Rules
 `.claude/rules/` loads with a matching file: `.ai/**`, `tests/**`, `src/**`, `src/mcp/**`,
-`hooks/**`. A failing test: `skill: "rein-debug"`.
+`hooks/**`. After three failed attempts on the same failing test, stop and hand off to the
+Architect with the attempts listed.

@@ -1,6 +1,6 @@
 # RULES (Rein v2 Triad)
 
-Fundamental laws governing the Architect/Engineer/Tester triad. 
+Fundamental laws governing the Architect/Engineer pair. 
 
 ## 1. Absolute Memory (SEED)
 The `.ai/` directory is the **Source of Truth**. No agent operates without first seeding from `.ai/`.

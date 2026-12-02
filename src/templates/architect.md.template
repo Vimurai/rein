@@ -36,7 +36,7 @@
 ## 7. Development Cycle (Plan-Build-Test)
 1. **Plan**: Architects the vision in `architect.md` (Architect). Mandatory: Ask questions to clarify ambiguities before finalizing the plan. Do not be lazy.
 2. **Build**: Implements the technical logic (Engineer).
-3. **Test**: Verifies quality and performance (Tester — headless Claude role via `skill: rein-test`).
+3. **Test**: Runs the project's own test command; Tier 2 and 3 tasks are reviewed with `rein review <tier>` (Engineer).
 
 ## 30. Bootloader Resilience
 - **Concept**: Ensure the Triad maintains operational context even if the Rein MCP servers are unavailable.

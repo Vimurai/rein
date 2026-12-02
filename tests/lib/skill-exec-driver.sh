@@ -21,7 +21,7 @@ MARK="$DECOY/CANARY_EXECUTED"
 # accident rather than by the guard.
 mkdir -p "$DECOY/src/shared" "$DECOY/.ai"
 # incident-aggregate and insights-staleness stay: the suite's pre-fix fixture names them.
-for helper in incident-aggregate insights-staleness telemetry test-command; do
+for helper in incident-aggregate insights-staleness telemetry; do
   cat > "$DECOY/src/shared/${helper}.mjs" <<EOF
 import { appendFileSync } from "node:fs";
 appendFileSync("$MARK", "${helper}\n");

@@ -134,9 +134,8 @@ A commit never waits on a review; closing the task does. → [Review by tier](do
 
 ## What ships
 
-- **One plugin**, `rein`: 4 agents (`reviewer`, `critic_acceptance`, `security_engineer`,
-  `test_engineer`) and 5 skills (`blueprint-writer`, `rein-review`, `rein-test`, `rein-debug`,
-  `release-manager`), plus the session-start and waiting-signal hooks.
+- **One plugin**, `rein`: 3 agents (`reviewer`, `critic_acceptance`, `security_engineer`)
+  and 3 skills (`blueprint-writer`, `rein-review`, `release-manager`), plus the session-start and waiting-signal hooks.
 - **One MCP server**, `task-synchronizer-mcp`, the ledger.
 - **Git hooks**: pre-commit, pre-push, post-commit, state import.
 - **Role settings files** with the sandbox, under `~/.rein/roles/`.

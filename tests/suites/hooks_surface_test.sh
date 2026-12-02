@@ -27,7 +27,7 @@ T="$(mktemp -d)"; on_exit "rm -rf '$T'"
 _fm() { python3 -c '
 import re,sys
 s=open(sys.argv[1]).read(); m=re.match(r"^---\n(.*?)\n---\n", s, re.S); print(m.group(1) if m else "")' "$1"; }
-for a in critic_acceptance reviewer test_engineer; do   # E-464: reviewer replaced the four critics
+for a in critic_acceptance reviewer; do   # E-464: reviewer replaced the four critics; E-489 cut test_engineer
   fm="$(_fm "${AGENTS}/${a}.md")"
   assert_contains "E-284.04a: ${a} is scoped to task-synchronizer-mcp" "mcpServers:
   - task-synchronizer-mcp" "$fm"

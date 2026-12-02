@@ -85,7 +85,6 @@ so the files a session reads stay short. `rein handoff` runs it for you.
 | :--- | :--- | :--- | :--- | :--- |
 | **Architect** | `ARCHITECT.md` | `fable`, right pane | `.ai/`, `plans/` | write source, switch the branch, reach the network |
 | **Engineer** | `ENGINEER.md` | `opus`, left pane | the source and tests | write `~/.rein` (but its CI logs) or the project's `.claude/` |
-| **Tester** | `test_engineer` agent | `sonnet`, headless | tests under `tests/` | — |
 
 `rein pane <role>` starts Claude Code with that role's settings file, which holds the sandbox,
 and stamps the session with its role. The lanes are enforced by Claude Code's sandbox, not by
@@ -124,7 +123,7 @@ options that an app can read ([App contract](app-contract.md#6-pane-options)).
 
 | Part | How it is installed |
 | :--- | :--- |
-| 4 agents, 5 skills, the session-start and waiting-signal hooks | The `rein` Claude Code plugin, built by `rein install` and enabled per project by `rein init` / `rein sync`. |
+| 3 agents, 3 skills, the session-start and waiting-signal hooks | The `rein` Claude Code plugin, built by `rein install` and enabled per project by `rein init` / `rein sync`. |
 | Role settings files | Written by `rein init`, `rein pane` and `rein start` under `~/.rein/roles/<project>/` (a plugin cannot carry settings). |
 | Git hooks: pre-commit, pre-push, post-commit, state import | Installed into `.git/hooks/` by `rein init` / `rein sync`. |
 | The seatbelt (PreToolUse hook on Bash) | The project's `.claude/settings.json`, and the Architect's role file. Advice only (E-463 removed the command gate it replaced). |

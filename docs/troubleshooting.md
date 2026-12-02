@@ -39,7 +39,7 @@ No. Both panes run on your one Claude Code login. `rein account` exists for keep
 a different subscription.
 
 **Which models does it use?**
-By default the Architect runs on `fable`, the Engineer on `opus`, the Tester on `sonnet`; the
+By default the Architect runs on `fable` and the Engineer on `opus`; the
 reviewer and the acceptance evaluator inherit the session's model. Change the panes in
 `.ai/roles.json`.
 
@@ -52,7 +52,7 @@ Yes. `rein init` never overwrites your files. Ask the Architect to reverse-engin
 into `.ai/BRIEF.md` and `.ai/architect.md` before planning.
 
 **Is it only for JavaScript?**
-No. Rein runs on Node, but your project can be anything: `skill: rein-test` runs your project's
+No. Rein runs on Node, but your project can be anything: the Engineer runs your project's
 own test command.
 
 **Where did the other agents, skills and servers go?**

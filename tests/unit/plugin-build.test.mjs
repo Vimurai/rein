@@ -37,7 +37,7 @@ test("the build carries the registry's agents and skills, the manifest and the m
   const want = provisioned(h);
   assert.deepEqual(r.agents, want.agents);
   assert.deepEqual(r.skills, want.skills);
-  assert.equal(want.agents.length, 4, `the four kept agents: ${want.agents}`);
+  assert.equal(want.agents.length, 3, `the three kept agents: ${want.agents}`);
   assert.deepEqual(readdirSync(join(p, "agents")).sort(), want.agents.map((a) => `${a}.md`));
   for (const a of want.agents) assert.equal(readFileSync(join(p, "agents", `${a}.md`), "utf8"), readFileSync(join(h, "claude/agents", `${a}.md`), "utf8"));
   for (const s of want.skills) assert.ok(existsSync(join(p, "skills", s, "SKILL.md")), s);
@@ -99,18 +99,18 @@ test("a build that cannot complete leaves the previous plugin in place and says 
   assert.ok(existsSync(join(h, "plugin/hooks/hooks.json")), "the old plugin is still there");
   const u = pluginUnits(h);
   assert.deepEqual(u.hooks, ["session-start.sh", "waiting-signal.sh"]);
-  assert.equal(u.agents.length, 4);
+  assert.equal(u.agents.length, 3);
   assert.equal(spawnSync(process.execPath, ["--no-warnings", BUILD, "build"], { encoding: "utf8" }).status, 2, "bad arguments");
 });
 
 test("two different skills under one name are refused, the same one twice is not (was E-217.04 in sync)", (t) => {
   const { base, h } = home();
   t.after(() => rmSync(base, { recursive: true, force: true }));
-  cpSync(join(h, "shared/skills/rein-test"), join(h, "claude/skills/rein-test"), { recursive: true });
+  cpSync(join(h, "shared/skills/release-manager"), join(h, "claude/skills/release-manager"), { recursive: true });
   assert.doesNotThrow(() => buildPlugin({ reinHome: h }), "identical content is one skill");
-  writeFileSync(join(h, "claude/skills/rein-test/SKILL.md"), "---\nname: rein-test\ndescription: another\n---\nx\n");
-  assert.throws(() => buildPlugin({ reinHome: h }), /two different units under one name: rein-test .*D-055 R2 precedent/);
-  assert.ok(existsSync(join(h, "plugin/skills/rein-test/SKILL.md")), "the previous build stays");
+  writeFileSync(join(h, "claude/skills/release-manager/SKILL.md"), "---\nname: release-manager\ndescription: another\n---\nx\n");
+  assert.throws(() => buildPlugin({ reinHome: h }), /two different units under one name: release-manager .*D-055 R2 precedent/);
+  assert.ok(existsSync(join(h, "plugin/skills/release-manager/SKILL.md")), "the previous build stays");
 });
 
 test("claude plugin validate accepts the built plugin (needs the claude CLI)", (t) => {
@@ -121,5 +121,5 @@ test("claude plugin validate accepts the built plugin (needs the claude CLI)", (
   const r = spawnSync("claude", ["plugin", "validate", join(h, "plugin")], { encoding: "utf8", env: { ...process.env, HOME: base, CLAUDE_CONFIG_DIR: join(base, ".claude") } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /Validation passed/);
-  for (const a of ["reviewer", "critic_acceptance", "security_engineer", "test_engineer"]) assert.match(r.stdout, new RegExp(`agents: rein:${a}\\b`));
+  for (const a of ["reviewer", "critic_acceptance", "security_engineer"]) assert.match(r.stdout, new RegExp(`agents: rein:${a}\\b`));
 });

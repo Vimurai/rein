@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ## [Unreleased]
 
+### Removed
+
+- **The skills `rein-debug` and `rein-test`, the agent `test_engineer` and the headless
+  `tester` role** (E-489, D-182 r1 to r3). The Engineer runs the project's own test command;
+  ENGINEER.md carries the one rule kept from `rein-debug`: after three failed attempts on the
+  same failing test, stop and hand off to the Architect. Old `TESTS_PASS` / `TESTS_FAIL`
+  stamps stay readable.
+
 ### Changed
 
 - **`rein handoff` works where `.ai/` is gitignored** (E-477, D-175). The entry is written to

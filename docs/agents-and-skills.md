@@ -26,7 +26,7 @@ Both roles load every skill; the second column is the role that uses it.
 | :--- | :--- | :--- |
 | `blueprint-writer` | Architect | Refuses a blueprint that lacks its required sections (core concept, data model, API, security, rollback, at least three components). |
 | `rein-review` | Engineer | Runs `rein review <tier>` and dispatches the agents it prints. |
-| `release-manager` | Engineer | Version bump, `CHANGELOG.md`, signed tag. |
+| `release-manager` | Engineer | Version bump, `CHANGELOG.md` section and release pull request; the operator pushes the tag, `release.yml` signs and publishes. |
 
 Closing a task, handing off and recording a decision are commands, not skills:
 `rein done`, `rein handoff`, `rein decide` ([Commands](commands.md)).

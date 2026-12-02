@@ -2766,6 +2766,48 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-02T18:15:44.820Z"
+    },
+    {
+      "id": "E-491",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Build the built-in CI exclusion per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 6 (D-184 r1, r2): `engineerSettings` adds `rein ci run` and `rein ci run *` to `sandbox.excludedCommands` and to `permissions.ask` for every project, with or without a profile file, so that `rein sync` and every launch write them and the operator runs no command per project. The two built-in entries always prompt. `rein sandbox list` prints them first, marked `built-in`, and `rein sandbox revoke` refuses them by name. A profile entry with the same value is not written twice. Acceptance: 3 new rows in the existing unit table for `engineerSettings` (no profile file, an empty profile, a profile that already holds `rein ci run`) each show the two values once in `excludedCommands` and in `permissions.ask`; in a project with no profile file `rein sandbox list` prints a line that contains `built-in` and `rein ci run`; `rein ci status <sha>` shows PASS at the tip.",
+      "created_at": "2026-12-02T19:40:01.724Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-02T19:40:01.726Z"
+    },
+    {
+      "id": "E-492",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Add the profile for all projects per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 7 (D-184 r3): `~/.rein/roles/sandbox.engineer.json`, same schema, same validators and same refusals as the per-project file, read first and merged before it at every launch; `rein sandbox allow … --all-projects` writes it, `rein sandbox list` prints each entry with its origin (`built-in`, `all projects`, `this project`), and `rein sandbox revoke` takes the origin with the number. A `write` entry is refused in the all-projects file. A bad all-projects file is dropped with one line and never stops a launch (D-179 r5). Document it in docs/role-sandbox.md. Acceptance: unit rows for the reader and the merge cover: an all-projects domain entry reaches a project that has no profile file; the same entry in both files appears once; a `write` entry in the all-projects file is refused; an unreadable all-projects file gives the default settings plus the built-in entries; `grep -c \"all-projects\" docs/role-sandbox.md` prints at least 1; `rein ci status <sha>` shows PASS at the tip.",
+      "created_at": "2026-12-02T19:40:06.117Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-02T19:40:06.130Z"
+    },
+    {
+      "id": "E-493",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Add a filter to `rein ci run` per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 8 (D-184 r4): `rein ci run --only <name>` (repeatable) runs only the named bash suites or unit test files, in the same worktree layout, and works with `--dirty`. A filtered run is recorded as partial and never certifies a commit: `[CI_GATE]` and `rein ci status` treat it as they treat a dirty run. An unknown name exits 2 and names the nearest match; the value is matched against the list of suites and unit files, never passed to a shell. Change the Engineer's rule text (ENGINEER.md and its template, inside the 2048-byte cap, and .claude rules source if the line does not fit): a test that needs what the sandbox refuses is run as `rein ci run --dirty --only <name>`, as its own Bash call; the Engineer no longer asks the operator to type a test command. Acceptance: `rein ci run --help` names `--only`; a unit or suite row shows that a `--only` run of one passing suite leaves `rein ci status` without a certifying PASS for that sha; `rein ci run --only no_such_suite` exits 2; `grep -c -- \"--only\" ENGINEER.md` prints at least 1; `rein ci status <sha>` shows PASS at the tip.",
+      "created_at": "2026-12-02T19:40:11.062Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-02T19:40:11.062Z"
     }
   ],
   "stamps": [

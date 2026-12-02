@@ -212,3 +212,58 @@ file; a symlink from an allowed path into `~/.rein`; a `reason` with an escape s
 - Ready-made profiles per stack (python, docker). After a few weeks of use the entries the
   operator repeats across projects show whether a user-wide default is worth a ruling.
 - A profile for the Architect.
+
+## Revision 2026-12-02 (D-184) — CI leaves the sandbox in every project without a command per project
+
+**Why.** Operator, 2026-12-02: most CI and other testing needs what the sandbox refuses, the
+Engineer then asks the operator to type the command, and adding a profile entry in each of
+eleven projects is not wanted: "this should be in rein sync". On that day one project of eleven
+had an entry. Two facts of the first design caused it: leaving the sandbox was a choice per
+project (D-180 alt. 2), and no test command other than `rein ci run` can be an entry, because a
+shell, an interpreter or a package runner is refused as the first word (§Security).
+
+**D-176 r5.** The platform has the settings; it has no default for a project and no door for
+tests. The lane's proof is unchanged: the built-in entry is one named command that prompts, and
+everything else outside the sandbox is still a named, dated entry.
+
+### Component 6 — The built-in entry (E-491)
+`engineerSettings` writes `rein ci run` and `rein ci run *` into `sandbox.excludedCommands` and
+`permissions.ask` for every project, profile or not. `rein sync` and every launch therefore
+carry it. The operator confirms each run with one key and types nothing. The two entries always
+prompt (D-180 r3 and F-E487-3 stand), are shown as `built-in` by `rein sandbox list`, and are
+not revocable per project.
+
+### Component 7 — The profile for all projects (E-492)
+`~/.rein/roles/sandbox.engineer.json`: the same schema, validators and refusals as the
+per-project file, read first. `rein sandbox allow … --all-projects` writes it. Order of the
+merge: built-in, all projects, this project; a value present twice is written once. A `write`
+entry is refused there: a path that is safe to open in one project is not safe in all. Neither
+role can write `~/.rein/roles` (it is in the Engineer's `denyWrite` and outside the
+Architect's lane), so only the operator widens every lane at once.
+
+### Component 8 — One door for tests (E-493)
+`rein ci run --only <name>` runs the named suites or unit files in the same worktree layout,
+also with `--dirty`. It is the same excluded command, so one keypress covers a single test that
+needs tmux, git or Docker. A filtered run is partial and certifies nothing. The Engineer's rule:
+a test that needs the outside goes through this door; the operator is not asked to type a test
+command.
+
+### Security (revision)
+- The door runs the Engineer's test code with the operator's rights. That was already true of
+  `rein ci run` (D-180); the prompt is the control and it stays on the built-in entries.
+- `--only` takes names matched against the runner's own list of suites and unit files. Nothing
+  from the value reaches a shell or a path join.
+- The all-projects file multiplies an entry's reach by the number of projects. It takes the
+  same shape refusals, and no `write` entries.
+- `security_engineer` round for E-491 and E-492: a profile or an all-projects file that tries to
+  turn the built-in prompt off; a value that shadows the built-in with a wider pattern
+  (`rein ci *`, `rein *`); a symlinked or FIFO all-projects file; `--only` with `../`, a glob, an
+  option-looking name and a name with a control character.
+
+### Rollback (revision)
+One commit per task. Reverting E-491 returns CI to a per-project entry; reverting E-492 leaves a
+file on disk that is ignored; reverting E-493 removes the flag and the rule line.
+
+### Not built
+`--no-prompt` for `rein ci run`. The operator has not asked for it; it would run the Engineer's
+commit outside the sandbox with nobody watching, and it reverses a security finding.

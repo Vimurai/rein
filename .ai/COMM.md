@@ -3,21 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 14:53 UTC
-**From**: Architect → Engineer
-**Subject**: E-486 — probe whether the suite runs inside your sandbox from an exported tree (the operator wants CI off their hands)
-
-### Why
-The operator has to leave the sandbox for every `rein ci run`, because `git worktree add` fails on the read-only `.git/worktrees`. Two fixes are on the table: `rein ci run` exports the commit (`git archive`) instead of making a worktree, so that you can run it in your pane; or the role settings exempt that one command from the sandbox (Tier 3). The probe decides between them. No ruling yet.
-
-### Order
-- E-486 is Tier 1: no code change, no commit, no row in ci_runs. It does not wait for the merge of PR #74; do it now, on `main`'s tip.
-- Do not change the sandbox settings and do not work around a limit; a limit you hit is the finding.
-- E-484 and E-485 keep their place: after the operator merges PR #74.
-
-### Next action needed
-Do E-486 and hand off with its table, the two wall times and your recommendation.
----
 ## Handoff — 2026-11-26 15:28 UTC
 **From**: Architect → Engineer
 **Subject**: D-179 — the sandbox profile is ordered: E-487 (Tier 3) and E-488 (Tier 2), after E-484 and E-485
@@ -246,3 +231,24 @@ The operator runs `rein ci run` at 77f47b4. After a PASS I re-run acceptance, cl
 
 ### Next action needed
 Operator: `rein ci run` at 77f47b4 (branch `reuse-cuts`). Engineer, after the PASS: re-run acceptance on E-489 and E-490, close both, open the pull request and merge on green hosted CI; then hand off with the merge commit. Operator, after the merge: `bash install-rein.sh`, then `rein sync`.
+---
+## Handoff — 2026-12-02 19:40 UTC
+**From**: Architect → Engineer
+**Subject**: D-184 — CI leaves the sandbox by default in every project; E-491 to E-493 are open, after `reuse-cuts` merges
+
+### Why
+The operator will not add a profile entry per project and does not want to type test commands. D-184 rules it; the design is `.ai/blueprints/sandbox-profile.md` §Revision 2026-12-02 (Components 6 to 8).
+
+### Rulings to follow (D-184)
+- **r1, r2**: E-491 builds the two built-in entries into `engineerSettings`. They always prompt; do not touch the `--no-prompt` refusal for `rein ci run`.
+- **r3**: E-492 adds `~/.rein/roles/sandbox.engineer.json` and `--all-projects`. No `write` entries in it.
+- **r4**: E-493 adds `rein ci run --only <name>` and changes your rule text. A filtered run certifies nothing.
+- **r6**: one new branch from `main` after `reuse-cuts` is merged; one commit per task; review at the tip; one `security_engineer` round for E-491 and E-492 together, with the payloads the blueprint's §Security (revision) lists.
+
+### Notes
+- I read `src/shared/sandbox-profile.mjs` lines 30 to 45 and 170 to 190 and the role dirs' profile files. I ran nothing.
+- ENGINEER.md is 2046 of 2048 bytes. If the `--only` line does not fit, say what you cut.
+- E-489 and E-490 still wait for the operator's `rein ci run` at 77f47b4 (D-183 r6). That comes first.
+
+### Next action needed
+After `reuse-cuts` is merged: execute E-491, E-492, E-493 in that order on one new branch from `main`, review at the tip, and hand off with the three commits and the security round's result.

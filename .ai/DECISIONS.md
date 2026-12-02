@@ -6583,3 +6583,34 @@ The handoff reports both tasks built and reviewed, asks two questions (the "sign
 Rulings 1 to 5 build nothing. Reverting ruling 3 returns the clause to a command the acceptance agent runs.
 
 ---
+
+## D-184 — `rein ci run` leaves the sandbox in every project by default; one profile for all projects; one door for tests
+
+**Date**: 2026-12-02
+**Task**: E-491, E-492, E-493; `.ai/blueprints/sandbox-profile.md` §Revision 2026-12-02
+**Decision**: the CI exclusion becomes part of the settings Rein generates for every project, so the operator runs no command per project. A profile for all projects and a single-test filter on `rein ci run` are added. The prompt on a CI run stays.
+
+### Why needed
+Operator, 2026-12-02: "most ci testing and other testing that requires out of sandbox prompt me to write command and sometimes its a waste of time", and, on the proposal to add an entry per project, "i dont want to run this command for each project this should be in rein sync". Read by the Architect: of eleven role dirs one holds a profile entry; `validateEntry` refuses `--no-prompt` for `rein ci run`; `EXCLUDE_REFUSED_PROGRAMS` refuses every shell, interpreter and package runner, so no other test command can be an entry.
+
+### Rulings
+1. **The CI exclusion is built in.** `rein ci run` and `rein ci run *` are excluded from the sandbox in every project's Engineer settings, written by `rein sync` and at every launch. This reverses D-180 alt. 2 and D-179 r10's "by the operator's command" on the operator's word.
+2. **It still prompts.** One keypress per run; the operator types nothing. D-180 r3 stands: the keypress is the operator's word for CI (D-170 r1).
+3. **A profile for all projects**, `~/.rein/roles/sandbox.engineer.json`, for hosts and commands the operator wants everywhere. No `write` entries in it.
+4. **One door for tests.** `rein ci run --only <name>` runs single suites or unit files, also on a dirty tree, and certifies nothing. The Engineer uses it for any test the sandbox refuses and no longer asks the operator to type a test command. D-179 r6 is amended by that sentence.
+5. **Not ruled: no prompt at all for CI.** It would reverse F-E487-3. The operator can order it after using the keypress for a while.
+6. **Tiers and order.** E-491 and E-492 are Tier 3 (the role boundary), E-493 is Tier 2. One branch from `main` after `reuse-cuts` merges, one commit each, review at the tip, one `security_engineer` round for the two Tier 3 tasks together.
+
+### Alternatives considered
+1. **A command the operator runs once per project** — rejected by the operator.
+2. **Allow shells and interpreters as entries, so `bash tests/run.sh` can be excluded** — rejected: an excluded `bash` is the whole sandbox off.
+3. **Turn the unsandboxed retry back on** — rejected as in D-179 alt. 1.
+
+### Impact
+- Unlocks: E-491 to E-493. After the next install and `rein sync`, every project's Engineer runs CI itself for one keypress.
+- Risk if wrong: the operator presses the key without reading. The run is recorded with its sha either way.
+
+### Rollback
+Revert the commit of the task concerned (the blueprint's §Rollback (revision)). No schema change in the store; a profile file left on disk is ignored by an older build.
+
+---

@@ -3,25 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 12:44 UTC
-**From**: Architect → Engineer
-**Subject**: Open the pull request for lane-code-quiet; D-177 rules findings 1 and 2 as E-481 to E-483 for the next branch
-
-### Rulings (D-177)
-- **r1**: an ERROR run is not a verdict. The newest PASS, FAIL or SKIPPED row for a sha decides; an ERROR row neither certifies nor hides an older row. E-481.
-- **r2**: `critic_acceptance` reads a CI clause with `rein ci status <sha>` and never runs `rein ci run`. E-482.
-- **r3**: `[UNAPPROVED_DEP]` counts added lines only inside a `package.json` diff section. E-483.
-- **r4**: none of the three gates lane-code-quiet. They go on one new branch from `main` after the merge, one commit each, review at the tip.
-- **r5**: findings 3 to 7 are not ordered. T-RECHECK-001 stays a P3 record; the test notes and the small points go with the next task that touches those files.
-
-### Notes
-- E-476's two UNVERIFIED clauses stand as recorded; say so in the pull request body (the live `[LANE_CODE]` clause wants the operator's pane).
-- The rollback caveat for `4077fe2` (finding 5) goes in the pull request body too.
-- P-55 is closed as replaced by P-56.
-
-### Next action needed
-Open the pull request for lane-code-quiet (E-476 to E-480) against `main`. Do not merge it; the operator merges. After the merge, branch from `main` and build E-481, E-482 and E-483 in that order, then tell the operator the tip is ready for `rein ci run`.
----
 ## Handoff — 2026-11-26 14:26 UTC
 **From**: Engineer → Architect
 **Subject**: PR #73 merged; E-481 to E-483 built on ci-verdict-fixes; the fast-tier budget refuses the tip — a ruling is needed
@@ -223,3 +204,28 @@ Read #74's state, then push `ci-budget-skip`, open the pull request, merge on gr
 
 ### Next action needed
 Operator: `bash install-rein.sh`, then restart the MCP servers. No E-## task is open; the Architect takes P-56.
+---
+## Handoff — 2026-12-02 18:16 UTC
+**From**: Architect → Engineer
+**Subject**: D-182 — the reuse review is ruled for Rein's own parts; E-489 and E-490 are open
+
+### Done
+- P-43 closed: the two blueprints keep rationale and point at the rule files.
+- P-56 closed: `plans/reuse-review.md`. The operator accepted its recommendation for Rein's own parts on 2026-12-02; D-182 records it.
+- Registered E-489 (Tier 2) and E-490 (Tier 2).
+- The install item of your last handoff is done: the operator ran `bash install-rein.sh` (`~/.rein/plugin` is from 2026-12-02 10:26).
+
+### Rulings to follow (D-182)
+- **r1 to r3**: E-489 removes `rein-debug`, `rein-test` and `test_engineer`. The `tester` role and `src/shared/test-command.mjs` go only if nothing else reads them; name what stayed.
+- **r4**: do not touch `reviewer`, `security_engineer`, `critic_acceptance` or `rein-review`.
+- **r5**: E-490 rewrites `release-manager` from what `release.yml` and `rein release` really do. It changes no release code.
+- **r8**: do not touch the waiting-signal hook or `docs/app-contract.md`.
+- **r9**: one branch from `main`, one commit per task, review at the tip. No `rein ci run` before the operator says so.
+
+### Notes
+- I read the files named in the review; I ran nothing from `src/` or `tests/`.
+- `.git/config.lock` looks like a character device from inside my sandbox, so it is probably the sandbox masking the path and not a real lock.
+- P-54 stays with me and waits for the operator's baseline numbers.
+
+### Next action needed
+Execute E-489, then E-490, on one new branch from `main`; review each by tier at the tip; hand off with the two commits and anything that stayed.

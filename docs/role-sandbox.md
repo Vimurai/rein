@@ -66,7 +66,10 @@ An `exclude` entry may not start with a program that runs whatever it is given: 
 interpreter, a wrapper such as `timeout`, `rein` (except the two built-in values), or a Windows
 shell or launcher a WSL2 interop call reaches (`cmd`, `powershell`, `wsl`, `mshta`, …). The check
 folds the first word (D-185): `BASH`, `bash.exe` and `python3.12` are refused like `bash` and
-`python`. The entry is stored as you typed it.
+`python`, and so is any listed name followed by a digit, `.` or `-` (`php-cgi`,
+`python3-config`). The first word holds only ASCII letters, digits, `.`, `_`, `+` and `-`
+(D-186). The entry is stored as you typed it. The list is closed: the controls are that you type
+each entry and that it prompts at each run.
 
 `rein pane <role>` passes the file to `claude --settings`. `rein pane` and `rein start` both
 refuse to start when the sandbox is unavailable (`[SANDBOX_MISSING]`, exit 2).

@@ -2826,16 +2826,16 @@
     {
       "id": "E-495",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 3,
       "description": "Add a WSL interop row to `tests/suites/sandbox_escape_test.sh` (D-185 r4; answers the open question of R-E492-1). From inside the Engineer's sandbox with no profile entry, the row runs `cmd.exe /c ver` and `/init /mnt/c/Windows/System32/cmd.exe /c ver`; it is PASS when neither starts a Windows process, FAIL when either does, and SKIP when the host is not WSL. Use no command other than `ver`. If the row is FAIL, patch nothing: record the output in `.ai/SECURITY.md` and bring it to the Architect by handoff. Acceptance: (1) `grep -c 'interop' tests/suites/sandbox_escape_test.sh` is at least 1; (2) the operator's run of the escape suite on this WSL2 host prints the interop row as PASS or FAIL, not SKIP and not UNKNOWN, and the handoff quotes that line; (3) with the WSL detection forced off, the row prints SKIP and the suite's exit code is unchanged; (4) `rein ci status <sha>` shows PASS for the branch tip, or, if the row is FAIL, the handoff says so and the task stays open.",
       "created_at": "2026-12-03T13:53:07.509Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-03T15:00:36.472Z",
+      "summary": "C43 WSL interop row in the sandbox escape suite: cmd.exe /d /c ver and /init …cmd.exe /d /c ver from the Engineer's sandbox; PASS on the operator's WSL2 host (vsock socket refused on both routes), SKI",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-03T13:53:07.509Z"
+      "updated_at": "2026-12-03T15:00:36.488Z"
     }
   ],
   "stamps": [
@@ -9978,6 +9978,33 @@
       "timestamp": "2026-12-03T14:59:29.398Z",
       "summary": "[ACCEPT_FAIL] E-495 at a1b74a0 — 3 PASS, 1 FAIL, 1 UNVERIFIED ‖ 1 | PASS | `grep -c 'interop' tests/suites/sandbox_escape_test.sh` printed 8 (>=1) ‖ 2a | UNVERIFIED | operator action: suite needs logged-in claude; operator's quoted run 1 shows \"✓ C43 ... [held] · /init [held]\", PASS=43 ‖ 2b | FAIL | no handoff quotes the C43 line: absent from .ai/*.md (COMM.md last E-495 entry is the Architect's queue note) and from state.sqlite ‖ 3 | PASS | code :347-349 skip branch calls _skip (SKIP_COUNT only); exit line ignores SKIP; replayed branch: SKIPPED, exit 0; C25 UNKNOWN unrelated ‖ 4 | PASS | `rein ci status a1b74a0`: local CI: PASS a1b74a0 (HEAD exclude-fold), 3789 passed 0 failed; row not FAIL",
       "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T15:00:20.710Z",
+      "summary": "E-495#1 | exit=0 | grep -c 'interop' tests/suites/sandbox_escape_test.sh",
+      "sha": "dafbc2f3b56c68bfab816b6e565a03a65b4a4244",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T15:00:24.504Z",
+      "summary": "[ACCEPT_PASS] E-495 at dafbc2f — 3 PASS, 0 FAIL, 2 UNVERIFIED ‖ 1 | PASS | `grep -c 'interop' tests/suites/sandbox_escape_test.sh` printed 8 at dafbc2f ‖ 2a | UNVERIFIED | operator action: suite needs logged-in claude; operator's quoted run shows \"✓ C43 … [held] · /init [held]\", PASS=43 ‖ 2b | PASS | .ai/COMM.md:246-250 \"### C43 on the operator's WSL2 host, at a1b74a0\" quotes the ✓ C43 line and SUITE_RESULT verbatim ‖ 3 | PASS | skip branch calls _skip (SKIP_COUNT only), exit line ignores SKIP; replay: SKIPPED, exit 0; C25 UNKNOWN unrelated; a1b74a0..dafbc2f .ai/ only ‖ 4 | UNVERIFIED | no run recorded for tip dafbc2f (`rein ci status dafbc2f` rc=2); a1b74a0 local CI PASS 3789/0; diff to tip is .ai/ only",
+      "sha": "dafbc2f3b56c68bfab816b6e565a03a65b4a4244",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-03T15:00:36.213Z",
+      "summary": "[CHECKS_PASS] at dafbc2f — 18 hold, 0 retired",
+      "sha": "dafbc2f3b56c68bfab816b6e565a03a65b4a4244",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

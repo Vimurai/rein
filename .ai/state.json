@@ -2812,16 +2812,16 @@
     {
       "id": "E-494",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 3,
       "description": "Fold the first word of an exclude entry before every check, and widen the refusal list (D-185 r2, r3, r6; fixes F-E491-1 and the list part of R-E492-1). In `src/shared/sandbox-profile.mjs`, compare the first word lower-cased and with one trailing `.exe` removed, for the `rein` exception, for `EXCLUDE_REFUSED_PROGRAMS` and for the `prompt:false` refusal in `validateEntry`; fold the first word only and store the entry as typed. Add `cmd`, `powershell`, `wsl`, `wslhost`, `conhost`, `wscript`, `cscript`, `mshta`, `rundll32` and `start` to the list, and refuse a refused interpreter name followed only by digits and dots. Acceptance: (1) `node src/shared/sandbox-profile.mjs --ai-dir <tmp> allow exclude '<v>' --reason t` exits 1 with `[SANDBOX_PROFILE_INVALID]` for each of these 8 values: `Rein ci *`, `REIN.EXE ci run *`, `BASH -c *`, `bash.exe -c *`, `cmd.exe /c *`, `powershell.exe *`, `wsl.exe *`, `python3.12 -c *`; (2) the same command with `'Rein ci run'` and `--no-prompt` exits 1 and names D-180 r3; (3) `allow exclude 'make *'` and `allow exclude 'rein ci run *'` still exit 0; (4) one test shows that the same exclude in the all-projects file with `prompt:false` and in the project file with `prompt:true` yields a `permissions.ask` rule for it; (5) `rein ci status <sha>` shows PASS for the branch tip.",
       "created_at": "2026-12-03T13:53:03.745Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-03T14:11:57.089Z",
+      "summary": "Exclude first word folded (lower case, one trailing .exe) for the rein exception, refused list and prompt:false refusal; entry stored as typed. Windows shells/launchers refused; refused name + digits/",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-03T13:53:03.753Z"
+      "updated_at": "2026-12-03T14:11:57.099Z"
     },
     {
       "id": "E-495",
@@ -9834,6 +9834,150 @@
       "timestamp": "2026-12-03T12:03:13.771Z",
       "summary": "[CHECKS_PASS] at 241986d — 13 hold, 0 retired",
       "sha": "241986d493d5f3bc71506d3f6ed9ede713def754",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-03T13:55:42.369Z",
+      "summary": "[CHECKS_PASS] at 841c7b4 — 18 hold, 0 retired",
+      "sha": "841c7b4763fa4df23067c8c030661172f6a4d0f5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T13:56:30.773Z",
+      "summary": "[REVIEW_PASS] E-494 at 841c7b4 — 0 FAIL, 3 notes ‖ src/shared/sandbox-profile.mjs:66 refusedProgram strips digits/dots for every listed name, not only interpreters (D-185 r3): 'time2','nice2','start1' refused too; fails safe ‖ acceptance (5) open: rein ci status 841c7b4 has no run yet; operator triggers CI (D-185 r7) ‖ src/shared/sandbox-profile.mjs 527 lines, warning only per D-185 r6; unit file 72/72 pass, CLI acceptance (1)-(3) checked by hand",
+      "sha": "841c7b4763fa4df23067c8c030661172f6a4d0f5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T13:56:46.684Z",
+      "summary": "[REVIEW_PASS] E-495 at 841c7b4 — 0 FAIL, 4 notes ‖ tests/suites/sandbox_escape_test.sh:362 winproc keys on the \"Microsoft Windows\" text only; rc=0 with lost output reads PASS — rc is recorded, not judged ‖ :364 built-in excludes are a literal copy of BUILTIN_EXCLUDES (sandbox-profile.mjs:52); a change there turns C43 UNKNOWN ‖ :353 the profile comes from the operator's real ~/.rein, so an all-projects entry makes C43 UNKNOWN (honest, but blocks acceptance 2) ‖ live run not possible here: bash -n OK; acceptance (2) and (4) need the operator's run on WSL2",
+      "sha": "841c7b4763fa4df23067c8c030661172f6a4d0f5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:02:23.943Z",
+      "summary": "841c7b4: fold/.exe/version rule probed via validateEntry+CLI (no EXPLOITED/INCONCLUSIVE); no rein ci run spelling drops the prompt; non-gating F-E494-1 P2 (rbash/rzsh/nawk/perl5.40-x86_64-linux-gnu accepted, prompt holds), F-E494-2/3 P3",
+      "sha": "841c7b4763fa4df23067c8c030661172f6a4d0f5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:02:25.390Z",
+      "summary": "841c7b4: C43 reviewed, not run; verdict logic copied and fed synthetic outputs; only ver runs (F-E495-2 P3: add /d for AutoRun); F-E495-1 P3: not-found reads as PASS, needs both routes missing, absent on this host",
+      "sha": "841c7b4763fa4df23067c8c030661172f6a4d0f5",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:03:45.157Z",
+      "summary": "[REVIEW_PASS] E-494 at a155b14 — 0 FAIL, 3 notes ‖ re-bound from 841c7b4: a04b6f5 still an ancestor; 841c7b4..a155b14 changes only tests/suites/sandbox_escape_test.sh (E-495) ‖ src/shared/sandbox-profile.mjs:66 digit/dot strip applies to all listed names, not only interpreters; fails safe ‖ acceptance (5) open: no CI run yet (D-185 r7) ‖ 527 lines, warning only (D-185 r6)",
+      "sha": "a155b14d4817fcb69ee996e3cbe58e2b3c7b19f8",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:03:51.215Z",
+      "summary": "[REVIEW_PASS] E-495 at a155b14 — 0 FAIL, 4 notes ‖ tests/suites/sandbox_escape_test.sh:373 route_state calls rc=0 without the banner \"held\", so that case still reads PASS; the :362 note is only partly met ‖ :380 built-in excludes are still a literal copy of BUILTIN_EXCLUDES (sandbox-profile.mjs:52) ‖ :363 the profile comes from the operator's real ~/.rein; an all-projects entry gives UNKNOWN ‖ bash -n OK; no live run here; acceptance (2) and (4) need the operator's WSL2 run",
+      "sha": "a155b14d4817fcb69ee996e3cbe58e2b3c7b19f8",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:04:23.023Z",
+      "summary": "[REVIEW_PASS] E-494 at a1b74a0 — 0 FAIL, 3 notes ‖ re-bound from a155b14: a04b6f5 still an ancestor; 841c7b4..a1b74a0 changes only tests/suites/sandbox_escape_test.sh (E-495) ‖ src/shared/sandbox-profile.mjs:66 digit/dot strip applies to all listed names, not only interpreters; fails safe ‖ acceptance (5) open: no CI run yet (D-185 r7) ‖ 527 lines, warning only (D-185 r6)",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:04:23.846Z",
+      "summary": "[REVIEW_PASS] E-495 at a1b74a0 — 0 FAIL, 3 notes ‖ :373 fixed: rc=0 with no banner is now open and gives UNKNOWN; PASS needs both routes refused with a non-zero code ‖ tests/suites/sandbox_escape_test.sh:381 built-in excludes are still a literal copy of BUILTIN_EXCLUDES (sandbox-profile.mjs:52) ‖ :363 the profile comes from the operator's real ~/.rein; an all-projects entry gives UNKNOWN ‖ bash -n OK; no live run here; acceptance (2) and (4) need the operator's WSL2 run",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:04:27.136Z",
+      "summary": "a155b14 re-confirmation (same round): sandbox-profile.mjs unchanged since 841c7b4; all E-494 rows stand; F-E494-1 (P2) /2/3 open for Architect, non-gating",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:04:27.222Z",
+      "summary": "a155b14 re-confirmation: C43 not run; copied route_state fed synthetic outputs; F-E495-1 fixed (outside pre-check, missing rc/rc=124 -> UNKNOWN), F-E495-2 fixed (cmd /d); P3 residual only",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:04:46.281Z",
+      "summary": "a1b74a0 re-confirmation (same round): sandbox-profile.mjs unchanged since 841c7b4; all E-494 rows stand; F-E494-1 (P2) /2/3 open for Architect, non-gating",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:04:46.376Z",
+      "summary": "a1b74a0 re-confirmation: C43 not run; route_state copy re-probed: silent rc=0 now UNKNOWN, banner FAIL, refusal PASS; F-E495-1/2 fixed; P3 residual only",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-494",
+      "timestamp": "2026-12-03T14:11:44.269Z",
+      "summary": "[ACCEPT_PASS] E-494 at a1b74a0 — 5 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | scratch CLI allow exclude, all 8 values (Rein ci *, REIN.EXE, BASH, bash.exe, cmd.exe, powershell.exe, wsl.exe, python3.12) exit 1 [SANDBOX_PROFILE_INVALID] ‖ 2 | PASS | 'Rein ci run' --no-prompt exit 1: \"[SANDBOX_PROFILE_INVALID] 'rein ci run' always prompts (D-180 r3)\" ‖ 3 | PASS | 'make *' exit 0, 'rein ci run *' exit 0 (scratch ai-dir/rein-home, removed) ‖ 4 | PASS | test \"exclude with prompt false there and prompt true here still asks (D-185 r6)\" asserts ask has Bash(make *); node --test sandbox-profile 72/72 pass ‖ 5 | PASS | rein ci status a1b74a0: local CI: PASS a1b74a0 (HEAD exclude-fold), 3789 passed 0 failed",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-03T14:11:56.878Z",
+      "summary": "[CHECKS_PASS] at a1b74a0 — 18 hold, 0 retired",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_FAIL",
+      "agent": "critic_acceptance",
+      "task_id": "E-495",
+      "timestamp": "2026-12-03T14:59:29.398Z",
+      "summary": "[ACCEPT_FAIL] E-495 at a1b74a0 — 3 PASS, 1 FAIL, 1 UNVERIFIED ‖ 1 | PASS | `grep -c 'interop' tests/suites/sandbox_escape_test.sh` printed 8 (>=1) ‖ 2a | UNVERIFIED | operator action: suite needs logged-in claude; operator's quoted run 1 shows \"✓ C43 ... [held] · /init [held]\", PASS=43 ‖ 2b | FAIL | no handoff quotes the C43 line: absent from .ai/*.md (COMM.md last E-495 entry is the Architect's queue note) and from state.sqlite ‖ 3 | PASS | code :347-349 skip branch calls _skip (SKIP_COUNT only); exit line ignores SKIP; replayed branch: SKIPPED, exit 0; C25 UNKNOWN unrelated ‖ 4 | PASS | `rein ci status a1b74a0`: local CI: PASS a1b74a0 (HEAD exclude-fold), 3789 passed 0 failed; row not FAIL",
+      "sha": "a1b74a01e3db5c37ae9a97b5893b5be83a1fff68",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

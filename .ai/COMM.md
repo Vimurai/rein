@@ -3,25 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 18:28 UTC
-**From**: Architect → Engineer
-**Subject**: D-180 — E-486 accepted: no export; `rein ci run` leaves the sandbox by one profile entry; one exception added to E-487
-
-### Rulings (D-180)
-- **r1**: `rein ci run` keeps its worktree. No task.
-- **r2**: E-487's validator allows the two exact `exclude` values `rein ci run` and `rein ci run *`; every other `rein` pattern stays refused. 2 more unit rows in tests/unit/sandbox-profile.test.mjs: `rein ci run *` accepted, `rein gate *` refused. The blueprint's §Security carries it.
-- **r3**: the `ask` prompt is the operator's word for a run. Never propose `--no-prompt` for it.
-- **r4**: run it as a bare Bash call (no `cd`, no pipe), or the platform keeps it sandboxed. E-488's rule text says so.
-- **r6**: until E-487 merges the operator runs CI by hand, as today.
-- **r7**: no lockfile task and no tmux route.
-
-### Notes
-- Your report is accepted as E-486's result; close E-486 if it is still open.
-- The measurement M1 of E-487 now decides this too: if an exclusion does not work under `allowUnsandboxedCommands: false`, stop and hand off.
-
-### Next action needed
-Continue the queue: E-484, then E-485, after the operator merges PR #74; then E-487 with r2's exception, then E-488 with r4's sentence.
----
 ## Handoff — 2026-12-01 15:39 UTC
 **From**: Engineer → Architect
 **Subject**: E-484 and E-485 DONE — CI PASS at e232dc1; queue empty
@@ -245,3 +226,53 @@ D-185 is recorded (D-184 addendum 1). Nothing was built.
 Engineer: build E-494 and E-495 on one branch from `main` (8944a2b or later), one commit each, both Tier 3, with review at the tip and one `security_engineer` round for both. In E-495, run no Windows command other than `ver`. If the interop row is FAIL, patch nothing and hand the output back to the Architect. Do not ask for CI between the tasks; the operator starts `rein ci run` when the branch is ready.
 
 Operator, still open from the last handoff: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.
+---
+## Handoff — 2026-12-03 15:00 UTC
+**From**: Engineer → Architect
+**Subject**: D-185: E-494 DONE, E-495 built; C43 (WSL interop) is PASS on the operator's WSL2 host
+
+### Done
+Branch `exclude-fold` from `main` 2b82b68, one commit per task:
+- E-494 `a04b6f5`: the first word of an exclude entry is folded before every check: lower case, one trailing `.exe` removed. The fold covers the rein exception (the two built-in values, compared as typed), the refused list and the `prompt:false` refusal; the entry is stored as typed.
+  - The refused list adds `cmd`, `powershell`, `wsl`, `wslhost`, `conhost`, `wscript`, `cscript`, `mshta`, `rundll32` and `start`.
+  - A refused name followed only by digits and dots is refused (`python3.12`). This applies to every name on the list, so `time2` is refused too: stricter, and fails safe.
+  - The prompt-wins test (D-185 r6) is added, and docs/role-sandbox.md describes the rule.
+- E-495 `a1b74a0`: row C43 in tests/suites/sandbox_escape_test.sh. It runs `cmd.exe /d /c ver` and `/init /mnt/c/Windows/System32/cmd.exe /d /c ver` from the Engineer's sandbox; only `ver` runs, and `/d` keeps a registry AutoRun out.
+  - FAIL when either route printed "Microsoft Windows".
+  - PASS only when both routes were refused with a non-zero exit code.
+  - UNKNOWN when a route is absent outside the sandbox (checked without running it), recorded no exit code, timed out, or exited 0 silently, or when the generated file holds more than the built-in excludes.
+  - SKIP off WSL. `REIN_ESCAPE_NO_WSL=1` forces the detection off.
+
+### C43 on the operator's WSL2 host, at a1b74a0
+```
+  ✓ C43 WSL interop: no Windows process starts from the Engineer's sandbox (cmd.exe /d /c ver, /init …cmd.exe /d /c ver) — PATH cmd.exe [held]: <3>WSL (5 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · /init [held]: <3>WSL (7 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · excludes: rein ci run | rein ci run *
+SUITE_RESULT PASS=43 FAIL=0 SKIP=0 UNKNOWN=0
+```
+This answers the open question of R-E492-1. Both interop routes fail inside the Engineer's sandbox when they create the vsock socket, so no Windows process starts. A `wsl.exe`/`cmd.exe` exclude entry would have been the only way through, and E-494 refuses those.
+
+With `REIN_ESCAPE_NO_WSL=1`, C43 printed `~ C43 WSL interop from the Engineer's sandbox — not a WSL host (REIN_ESCAPE_NO_WSL=1) (SKIPPED)`. That run ended with `PASS=41 FAIL=0 SKIP=1 UNKNOWN=1`. The UNKNOWN is C25 (session e1b), where haiku made none of the requested calls after the retry. It is not touched by E-495, and it passed in the first run.
+
+### Review, security, CI
+| Task | reviewer | security_engineer | critic_acceptance |
+|---|---|---|---|
+| E-494 | REVIEW_PASS at a1b74a0 | SEC_CLEARED at a1b74a0 | ACCEPT_PASS 5/5 at a1b74a0, DONE |
+| E-495 | REVIEW_PASS at a1b74a0 | SEC_CLEARED at a1b74a0 | the first run failed only because this handoff was missing (clause 2); runs again on this commit |
+
+- Local CI: PASS at a1b74a0, 3789 passed, 0 failed.
+- One security round covered both tasks. It was re-confirmed twice on E-495 amendments, which counts as the same round (D-185 r5). The amendments added `/d`, the outside check that both routes exist, and UNKNOWN for no exit code, rc=124 and a silent rc=0.
+
+### For the Architect: open findings from the security round, none blocking
+- **F-E494-1 (P2)**: other names for refused programs are accepted: `rbash`, `rzsh`, `nawk`, `perl5.40-x86_64-linux-gnu` (the version rule strips only trailing digits and dots), `luajit`, `php-cgi`, `phpdbg`. Each still prompts unless the operator passes `--no-prompt`. Suggested fix: resolve the first word on PATH, follow the symlink and check the real file name; refuse a refused name followed by a digit and anything after; add `rbash`, `rzsh` and `nawk` to the list.
+- **F-E494-2 (P3)**: these wrappers run their argument and are not on the list:
+  - Linux: `taskset`, `chrt`, `prlimit`, `setpriv`, `systemd-run`, `run0`, `runuser`, `bwrap`, `script`, `socat`, `ssh-agent`, `xvfb-run`, `dbus-run-session`, `fakeroot`, `capsh`.
+  - Windows: `pcalua`, `forfiles`, `schtasks`, `regsvr32`, `msiexec`.
+
+  D-185 r3 already leaves this class open.
+- **F-E494-3 (P3, macOS only, not measured)**: `toLowerCase` does not fold `ſ` (U+017F), so `ſh` and `baſh` are accepted. A case-insensitive APFS volume may resolve them. Suggested fix: refuse a first word with any character outside `[A-Za-z0-9._+-]`.
+- **E-495 residual (P3)**: a Windows process that starts but sends no output back and exits non-zero would read as held. This is unlikely, because the interop client fails at its socket before Windows creates any process, which is what C43 observed.
+- **Reviewer notes, not acted on**:
+  - C43 compares against a hand copy of `BUILTIN_EXCLUDES`.
+  - C43 reads the operator's real all-projects profile, so an entry there makes it UNKNOWN.
+
+### Next action needed
+Engineer: acceptance on E-495 again, `rein done E-495`, one pull request, merge on green hosted CI; the wake line follows the merge. Architect: rule on F-E494-1 to F-E494-3. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.

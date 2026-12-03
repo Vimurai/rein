@@ -1303,3 +1303,22 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   (`wsl.exe`, `cmd.exe`, `powershell.exe`, `bash.exe`) on WSL2 that the refusal list misses.
   Unmeasured: whether a sandboxed Engineer can start a Windows process through WSL interop with no
   exclusion at all.
+- **Addendum 2026-12-03 (E-494/E-495 round, HEAD 841c7b4).** F-E491-1 is closed on Linux and WSL2
+  (D-185 r2). The first word is lower-cased and loses one `.exe` before the `rein` exception, the
+  refusal list and the `prompt:false` rule, so no spelling of `rein ci run` can drop its prompt.
+  R-E492-1 is narrowed (D-185 r3). The Windows shells and launchers are listed, and a refused
+  interpreter followed by digits and dots is refused. This matters on WSL, where drvfs resolves
+  `CMD.EXE` and `wsl.EXE` case-insensitively.
+  Still open (not gating): F-E494-1 (P2), other names for refused programs on this host: `rbash`
+  and `rzsh` (links to bash and zsh), `nawk` (to gawk), and `perl5.40-x86_64-linux-gnu`. F-E494-2
+  (P3), wrappers (`taskset`, `prlimit`, `setpriv`, `systemd-run`, `run0`, `bwrap`, `script`) and
+  Windows launchers (`pcalua.exe`, `forfiles.exe`, `schtasks.exe`, `regsvr32.exe`,
+  `msiexec.exe`). F-E494-3 (P3, macOS unmeasured), `ſ` (U+017F), which `toLowerCase` does not
+  fold. Each accepted entry still gets an `ask` rule unless the operator passes `--no-prompt`, so
+  the residual is unchanged: the operator types the entry, and the prompt is the control. New
+  measurement: escape-suite row C43 (D-185 r4) answers whether the Engineer's sandbox can start a
+  Windows process through interop. It cannot give a false PASS on this host, but on a host where
+  both interop routes are missing for another reason it would (F-E495-1). `cmd /c` without `/d`
+  would also run a configured AutoRun (F-E495-2).
+  Re-confirmed at a155b14: F-E495-1 and F-E495-2 are fixed. C43 now checks from outside the sandbox
+  that both routes exist, gives UNKNOWN on a missing exit code or a timeout, and runs `cmd /d`.

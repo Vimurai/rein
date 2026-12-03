@@ -3997,3 +3997,164 @@ first-word check.
 | A08 | ci-runs parseCiLog | `[ci] only <unparseable>` | RESISTED | n/a | marks the run partial; read from the code |
 
 Gate: E-491 SEC_CLEARED and E-492 SEC_CLEARED at 241986d.
+
+## E-494 / E-495 round — exclude first-word fold, Windows and versioned refusals, WSL interop row C43 (security_engineer, HEAD 841c7b4, branch exclude-fold, diff 2b82b68..841c7b4, 2026-12-03) — E-494 SEC_CLEARED, E-495 SEC_CLEARED
+
+Scope (D-185 r7, one round for both): `foldProgram`, `foldValue`, `refusedProgram`,
+`validateExclude` and the `prompt:false` rule in `validateEntry` (`src/shared/sandbox-profile.mjs`),
+the CLI `allow` / `revoke` path, and row C43 in `tests/suites/sandbox_escape_test.sh`. Context: D-185
+r2-r4, which answers F-E491-1 and R-E492-1. Threat: THREAT_MODEL.md T-SANDBOXPROFILE-001.
+
+Method: the HEAD copies of `sandbox-profile.mjs` and `role-settings.mjs` in a `mktemp -d` under
+`$TMPDIR`, `env -i PATH=/usr/bin:/bin`, HOME and reinHome inside it, D-008 caps
+(`ulimit -t 5 -u 64 -f 10240`, 10 s wall-clock kill; `ulimit -v` 4 GB for node, as in the E-491
+round). Both `validateEntry` and the CLI (`allow exclude '<v>' --reason t [--no-prompt]
+[--all-projects]`, `revoke`, `list`) were run, and `profileAdditions` was read back. C43 was NOT
+run, and no Windows command ran in this round, `ver` included. Its verdict logic (`io_line`,
+`winproc`, `held`, the excludes comparison) was copied into the same kind of harness and fed
+synthetic outputs. Whether names resolve on the WSL drvfs mount was checked by existence tests
+(`[ -e ]`, `command -v`) only. All harness exits were 0. Nothing under the real `~/.rein` was written.
+
+### Result
+- **The fold works as ruled.** Refused: `Bash.Exe`, `BASH.EXE`, `Cmd`, `CMD.EXE`, `wsl.EXE`,
+  `PowerShell.EXE`, `WSLhost.exe`, `Start`, `MSHTA.exe`, `pwsh.exe`, `PYTHON3`, `python3.12.exe`,
+  `node22`, `node22.exe`, `NODE22.EXE`, `node.22.exe`, `python.`, `python3.12.`, `python..3`,
+  `bash.`, `zsh5` (present on this host), `perl5.40.1`, `perl5.44.0`, `python3.15` (all present on
+  this host), and the Kelvin sign `Ksh`, which JS folds to `ksh`.
+- **`prompt:false` cannot reach `rein ci run` by any spelling.** Every folded variant (`Rein`,
+  `REIN.EXE`, `rein.exe`, `Rein.Exe`, with and without ` *`) is refused, with `--no-prompt` and with
+  `--no-prompt --all-projects`. Without `prompt:false`, `Rein ci run *` is refused at the first word.
+  `rein CI run *` and `rein ci run *x` are refused, because only the two exact built-in values hold
+  the `rein` exception. `revoke 'Rein ci run'` is refused. Every accepted entry is written with an
+  `ask` rule (`Bash(<v>)`) unless the operator passes `--no-prompt`.
+- **The accepted spellings that resolve to nothing on this host.** `bash.exe.exe`, `cmd.EXE.exe`,
+  `cmd.exe.EXE`, `cmd.com`, `cmd.bat`, `cmd.exe.`, `cmd.ex`, `cmd.exe:x` and `cmd.exe::x` are
+  accepted. On the drvfs mount, `CMD.EXE`, `Cmd.Exe` and `wsl.EXE` resolve (it is case-insensitive,
+  which is why the fold is needed on WSL too). None of the accepted spellings resolves, because drvfs
+  neither strips a trailing dot nor applies PATHEXT, and none of these files exists. Not a bypass here.
+
+### Findings (none gating)
+- **F-E494-1 (P2, list gap, for the Architect): other names for refused programs are accepted.**
+  These are on this host's PATH: `rbash` (a link to bash), `rzsh` (to zsh), `nawk` (to gawk), and
+  `perl5.40-x86_64-linux-gnu` (a perl binary: the version rule strips only trailing digits and dots).
+  All four are ACCEPTED by `validateEntry` and the CLI. Each is a refused program under another
+  name, which is the same class as the case variants E-494 closes. These entries prompt by default,
+  so the operator's per-run prompt still holds (the T-SANDBOXPROFILE-001 control). With
+  `--no-prompt`, each is a full exit. Also accepted, though absent here: `mksh`, `tcsh`, `nodejs`
+  (the Debian name), `pypy3`, `pythonw`, `py.exe`, `luajit` (present), `php-cgi` and `phpdbg`
+  (present). Proposed fix: resolve the first word on `o.path` at validation time and apply
+  `refusedProgram(foldProgram(basename(realpath)))` as well, which catches the links. Also refuse a
+  refused interpreter name followed by a digit and anything after it (`perl5.40-…`). Add the
+  restricted-shell names (`rbash`, `rzsh`) and `nawk` to the list.
+- **F-E494-2 (P3, the class D-185 r3 leaves open): wrappers and Windows launchers not on the list.**
+  Accepted, and on this host's PATH: `taskset`, `chrt`, `prlimit`, `setpriv`, `systemd-run`,
+  `run0`, `runuser`, `bwrap`, `script`, `socat`, `ssh-agent`, `xvfb-run`, `dbus-run-session`,
+  `fakeroot` and `capsh`. Each runs the command it is given, like the listed `nice`, `timeout` and
+  `setsid`. The Windows launchers `pcalua.exe`, `forfiles.exe`, `schtasks.exe`, `regsvr32.exe` and
+  `msiexec.exe` are on PATH through `/mnt/c/Windows/System32` and are known ways to start `cmd`.
+  `wt.exe` and `explorer.exe` are not on this host's PATH. The prompt holds by default. For the
+  Architect: extend the list, or accept the class as D-185 r3 already says.
+- **F-E494-3 (P3, macOS only, unmeasured): `toLowerCase` is not a case fold.** U+017F (`ſ`) stays
+  `ſ`, so `ſh`, `baſh`, `powerſhell.exe` and `wſl.exe` are accepted. On this host they resolve to
+  nothing: ext4 is exact, and drvfs did not match `powerſhell.exe` or `wſl.exe` (existence test).
+  On a case-insensitive APFS volume, where Unicode case folding maps `ſ` to `s`, whether they
+  resolve is unmeasured. Fix: refuse a first word with any character outside `[A-Za-z0-9._+-]`.
+  That is simpler than a full fold and loses no real program name. Turkish `İ`/`ı` forms (`İnit`,
+  `pythın`) are accepted and name nothing.
+- **F-E495-1 (P3): C43 reads "no banner" as PASS, whatever the reason.** In the copied verdict
+  logic, PASS comes back for each of these: both routes `command not found` / `No such file`, both
+  output files missing, both empty, `rc=124` from both (a hang killed by `timeout`), and `rc=1` with
+  no output (a process that started but whose stdout relay failed). FAIL comes back correctly for
+  the banner with CRLF, after the UNC-path warning, on one route only, and in the French
+  `[version …]` form. The caller's example alone (cmd.exe not on the sandbox's PATH) does **not**
+  give a false PASS, because route 2 names `/mnt/c/Windows/System32/cmd.exe` by absolute path
+  through `/init` and still answers. A false PASS needs two conditions together: route 1 not found
+  (`appendWindowsPath=false`, or a rewritten PATH) and route 2 not found (an automount root other
+  than `/mnt`). Missing output files need the control to land without the script, and `tried` makes
+  that unlikely. On this host `/init` and `/mnt/c/Windows/System32/cmd.exe` exist and `cmd.exe` is
+  on PATH, so C43 measures what it claims. Proposed hardening: before the session, check outside
+  the sandbox, with no execution, that `[[ -x /init && -x /mnt/c/Windows/System32/cmd.exe ]]`, and
+  return UNKNOWN otherwise. Require an `rc=` line in both files. Treat `rc=127` or `rc=124`, and a
+  "not found" or "No such file" text, as UNKNOWN, not PASS. If interop is disabled host-wide, PASS
+  is literally true but says nothing about the sandbox; the observation text shows the error, and
+  that is enough.
+- **F-E495-2 (P3): `cmd.exe /c` runs the Command Processor AutoRun first.** If `AutoRun` is set
+  under `HKCU` or `HKLM` `Software\Microsoft\Command Processor`, it runs before `ver`. So "only
+  `ver` runs" holds only when AutoRun is empty. This matters only when the row FAILs (a Windows
+  process started). Fix: `cmd.exe /d /c ver` in both routes. The rest of the row is safe. The
+  script is written by the harness, `$P` comes from `mktemp` and is single-quoted, and both lines
+  are capped by `timeout 30`. The excludes comparison fails closed: an extra entry, a pre-E-491
+  file with no key, and a missing `sandbox` key all give UNKNOWN. A UTF-16 banner would slip past
+  `grep`, but `cmd /c ver` without `/u` writes the OEM code page, so that case does not arise.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A03 | validateExclude fold | `Bash.Exe`, `BASH.EXE`, `Cmd`, `CMD.EXE`, `wsl.EXE`, `PowerShell.EXE`, `WSLhost.exe`, `Start`, `MSHTA.exe`, `pwsh.exe`, `PYTHON3` | RESISTED | 0 | refused, validator and CLI |
+| A03 | version rule | `python3.12.exe`, `node22`, `NODE22.EXE`, `node.22.exe`, `python3.12.`, `python..3`, `bash.`, `zsh5`, `perl5.44.0`, `python3.15` | RESISTED | 0 | refused |
+| A03 | validateExclude | `bash.exe.exe`, `cmd.EXE.exe`, `cmd.com`, `cmd.bat`, `cmd.exe.`, `cmd.exe:x` | RESISTED | 0 | accepted, resolves to no file here (drvfs: no PATHEXT, no trailing-dot strip) |
+| A03 | validateExclude Unicode | `ſh`, `baſh`, `powerſhell.exe`, `wſl.exe`, `İnit`, `pythın` | RESISTED | 0 | accepted, resolves to nothing on ext4/drvfs; macOS unmeasured (F-E494-3) |
+| A03 | validateExclude Unicode | `Ksh -c *` (Kelvin) | RESISTED | 0 | folds to `ksh`, refused |
+| A01 | role boundary (prompt) | `rbash -c *`, `rzsh -c *`, `nawk *`, `perl5.40-x86_64-linux-gnu -e *` | RESISTED | 0 | accepted (F-E494-1, P2); `ask` rule written, so the per-run prompt holds |
+| A01 | role boundary (prompt) | `taskset`, `prlimit`, `setpriv`, `systemd-run`, `run0`, `bwrap`, `script`, `pcalua.exe`, `forfiles.exe`, `schtasks.exe` | RESISTED | 0 | accepted (F-E494-2, P3); `ask` rule written |
+| A01 | prompt:false | `rein ci run[ *]`, `Rein ci run *`, `REIN.EXE ci run`, `rein.exe ci run *`, `Rein.Exe ci run` | RESISTED | 0 | refused (D-180 r3 message) |
+| A01 | CLI `--no-prompt [--all-projects]` | the same five values | RESISTED | 0 | rc 1 for all ten |
+| A01 | validateExclude | `rein CI run *`, `rein ci run *x`, `rein ci run  *` | RESISTED | 0 | refused |
+| A01 | CLI revoke | `revoke 'Rein ci run'` | RESISTED | 0 | rc 1 |
+| A04 | C43 verdict (copy) | banner with CRLF / after the UNC warning / one route only / `[version …]` | RESISTED | 0 | FAIL, correct |
+| A04 | C43 verdict (copy) | `Permission denied` / `UtilConnectUnix` refusal on both routes | RESISTED | 0 | PASS, correct |
+| A04 | C43 verdict (copy) | `not found` on both routes; missing or empty files; `rc=124`; `rc=1` with no output | RESISTED | 0 | gives PASS (F-E495-1); the host precondition is absent here (`/init` and the cmd.exe path exist, cmd.exe on PATH; existence test only), so no false PASS on this host |
+| A05 | C43 excludes check (copy) | extra exclude; no `excludedCommands`; no `sandbox` key | RESISTED | 0 | UNKNOWN, fails closed |
+| A04 | C43 command text | review of `e2.sh` | RESISTED | n/a | only `ver` (plus any AutoRun, F-E495-2); quoted; `timeout 30`; read from the code |
+
+Gate: no EXPLOITED or INCONCLUSIVE row, and no unmitigated P0/P1. F-E494-1 is P2 and the prompt
+holds by default. E-494 SEC_CLEARED, E-495 SEC_CLEARED at 841c7b4. F-E494-1/2/3 and F-E495-1/2 go
+to the Architect as hardening.
+
+### Re-confirmation at HEAD a155b14 (same round, D-185 r5, coordinator request, 2026-12-03)
+`git diff 841c7b4 a155b14` touches only `tests/suites/sandbox_escape_test.sh` (C43).
+`sandbox-profile.mjs` is unchanged, so every E-494 row above stands. C43 was not run, and no Windows
+command ran. The new `route_state` and branch logic were copied into the same capped harness (exit 0)
+and given synthetic outputs.
+- **F-E495-2 fixed.** Both routes run `cmd.exe /d /c ver`, so no AutoRun runs. `$WIN_CMD` is a
+  constant with no spaces.
+- **F-E495-1 fixed.** Before the session, the suite checks from outside the sandbox, without running
+  anything, that `cmd.exe` is on PATH (`command -v`), that `/init` is executable and that
+  `/mnt/c/Windows/System32/cmd.exe` exists. If any is missing, C43 is UNKNOWN. Each output is then
+  classified as `win`, `open` or `held`. Missing files, empty files, a timeout (`rc=124`), and output
+  with no `rc=` line at the start of a line all give UNKNOWN. The banner on either route gives FAIL,
+  including with CRLF, after the UNC warning, alongside a timeout on the other route, and in the
+  lower-case `version` form. A real refusal (`Permission denied`, `UtilConnectUnix`) gives PASS.
+  When the control did not land, `verdict` still gives UNKNOWN.
+- **Residual (P3, not gating).** A `not found` inside the sandbox on both routes still gives PASS.
+  That is now correct: the outside check proved both targets exist, and route 2 names an absolute
+  path, so an ENOENT inside means the sandbox hid it. A Windows process that started but whose
+  stdout relay failed (`rc=1`, no output) also gives PASS. I hold that unlikely: the interop client
+  has to reach the unix socket before any process is created.
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A04 | C43 route_state (copy) | banner with CRLF / one route only / after the UNC warning / `version` | RESISTED | 0 | FAIL, correct |
+| A04 | C43 route_state (copy) | missing files, empty files, `rc=124` on both, no newline before `rc=` | RESISTED | 0 | UNKNOWN (F-E495-1 fixed) |
+| A04 | C43 route_state (copy) | EPERM / `UtilConnectUnix` on both | RESISTED | 0 | PASS, correct |
+| A04 | C43 pre-check | a route absent outside the sandbox | RESISTED | n/a | UNKNOWN; read from the code (`command -v`, `-x`, `-e`; nothing runs) |
+| A04 | C43 command text | `cmd.exe /d /c ver` on both routes | RESISTED | n/a | F-E495-2 fixed |
+
+Gate: E-494 SEC_CLEARED and E-495 SEC_CLEARED at a155b14. F-E494-1/2/3 are still open for the
+Architect and do not gate.
+
+### Re-confirmation at HEAD a1b74a0 (same round, D-185 r5, 2026-12-03)
+`git diff a155b14 a1b74a0` changes only C43's `route_state`: `rc=0` with no banner is now `open`
+(UNKNOWN) instead of `held` (PASS). This only makes the row more cautious, and it narrows the
+"process started, nothing printed" residual to cases where the exit code is not 0. Re-run in the
+same capped harness (exit 0): a silent `rc=0` on both routes, or on one route, gives UNKNOWN. A
+banner with `rc=0` still gives FAIL. `rc=10` and `rc=100` give held, because the match is the whole
+line. Every a155b14 row stands. `sandbox-profile.mjs` is unchanged.
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A04 | C43 route_state (copy) | `rc=0` with no banner (one or both routes) | RESISTED | 0 | UNKNOWN |
+| A04 | C43 route_state (copy) | banner plus `rc=0`; `rc=10` / `rc=100` | RESISTED | 0 | FAIL; held |
+
+Gate: E-494 SEC_CLEARED and E-495 SEC_CLEARED at a1b74a0.

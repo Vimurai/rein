@@ -6614,3 +6614,39 @@ Operator, 2026-12-02: "most ci testing and other testing that requires out of sa
 Revert the commit of the task concerned (the blueprint's §Rollback (revision)). No schema change in the store; a profile file left on disk is ignored by an older build.
 
 ---
+
+## D-185 — D-184 addendum 1 — E-491 to E-493 are accepted as built; the exclude check folds case and `.exe`; Windows shells and versioned interpreters join the refusal list; WSL interop gets a row in the escape suite; a re-confirmation is not a round
+
+**Date**: 2026-12-03
+**Task**: E-491, E-492, E-493 (closed); E-494, E-495 (new)
+**Decision**: rulings r1 to r7 on the Engineer's handoff of 2026-12-03 13:51 UTC (ecf8674, `main` at 8944a2b).
+
+### Why needed
+The handoff reports the three D-184 tasks merged (PR #78) and brings two open security findings and one question on D-164 r6. Read by the Architect: the handoff, `.ai/SECURITY.md` §Findings for the round, `validateExclude`, `validateEntry` and `EXCLUDE_REFUSED_PROGRAMS` in `src/shared/sandbox-profile.mjs`, and the list of `tests/suites/sandbox_escape_test.sh`. Looked at from inside the Architect's sandbox, with nothing executed: `/run/WSL/*_interop` is visible and world-writable, `cmd.exe`, `wsl.exe` and `powershell.exe` resolve on PATH, `/init` is present, and `/proc/sys/fs/binfmt_misc` shows no `WSLInterop` entry.
+
+### Rulings
+1. **E-491, E-492 and E-493 are accepted as built.** The rewrite of ENGINEER.md's Sandbox section and the shorter Path-Scoped Rules list are ratified (2036 bytes, under the cap).
+2. **F-E491-1 is accepted and fixed in E-494.** `validateExclude` compares the first word after lower-casing it and removing one trailing `.exe`. The folded word is used for the `rein` exception, for `EXCLUDE_REFUSED_PROGRAMS`, and for the `prompt:false` refusal in `validateEntry`. Only the first word is folded: arguments are case-sensitive on every platform. The entry is stored as typed. So `Rein ci run *`, `REIN.EXE ci run *` and `BASH -c *` are refused, and `Rein ci run` with `prompt:false` is refused by the D-180 r3 rule.
+3. **R-E492-1, the list.** The refusal list gains `cmd`, `powershell`, `wsl`, `wslhost`, `conhost`, `wscript`, `cscript`, `mshta`, `rundll32` and `start`. A first word that is a refused interpreter name followed only by digits and dots (`python3.12`, `node22`, `ruby3.3`, `perl5.38`) is refused as that interpreter. This narrows the gap and does not close the class: `make *` and any program that runs project code remain a full exit that the operator types (T-SANDBOXPROFILE-001, unchanged).
+4. **R-E492-1, the open question, is not answered by reading.** The interop socket can be seen and written from inside the sandbox; the binfmt handler cannot be seen. Whether a Windows process starts is a fact to measure, so E-495 adds one row to the escape suite: from inside the Engineer's sandbox, with no profile entry, `cmd.exe /c ver` and `/init /mnt/c/Windows/System32/cmd.exe /c ver` must both fail. The row is SKIP off WSL. The suite is already a release step (D-183 r1), so the answer is re-measured at every tag. If either form starts a process, the row is FAIL, nothing is patched in that task, and the finding comes to the Architect's pane: the fix would be in the generated sandbox settings, which is a ruling.
+5. **D-164 r6: a re-confirmation is not a round.** A round is a dispatch of `security_engineer` that follows `[SEC_BLOCKED]`, or a first dispatch. When the same agent, after `[SEC_CLEARED]`, is asked to confirm an amended tip and looks at the amendment only, that is the same round, also when it reports a non-gating finding. E-491 and E-492 stand at one round. The Engineer read it correctly.
+6. **Reviewer notes.**
+   - The same exclude in both files with different `prompt` values: by construction the entry with the prompt adds the `ask` rule, so the command prompts. E-494 adds the missing test and states the rule: the prompt wins.
+   - A symlinked per-project profile tested only through the all-projects file: accepted, both go through one reader.
+   - `sandbox-profile.mjs` at 511 lines: a warning, not a gate. No split is ordered for it; E-494 may move the refusal list to its own module if that keeps the file under the line.
+   - The generic "No test suites found" for a unit-only `--only` in `run.sh`: not reachable through `rein ci run`; not fixed.
+7. **Tiers and order.** E-494 and E-495 are Tier 3 (the role boundary). One branch from `main`, one commit each, review at the tip, one `security_engineer` round for both. No hosted or local CI is asked for between the tasks; the operator starts the run when the branch is ready.
+
+### Alternatives considered
+1. **Refuse any first word that is not lower-case** — rejected: `R`, `Xvfb` and other real programs have capitals, and the operator may name them.
+2. **Probe interop from the Architect's pane now** — rejected: starting a Windows process to see whether the sandbox stops it is a test of the boundary, and it belongs in the suite the operator runs, where the result is recorded.
+3. **Leave F-E491-1 until macOS is a measured platform** — rejected: the fix is a few lines, and R-E492-1 needs the same fold on this host.
+
+### Impact
+- Unlocks: E-494, E-495.
+- Risk if wrong: an operator entry with a capital first word that names a refused program is now refused; the message names the folded program.
+
+### Rollback
+Revert the commit of the task concerned. No stored format changes; an entry already on disk that the new check refuses is reported by `rein sandbox check` and left out of the settings.
+
+---

@@ -44,12 +44,28 @@ export const EXCLUDE_REFUSED_PROGRAMS = new Set([
   // would leave the sandbox through it.
   ".", "source", "nohup", "timeout", "nice", "ionice", "setsid", "stdbuf", "chroot", "unshare", "nsenter",
   "watch", "time", "strace", "ltrace", "flock", "busybox", "awk", "gawk", "mawk", "lua", "tclsh", "pwsh",
+  // D-185 r3 (R-E492-1): the Windows shells and launchers a WSL2 interop call reaches.
+  "cmd", "powershell", "wsl", "wslhost", "conhost", "wscript", "cscript", "mshta", "rundll32", "start",
 ]);
 /** D-184 r1, r2 (sandbox-profile.md §Component 6): the built-in entries. engineerSettings writes
  *  them for every project, profile or not; they always prompt and are not revocable. */
 export const BUILTIN_EXCLUDES = Object.freeze(["rein ci run", "rein ci run *"]);
 /** D-180 r2: the one `rein` exception (E-486: the suite cannot be green inside the sandbox). */
 export const EXCLUDE_REIN_ALLOWED = new Set(BUILTIN_EXCLUDES);
+/** D-185 r2 (F-E491-1): the first word as a case-insensitive filesystem or Windows resolves it —
+ *  lower case, one trailing `.exe` removed. Only the checks fold; the entry is stored as typed. */
+export function foldProgram(word) {
+  const w = String(word).toLowerCase();
+  return w.endsWith(".exe") ? w.slice(0, -4) : w;
+}
+/** The value with its first word folded, for comparison with the built-in entries. */
+const foldValue = (v) => { const [f, ...rest] = v.split(" "); return [foldProgram(f), ...rest].join(" "); };
+/** D-185 r3: a refused name, or a refused interpreter followed only by digits and dots (`python3.12`). */
+function refusedProgram(folded) {
+  if (EXCLUDE_REFUSED_PROGRAMS.has(folded)) return true;
+  const base = folded.replace(/[\d.]+$/u, "");
+  return base !== folded && base !== "" && EXCLUDE_REFUSED_PROGRAMS.has(base);
+}
 /** Shell and git start-up files a `write` entry may never name (§Security). */
 const STARTUP_FILES = new Set([
   ".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile", ".zshrc", ".zshenv", ".zprofile",
@@ -167,8 +183,9 @@ function validateExclude(v) {
   const first = v.split(" ")[0];
   if (first.includes("/")) return "the first word is a program name with no path";
   if (/[*?[\]{}~$\\'"]/.test(first)) return "the first word is a literal program name with no wildcard or quoting";
+  // The rein exception is the two values exactly as built in; `REIN.EXE ci run *` folds to rein and is refused.
   if (first === "rein" && EXCLUDE_REIN_ALLOWED.has(v)) return null;
-  if (EXCLUDE_REFUSED_PROGRAMS.has(first)) return `'${first}' is refused as the first word: it runs whatever it is given, or holds the role boundary`;
+  if (refusedProgram(foldProgram(first))) return `'${first}' is refused as the first word: it runs whatever it is given, or holds the role boundary`;
   return null;
 }
 
@@ -187,7 +204,7 @@ export function validateEntry(entry, opts = {}) {
       return { ok: false, rule: "prompt is a boolean on an exclude entry only" };
     }
     // F-E487-3, D-180 r3: the prompt is the operator's word for each run of a commit the Engineer wrote.
-    if (kind === "exclude" && entry.prompt === false && EXCLUDE_REIN_ALLOWED.has(value)) {
+    if (kind === "exclude" && entry.prompt === false && typeof value === "string" && EXCLUDE_REIN_ALLOWED.has(foldValue(value))) {
       return { ok: false, rule: "'rein ci run' always prompts (D-180 r3): it runs the Engineer's commit with your rights" };
     }
     // D-184 r3: a path that is safe to open in one project is not safe in all.

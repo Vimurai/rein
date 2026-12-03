@@ -4,11 +4,12 @@
 // settings HOLD is measured by tests/tools/sandbox-profile-probe.sh (plans/e-487-…-measurement.md).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addEntry, PROFILE_MAX, profilePath, readProfile, revokeEntry, sandboxCli, validateEntry,
+  addEntry, allProjectsPath, effectiveProfile, PROFILE_MAX, profilePath, readAllProjects, readProfile, revokeEntry, sandboxCli, validateEntry,
 } from "../../src/shared/sandbox-profile.mjs";
 import { architectSettings, ENGINEER_DOMAINS, engineerSettings, writeRoleFiles } from "../../src/shared/role-settings.mjs";
 
@@ -272,5 +273,92 @@ test("revoke takes a plain entry number only: '1e0' and '0x1' remove nothing (F-
       assert.equal(rc, 1, n);
     }
     assert.equal(readProfile(w.project, w.reinHome).entries.length, 1);
+  } finally { w.done(); }
+});
+
+// ── Revision 2026-12-02 §Component 7 (E-492, D-184 r3): the profile for all projects ─────────
+function writeAll(w, doc) {
+  mkdirSync(join(w.reinHome, "roles"), { recursive: true });
+  writeFileSync(allProjectsPath(w.reinHome), typeof doc === "string" ? doc : JSON.stringify(doc));
+}
+const cliIn = (w) => (...a) => { const out = []; const rc = sandboxCli(["--ai-dir", join(w.project, ".ai"), "--rein-home", w.reinHome, ...a], { out: (s) => out.push(s), err: (s) => out.push(s) }); return { rc, out }; };
+
+test("all projects: a domain entry reaches a project that has no profile file", () => {
+  const w = world();
+  try {
+    writeAll(w, { version: 1, entries: [{ kind: "domain", value: "pypi.org", reason: "pip" }, { kind: "exclude", value: "docker compose *", reason: "stack" }] });
+    const s = engineerSettings(w.project, w.reinHome);
+    assert.deepEqual(s.sandbox.network.allowedDomains, [...ENGINEER_DOMAINS, "pypi.org"]);
+    assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "docker compose *"]);
+    assert.deepEqual(effectiveProfile(w.project, w.reinHome).lines, ["[SANDBOX_PROFILE] all projects: 2 entries: 1 domain, 0 write, 1 exclude (1 prompts)"]);
+  } finally { w.done(); }
+});
+
+test("all projects: the same entry in both files appears once, the all-projects one first", () => {
+  const w = world();
+  try {
+    writeAll(w, { version: 1, entries: [{ kind: "domain", value: "pypi.org", reason: "a" }, { kind: "exclude", value: "make *", reason: "a" }] });
+    writeProfile(w, { version: 1, entries: [{ kind: "domain", value: "crates.io", reason: "p" }, { kind: "domain", value: "pypi.org", reason: "p" }, { kind: "exclude", value: "make *", reason: "p" }] });
+    const s = engineerSettings(w.project, w.reinHome);
+    assert.deepEqual(s.sandbox.network.allowedDomains, [...ENGINEER_DOMAINS, "pypi.org", "crates.io"]);
+    assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "make *"]);
+    assert.deepEqual(s.permissions.ask, [...BUILT_IN_ASK, "Bash(make *)"]);
+  } finally { w.done(); }
+});
+
+test("all projects: a write entry is refused, by the reader and by allow --all-projects", () => {
+  const w = world();
+  try {
+    const cache = join(w.home, ".cache", "pip");
+    writeAll(w, { version: 1, entries: [{ kind: "write", value: cache, reason: "x" }, { kind: "domain", value: "pypi.org", reason: "x" }] });
+    const a = readAllProjects(w.reinHome, { home: w.home });
+    assert.deepEqual(a.entries.map((e) => e.value), ["pypi.org"]);
+    assert.match(a.refused[0].rule, /write entry is refused in the all-projects file/);
+    assert.deepEqual(engineerSettings(w.project, w.reinHome).sandbox.filesystem.allowWrite, [join(w.reinHome, "ci")]);
+    const r = cliIn(w)("allow", "write", cache, "--reason", "x", "--all-projects");
+    assert.equal(r.rc, 1);
+    assert.match(r.out[0], /^\[SANDBOX_PROFILE_INVALID\] a write entry is refused in the all-projects file/);
+  } finally { w.done(); }
+});
+
+test("all projects: an unreadable file gives the default settings plus the built-in entries, with one line", { skip: process.getuid?.() === 0 && "root ignores the mode" }, () => {
+  const w = world();
+  try {
+    mkdirSync(join(w.reinHome, "roles"));
+    const base = engineerSettings(w.project, w.reinHome);
+    const file = allProjectsPath(w.reinHome);
+    const elsewhere = join(w.home, "elsewhere.json");
+    writeFileSync(elsewhere, JSON.stringify({ version: 1, entries: [{ kind: "domain", value: "pypi.org", reason: "x" }] }));
+    const cases = {
+      "not JSON": () => writeAll(w, "{"),
+      "mode 000": () => { writeAll(w, JSON.stringify({ version: 1, entries: [] })); chmodSync(file, 0); },
+      "a symlink": () => symlinkSync(elsewhere, file),
+      "a FIFO": () => execFileSync("mkfifo", [file]),
+    };
+    for (const [name, make] of Object.entries(cases)) {
+      rmSync(file, { force: true });
+      make();
+      const p = effectiveProfile(w.project, w.reinHome);
+      assert.equal(p.lines.length, 1, name);
+      assert.match(p.lines[0], /^\[SANDBOX_PROFILE_REFUSED\] .*sandbox\.engineer\.json .* — no entries applied$/, name);
+      assert.deepEqual(engineerSettings(w.project, w.reinHome), base, name);
+    }
+  } finally { w.done(); }
+});
+
+test("rein sandbox: allow --all-projects writes the all-projects file; list shows origins; revoke takes the origin", () => {
+  const w = world();
+  try {
+    const run = cliIn(w);
+    assert.equal(run("allow", "domain", "pypi.org", "--reason", "pip", "--all-projects").rc, 0);
+    assert.equal(run("allow", "domain", "crates.io", "--reason", "cargo").rc, 0);
+    assert.equal(JSON.parse(readFileSync(allProjectsPath(w.reinHome), "utf8")).entries[0].value, "pypi.org");
+    assert.equal(statSync(allProjectsPath(w.reinHome)).mode & 0o777, 0o600);
+    const l = run("list").out;
+    const origin = (v) => l.find((x) => x.includes(` ${v} `))?.trim().split(/\s{2,}/)[0];
+    assert.deepEqual([origin("rein ci run"), origin("pypi.org"), origin("crates.io")], ["built-in", "all projects", "this project"]);
+    assert.equal(run("revoke", "--all-projects", "1").rc, 0);
+    assert.deepEqual(readAllProjects(w.reinHome).entries, []);
+    assert.deepEqual(readProfile(w.project, w.reinHome).entries.map((e) => e.value), ["crates.io"]);
   } finally { w.done(); }
 });

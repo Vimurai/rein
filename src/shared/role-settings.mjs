@@ -39,7 +39,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { builtinAdditions, profileAdditions, readProfile } from "./sandbox-profile.mjs";
+import { builtinAdditions, effectiveProfile, profileAdditions } from "./sandbox-profile.mjs";
 
 /** Pane roles that have a boundary shape. Any other role key gets no file. */
 export const PANE_ROLES = ["architect", "engineer"];
@@ -202,9 +202,10 @@ const uniq = (a) => [...new Set(a)];
 /** The Engineer's settings, with the valid entries of the operator's sandbox profile merged
  *  (E-487, sandbox-profile.md §Component 2): defaults first, then entries in file order, no
  *  duplicates. The built-in `rein ci run` entries (D-184 r1) are written for every project.
+ *  Order (D-184 r3): built-in, all projects, this project; a value present twice is written once.
  *  The profile only adds; the deny lists and allowUnsandboxedCommands stay. A bad
- *  profile adds nothing and never throws. `profile` is a readProfile() result (read when absent). */
-export function engineerSettings(project, reinHome = join(homedir(), ".rein"), profile = readProfile(project, reinHome)) {
+ *  profile adds nothing and never throws. `profile` is an effectiveProfile() result (read when absent). */
+export function engineerSettings(project, reinHome = join(homedir(), ".rein"), profile = effectiveProfile(project, reinHome)) {
   const reinDeny = engineerReinDeny(reinHome);
   const add = profileAdditions(profile.entries);
   const s = {
@@ -261,7 +262,7 @@ export function writeRoleFiles({ aiDir, out, reinHome = join(homedir(), ".rein")
     if (role === "architect") ensureGitDenyPaths(project);
     if (role === "architect") writeJsonAtomic(p, architectSettings(project, reinHome));
     else {
-      const profile = readProfile(project, reinHome);
+      const profile = effectiveProfile(project, reinHome);
       writeJsonAtomic(p, engineerSettings(project, reinHome, profile));
       // The launch lines (§Component 2): to stderr, so `rein pane` and `rein start` show them
       // while stdout stays the list of files written.

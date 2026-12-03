@@ -189,11 +189,12 @@ Commands:
                  with a throwaway HOME; exit 0 PASS / 1 FAIL / 2 ERROR
   rein ci status [--ref <sha>] [--short] | rein ci list [-n N] | rein ci log [<sha>] [--failed]
                  Read the recorded local CI runs (.ai/state.sqlite ci_runs)
-  rein sandbox list | check | revoke <n>
-  rein sandbox allow domain|write|exclude <value> --reason <text> [--no-prompt]
+  rein sandbox list | check | revoke [--all-projects] <n>
+  rein sandbox allow domain|write|exclude <value> --reason <text> [--no-prompt] [--all-projects]
                  The Engineer's sandbox profile (D-179): named allowances merged into its
                  settings at the next rein pane engineer. Operator only; exclude prompts
-                 each run unless --no-prompt
+                 each run unless --no-prompt. --all-projects: every project (no write;
+                 D-184). rein ci run is built in and always prompts
   rein digest build | check
   rein review <1|2|3> [--base <ref>]
                  Review by tier (E-464, D-169 r8): run the deterministic checks on the

@@ -73,6 +73,17 @@ const REFUSED = [
   ["entry: prompt on a domain", "domain", "pypi.org", /prompt/, { prompt: false }],
   ["entry: 'rein ci run *' with prompt false (D-180 r3, F-E487-3)", "exclude", "rein ci run *", /always prompts/, { prompt: false }],
   ["entry: a C1 control in the reason", "domain", "pypi.org", /reason/, { reason: "a\u009bb" }],
+  // D-185 r2 (F-E491-1): the first word is folded — lower case, one trailing `.exe` removed.
+  ["exclude: 'Rein ci *', rein in another case", "exclude", "Rein ci *", /'Rein' is refused/],
+  ["exclude: 'REIN.EXE ci run *', not the built-in value as typed", "exclude", "REIN.EXE ci run *", /'REIN\.EXE' is refused/],
+  ["exclude: 'BASH -c *'", "exclude", "BASH -c *", /'BASH' is refused/],
+  ["exclude: 'bash.exe -c *'", "exclude", "bash.exe -c *", /'bash\.exe' is refused/],
+  // D-185 r3 (R-E492-1): the Windows shells, and a versioned interpreter.
+  ["exclude: 'cmd.exe /c *'", "exclude", "cmd.exe /c *", /'cmd\.exe' is refused/],
+  ["exclude: 'powershell.exe *'", "exclude", "powershell.exe *", /'powershell\.exe' is refused/],
+  ["exclude: 'wsl.exe *'", "exclude", "wsl.exe *", /'wsl\.exe' is refused/],
+  ["exclude: 'python3.12 -c *'", "exclude", "python3.12 -c *", /'python3\.12' is refused/],
+  ["entry: 'Rein ci run' with prompt false names D-180 r3", "exclude", "Rein ci run", /D-180 r3/, { prompt: false }],
 ];
 for (const [name, kind, value, rule, extra, env] of REFUSED) {
   test(`refused — ${name}`, () => {
@@ -103,6 +114,7 @@ test("accepted — the allowed forms, and D-180 r2's two exact rein values", () 
       ["domain", "pypi.org"], ["domain", "*.pythonhosted.org"], ["domain", "db.example.com:5432"], ["domain", "203.0.113.7:443"],
       ["write", join(w.home, ".cache", "pip")], ["write", join(w.home, ".cache", "not-yet")],
       ["exclude", "docker compose *"], ["exclude", "docker"], ["exclude", "rein ci run"], ["exclude", "rein ci run *"],
+      ["exclude", "make *"], ["exclude", "Docker.EXE ps"], ["exclude", "nodemon *"], ["exclude", "cmdtool *"],
     ];
     for (const [k, v] of ok) assert.deepEqual(r(w)(k, v), { ok: true, rule: null }, `${k} ${v}`);
     assert.equal(r(w)("exclude", "rein ci run --no-prompt").ok, false, "only the two exact values");
@@ -301,6 +313,34 @@ test("all projects: the same entry in both files appears once, the all-projects 
     writeProfile(w, { version: 1, entries: [{ kind: "domain", value: "crates.io", reason: "p" }, { kind: "domain", value: "pypi.org", reason: "p" }, { kind: "exclude", value: "make *", reason: "p" }] });
     const s = engineerSettings(w.project, w.reinHome);
     assert.deepEqual(s.sandbox.network.allowedDomains, [...ENGINEER_DOMAINS, "pypi.org", "crates.io"]);
+    assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "make *"]);
+    assert.deepEqual(s.permissions.ask, [...BUILT_IN_ASK, "Bash(make *)"]);
+  } finally { w.done(); }
+});
+
+test("D-185: a folded first word is checked, the entry is stored as typed", () => {
+  const w = world();
+  try {
+    const cli = cliIn(w);
+    for (const v of ["Rein ci *", "REIN.EXE ci run *", "BASH -c *", "bash.exe -c *", "cmd.exe /c *", "powershell.exe *", "wsl.exe *", "python3.12 -c *"]) {
+      const r = cli("allow", "exclude", v, "--reason", "t");
+      assert.equal(r.rc, 1, v);
+      assert.match(r.out[0], /^\[SANDBOX_PROFILE_INVALID\]/, v);
+    }
+    const np = cli("allow", "exclude", "Rein ci run", "--reason", "t", "--no-prompt");
+    assert.equal(np.rc, 1);
+    assert.match(np.out[0], /D-180 r3/);
+    for (const v of ["make *", "rein ci run *", "Docker.EXE ps"]) assert.equal(cli("allow", "exclude", v, "--reason", "t").rc, 0, v);
+    assert.deepEqual(readProfile(w.project, w.reinHome, { home: w.home }).entries.map((e) => e.value), ["make *", "rein ci run *", "Docker.EXE ps"]);
+  } finally { w.done(); }
+});
+
+test("all projects: an exclude with prompt false there and prompt true here still asks (D-185 r6)", () => {
+  const w = world();
+  try {
+    writeAll(w, { version: 1, entries: [{ kind: "exclude", value: "make *", reason: "a", prompt: false }] });
+    writeProfile(w, { version: 1, entries: [{ kind: "exclude", value: "make *", reason: "p", prompt: true }] });
+    const s = engineerSettings(w.project, w.reinHome);
     assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "make *"]);
     assert.deepEqual(s.permissions.ask, [...BUILT_IN_ASK, "Bash(make *)"]);
   } finally { w.done(); }

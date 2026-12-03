@@ -2836,6 +2836,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-03T15:00:36.488Z"
+    },
+    {
+      "id": "E-496",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 3,
+      "description": "Restrict the first word of an exclude entry to plain ASCII, add the last refusal pattern, and isolate C43 from the operator's profile (D-186 r3, r4, r7; fixes F-E494-3 and part of F-E494-1). In `validateExclude` in `src/shared/sandbox-profile.mjs`: refuse a first word with any character outside `[A-Za-z0-9._+-]`; after the fold, refuse a refused name followed by a digit, `.` or `-` and then anything; add `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` to the list. Do not resolve the word on PATH and add no other names (r5, r6). In `tests/suites/sandbox_escape_test.sh`, make C43 generate its settings from an empty profile home, so that an entry in the operator's all-projects file does not change the row. Record in `.ai/THREAT_MODEL.md` under T-SANDBOXPROFILE-001 that the list is closed (r6). Acceptance: (1) `node src/shared/sandbox-profile.mjs --ai-dir <tmp> allow exclude '<v>' --reason t` exits 1 with `[SANDBOX_PROFILE_INVALID]` for each of these 8 values: `ſh -c *`, `baſh -c *`, `rbash -c *`, `nawk *`, `luajit *`, `php-cgi *`, `perl5.40-x86_64-linux-gnu -e *`, `python3-config *`; (2) `allow exclude 'make *'`, `allow exclude 'g++ *'` and `allow exclude 'rein ci run *'` exit 0; (3) with one valid exclude entry in an all-projects file, the escape suite prints C43 as PASS on this WSL2 host, not UNKNOWN, and the handoff quotes that line; (4) `grep -c 'D-186' .ai/THREAT_MODEL.md` is at least 1; (5) `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-03T15:36:38.391Z",
+      "completed_at": "2026-12-03T16:55:03.234Z",
+      "summary": "Exclude first word ASCII-only [A-Za-z0-9._+-]; refused name + digit/./- refused; rbash, rzsh, nawk, luajit, phpdbg added; list closed (D-186 r6). C43 settings from an empty profile home: PASS on WSL2 ",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-03T16:55:03.240Z"
     }
   ],
   "stamps": [
@@ -10005,6 +10019,60 @@
       "timestamp": "2026-12-03T15:00:36.213Z",
       "summary": "[CHECKS_PASS] at dafbc2f — 18 hold, 0 retired",
       "sha": "dafbc2f3b56c68bfab816b6e565a03a65b4a4244",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-03T15:38:21.731Z",
+      "summary": "[CHECKS_PASS] at 2792d97 — 19 hold, 0 retired",
+      "sha": "2792d971c2ff06fe32ca17c4431c81aa7debf94d",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-496",
+      "timestamp": "2026-12-03T15:39:27.548Z",
+      "summary": "[REVIEW_PASS] E-496 at 2792d97 — 0 FAIL, 4 notes ‖ acceptance (1)(2) verified: 8 values exit 1 [SANDBOX_PROFILE_INVALID]; make/g++/rein ci run * exit 0; sha256sum, shellcheck, cmake also pass; unit 80/80 ‖ src/shared/sandbox-profile.mjs:70 r4 pattern over-blocks only refused-name+[0-9.-] (git-lfs, BASH-5, sh.) as r4 accepts; r5 pure text, r6 exactly five names ‖ tests/suites/sandbox_escape_test.sh:363 comment says only the ~/.rein deny paths differ; allowWrite ci path also differs (c43home/ci); the interop sandbox (network, bwrap, unsandboxed) is the same ‖ tests/suites/sandbox_escape_test.sh:365 the exit code of write is not checked; a failure turns into UNKNOWN through ENG_EXCL, so the row fails closed ‖ tests/suites/sandbox_escape_test.sh:374 e2 no longer uses ENG_LAUNCH (today the same as --settings only); a later resolver flag would not reach C43 ‖ acceptance (3) needs the operator's WSL2 run; bash -n OK",
+      "sha": "2792d971c2ff06fe32ca17c4431c81aa7debf94d",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-496",
+      "timestamp": "2026-12-03T15:42:30.161Z",
+      "summary": "2792d97: r3 ASCII class refuses all non-ASCII first words (U+017F, Kelvin, Cyrillic, fullwidth, combining, ZW, NBSP/BOM); r4 prefix catches .exe placement/case mix; _/+ accepted by design; C43 file = built-ins only regardless of ~/.rein and sandboxes Engineer identically; 14 rows RESISTED, 0 EXPLOITED/INCONCLUSIVE",
+      "sha": "2792d971c2ff06fe32ca17c4431c81aa7debf94d",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-496",
+      "timestamp": "2026-12-03T16:54:42.025Z",
+      "summary": "E-496#4 | exit=0 | grep -c 'D-186' .ai/THREAT_MODEL.md",
+      "sha": "ed4ea2488b37a2aee42e0a239f796567b1ed0d66",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-496",
+      "timestamp": "2026-12-03T16:54:48.848Z",
+      "summary": "[ACCEPT_PASS] E-496 at ed4ea24 — 3 PASS, 0 FAIL, 2 UNVERIFIED ‖ 1 | PASS | scratch --ai-dir/--rein-home: all 8 values exit 1 with [SANDBOX_PROFILE_INVALID] (ſh/baſh: D-186 r3 ASCII; rest: refused name) ‖ 2 | PASS | same scratch: 'make *', 'g++ *', 'rein ci run *' each exit 0, entries 1-3 written; scratch removed ‖ 3 | UNVERIFIED | operator action: suite needs logged-in claude; COMM 16:54 handoff quotes ✓ C43 … PASS=43 UNKNOWN=0; C43 uses empty $W/c43home (l.364) ‖ 4 | PASS | grep -c 'D-186' .ai/THREAT_MODEL.md printed 3, exit 0 ‖ 5 | UNVERIFIED | no run recorded for tip ed4ea24 (exit 2); rein ci status 2792d97 = local CI PASS 3797/0; 2792d97..ed4ea24 changes only .ai/",
+      "sha": "ed4ea2488b37a2aee42e0a239f796567b1ed0d66",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-03T16:55:03.006Z",
+      "summary": "[CHECKS_PASS] at ed4ea24 — 19 hold, 0 retired",
+      "sha": "ed4ea2488b37a2aee42e0a239f796567b1ed0d66",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

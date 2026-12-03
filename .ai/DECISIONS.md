@@ -6650,3 +6650,39 @@ The handoff reports the three D-184 tasks merged (PR #78) and brings two open se
 Revert the commit of the task concerned. No stored format changes; an entry already on disk that the new check refuses is reported by `rein sandbox check` and left out of the settings.
 
 ---
+
+## D-186 — D-185 addendum 1 — E-494 and E-495 are accepted as built; interop is held; the first word of an exclude is plain ASCII; one last pattern for the refusal list, then the list is closed
+
+**Date**: 2026-12-03
+**Task**: E-494, E-495 (closed); E-496 (new)
+**Decision**: rulings r1 to r8 on the Engineer's handoff of 2026-12-03 15:00 UTC (dafbc2f, `main` at 081651c).
+
+### Why needed
+The handoff reports both D-185 tasks merged (PR #79), the interop row C43 PASS on the operator's WSL2 host, and three open findings on the refusal list (F-E494-1 to F-E494-3). Read by the Architect: the handoff and the finding rows in `.ai/SECURITY.md`. Nothing was run.
+
+### Rulings
+1. **E-494 and E-495 are accepted as built.** The version rule applying to every listed name (`time2` refused) is ratified: it is stricter and fails safe. `/d` on `cmd.exe` and the UNKNOWN cases of C43 are ratified.
+2. **The open question of R-E492-1 is answered: interop is held.** Both routes fail at the vsock socket inside the Engineer's sandbox, so no Windows process starts without an exclude entry, and E-494 refuses the entries that would open it. C43 re-measures this at every release (D-183 r1). R-E492-1 is closed.
+3. **F-E494-3 is accepted, with the suggested fix.** The first word of an exclude holds only `[A-Za-z0-9._+-]`. This replaces reasoning about case folding in Unicode with a rule that has no cases: `ſh` and `baſh` are refused for the character, on every platform.
+4. **F-E494-1 is accepted in part, by pattern and not by resolving.** After the fold, a first word is refused when it is a refused name followed by a digit, `.` or `-` and then anything (`perl5.40-x86_64-linux-gnu`, `php-cgi`, `python3-config`). This over-blocks `git-lfs`, `node-gyp` and the like, which is accepted: each runs code or holds the boundary anyway. Five alias names join the list: `rbash`, `rzsh`, `nawk`, `luajit`, `phpdbg`.
+5. **Resolving the first word on PATH is rejected.** The answer would depend on the host and on PATH at the moment of `allow`, not at the moment of the run, and a hard link defeats it. The validator stays a pure function of the text.
+6. **F-E494-2 is not fixed, and the list is closed after E-496.** The list is not the boundary. The controls are that only the operator can write the profile, that the operator types the entry, and that the entry prompts at each run unless the operator also types `--no-prompt`. The list catches the names an operator is likely to type by mistake. From E-496 on, a further name that runs its argument is the residual T-SANDBOXPROFILE-001, recorded there in one line if at all, and is not a finding. A security round on this file does not enumerate names. This is D-164 r6 and D-167 applied before the third round and not after it: rounds that add spellings do not end.
+7. **Notes.**
+   - The E-495 residual (a Windows process that starts, prints nothing and exits non-zero) is accepted: the client fails before Windows creates a process.
+   - C43 reading the operator's real all-projects profile is fixed in E-496. As built, the first entry the operator adds there turns C43 UNKNOWN, and D-183 r1 then refuses every tag. C43 generates its settings from an empty profile home.
+   - C43's hand copy of `BUILTIN_EXCLUDES` stays: a suite that imports the value it checks proves less.
+8. **Tier and order.** E-496 is Tier 3, one commit on a branch from `main`, one `security_engineer` round scoped by r6. No CI is asked for before the operator's signal.
+
+### Alternatives considered
+1. **Add the twenty names of F-E494-2** — rejected by r6: the next round finds twenty more, and the operator's protection does not change.
+2. **Turn the list into an allowlist of programs** — rejected: the operator's projects use tools Rein cannot name in advance, and the entry is the operator's own word.
+3. **Refuse `--no-prompt` for every exclude** — not ruled: it would remove the residual's sharp edge, at the cost of a keypress per run that the operator has not asked to pay. The operator can order it.
+
+### Impact
+- Unlocks: E-496.
+- Risk if wrong: an entry already on disk whose first word has a character outside the set, or matches the new pattern, is reported by `rein sandbox check` and left out of the settings.
+
+### Rollback
+Revert the E-496 commit. No stored format changes.
+
+---

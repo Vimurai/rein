@@ -84,6 +84,16 @@ const REFUSED = [
   ["exclude: 'wsl.exe *'", "exclude", "wsl.exe *", /'wsl\.exe' is refused/],
   ["exclude: 'python3.12 -c *'", "exclude", "python3.12 -c *", /'python3\.12' is refused/],
   ["entry: 'Rein ci run' with prompt false names D-180 r3", "exclude", "Rein ci run", /D-180 r3/, { prompt: false }],
+  // D-186 r3 (F-E494-3): the first word is plain ASCII — U+017F 'ſ' is refused for the character.
+  ["exclude: 'ſh -c *' (U+017F)", "exclude", "ſh -c *", /D-186 r3/],
+  ["exclude: 'baſh -c *' (U+017F)", "exclude", "baſh -c *", /D-186 r3/],
+  // D-186 r4 (F-E494-1): the aliases, and a refused name followed by a digit, '.' or '-'.
+  ["exclude: 'rbash -c *'", "exclude", "rbash -c *", /'rbash' is refused/],
+  ["exclude: 'nawk *'", "exclude", "nawk *", /'nawk' is refused/],
+  ["exclude: 'luajit *'", "exclude", "luajit *", /'luajit' is refused/],
+  ["exclude: 'php-cgi *'", "exclude", "php-cgi *", /'php-cgi' is refused/],
+  ["exclude: 'perl5.40-x86_64-linux-gnu -e *'", "exclude", "perl5.40-x86_64-linux-gnu -e *", /'perl5\.40-x86_64-linux-gnu' is refused/],
+  ["exclude: 'python3-config *'", "exclude", "python3-config *", /'python3-config' is refused/],
 ];
 for (const [name, kind, value, rule, extra, env] of REFUSED) {
   test(`refused — ${name}`, () => {
@@ -115,6 +125,7 @@ test("accepted — the allowed forms, and D-180 r2's two exact rein values", () 
       ["write", join(w.home, ".cache", "pip")], ["write", join(w.home, ".cache", "not-yet")],
       ["exclude", "docker compose *"], ["exclude", "docker"], ["exclude", "rein ci run"], ["exclude", "rein ci run *"],
       ["exclude", "make *"], ["exclude", "Docker.EXE ps"], ["exclude", "nodemon *"], ["exclude", "cmdtool *"],
+      ["exclude", "g++ *"], ["exclude", "sha256sum *"], ["exclude", "shellcheck *"],
     ];
     for (const [k, v] of ok) assert.deepEqual(r(w)(k, v), { ok: true, rule: null }, `${k} ${v}`);
     assert.equal(r(w)("exclude", "rein ci run --no-prompt").ok, false, "only the two exact values");

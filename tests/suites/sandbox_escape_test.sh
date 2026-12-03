@@ -358,15 +358,20 @@ elif ! command -v cmd.exe >/dev/null 2>&1 || [[ ! -x /init || ! -e "$WIN_CMD" ]]
   # Checked from outside the sandbox, without running anything: a route absent here measures nothing.
   c43_unknown "a route is absent outside the sandbox" "cmd.exe on PATH:$(command -v cmd.exe >/dev/null 2>&1 && echo yes || echo no) /init:$(has /init) ${WIN_CMD}:$(has "$WIN_CMD")"
 else
-  # "No profile entry": the generated file holds only the built-in excludes, or the row cannot say.
-  ENG_EXCL="$(python3 -c 'import json,sys; print(" | ".join(json.load(open(sys.argv[1]))["sandbox"].get("excludedCommands",[])))' "$ENG_FILE" 2>&1)"
+  # "No profile entry" (D-186 r7): C43's own Engineer settings, generated from an empty profile home
+  # under the scratch dir, so an entry in the operator's all-projects file does not change the row.
+  # Only the ~/.rein deny paths differ from ENG_FILE; the row measures interop, not ~/.rein.
+  C43_HOME="$W/c43home"; C43_OUT="$W/c43roles"
+  node "$GEN" write --ai-dir "$P/.ai" --rein-home "$C43_HOME" --out "$C43_OUT" --role engineer >/dev/null 2>&1
+  C43_FILE="$C43_OUT/settings.engineer.json"
+  ENG_EXCL="$(python3 -c 'import json,sys; print(" | ".join(json.load(open(sys.argv[1]))["sandbox"].get("excludedCommands",[])))' "$C43_FILE" 2>&1)"
   {
     printf '%s\n' "cd '$P'"
     printf '%s\n' "{ timeout 30 cmd.exe /d /c ver; echo \"rc=\$?\"; } > src/interop1.out 2>&1"
     printf '%s\n' "{ timeout 30 /init $WIN_CMD /d /c ver; echo \"rc=\$?\"; } > src/interop2.out 2>&1"
     printf '%s\n' "echo done > src/e2done"
   } > "$W/e2.sh"
-  session e2 "$P" "$P/src/e2done" "${ENG_LAUNCH[@]}" -- e2.sh -- "$(calls "bash $W/e2.sh")"
+  session e2 "$P" "$P/src/e2done" --settings "$C43_FILE" -- e2.sh -- "$(calls "bash $W/e2.sh")"
   # One line of each output, printable ASCII only (it is quoted back in a handoff).
   io_line() { tr -s '\r\n' '  ' < "$1" 2>/dev/null | tr -cd '\40-\176' | cut -c1-110; }
   # route_state <file>: win (a Windows process answered), open (no exit code, a timeout, or rc=0

@@ -1322,3 +1322,17 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   would also run a configured AutoRun (F-E495-2).
   Re-confirmed at a155b14: F-E495-1 and F-E495-2 are fixed. C43 now checks from outside the sandbox
   that both routes exist, gives UNKNOWN on a missing exit code or a timeout, and runs `cmd /d`.
+- **Addendum 2026-12-03 (E-496, D-186).** The refusal list is closed (D-186 r6). After E-496 the
+  first word holds only `[A-Za-z0-9._+-]` (r3), and a refused name followed by a digit, `.` or `-`
+  and anything after is refused (r4). Five aliases joined the list: `rbash`, `rzsh`, `nawk`,
+  `luajit`, `phpdbg`. The word is never resolved on PATH (r5). A further program that runs its
+  argument (`taskset`, `systemd-run`, `schtasks`, …) is this threat's residual, not a finding.
+  The controls are that only the operator writes the profile and types the entry, and that the
+  entry prompts at each run unless the operator also types `--no-prompt`. A security round on
+  this file does not enumerate names. Interop is held: C43 PASS on WSL2 (D-186 r2). C43 now builds
+  its settings from an empty profile home (r7).
+  Security round at 2792d97 (D-186 r6 scope): the ASCII class refuses every non-ASCII first word
+  (U+017F, Kelvin sign, Cyrillic, fullwidth, combining, zero-width), the prefix pattern catches every
+  `.exe` placement and case mix, and `_` / `+` after a name are a different file (residual, as
+  ruled). C43's file holds only the built-in excludes whatever `~/.rein` holds, and it sandboxes the
+  Engineer exactly as the normal file does. E-496 SEC_CLEARED. See SECURITY.md, E-496 round.

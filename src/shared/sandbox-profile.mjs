@@ -46,6 +46,9 @@ export const EXCLUDE_REFUSED_PROGRAMS = new Set([
   "watch", "time", "strace", "ltrace", "flock", "busybox", "awk", "gawk", "mawk", "lua", "tclsh", "pwsh",
   // D-185 r3 (R-E492-1): the Windows shells and launchers a WSL2 interop call reaches.
   "cmd", "powershell", "wsl", "wslhost", "conhost", "wscript", "cscript", "mshta", "rundll32", "start",
+  // D-186 r4 (F-E494-1): aliases of listed programs. The list is closed after these (D-186 r6): a
+  // further name is the residual T-SANDBOXPROFILE-001; the controls are the operator's typing and the prompt.
+  "rbash", "rzsh", "nawk", "luajit", "phpdbg",
 ]);
 /** D-184 r1, r2 (sandbox-profile.md §Component 6): the built-in entries. engineerSettings writes
  *  them for every project, profile or not; they always prompt and are not revocable. */
@@ -60,11 +63,15 @@ export function foldProgram(word) {
 }
 /** The value with its first word folded, for comparison with the built-in entries. */
 const foldValue = (v) => { const [f, ...rest] = v.split(" "); return [foldProgram(f), ...rest].join(" "); };
-/** D-185 r3: a refused name, or a refused interpreter followed only by digits and dots (`python3.12`). */
+/** A refused name, or a refused name followed by a digit, '.' or '-' and then anything
+ *  (D-185 r3, D-186 r4: `python3.12`, `perl5.40-x86_64-linux-gnu`, `php-cgi`, `python3-config`).
+ *  Text only: the word is never resolved on PATH (D-186 r5). */
 function refusedProgram(folded) {
   if (EXCLUDE_REFUSED_PROGRAMS.has(folded)) return true;
-  const base = folded.replace(/[\d.]+$/u, "");
-  return base !== folded && base !== "" && EXCLUDE_REFUSED_PROGRAMS.has(base);
+  for (const name of EXCLUDE_REFUSED_PROGRAMS) {
+    if (folded.length > name.length && folded.startsWith(name) && /[\d.-]/u.test(folded[name.length])) return true;
+  }
+  return false;
 }
 /** Shell and git start-up files a `write` entry may never name (§Security). */
 const STARTUP_FILES = new Set([
@@ -183,6 +190,8 @@ function validateExclude(v) {
   const first = v.split(" ")[0];
   if (first.includes("/")) return "the first word is a program name with no path";
   if (/[*?[\]{}~$\\'"]/.test(first)) return "the first word is a literal program name with no wildcard or quoting";
+  // D-186 r3 (F-E494-3): plain ASCII only, so no case fold outside ASCII (U+017F 'ſ' → 's') can name a refused program.
+  if (!/^[A-Za-z0-9._+-]+$/.test(first)) return "the first word holds only letters A-Z and a-z, digits, '.', '_', '+' and '-' (D-186 r3)";
   // The rein exception is the two values exactly as built in; `REIN.EXE ci run *` folds to rein and is refused.
   if (first === "rein" && EXCLUDE_REIN_ALLOWED.has(v)) return null;
   if (refusedProgram(foldProgram(first))) return `'${first}' is refused as the first word: it runs whatever it is given, or holds the role boundary`;

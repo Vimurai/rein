@@ -42,6 +42,11 @@ absolute, or `cd ..` first in the same command.
 `mcp.architect.json`. They are regenerated on every launch. Neither role can edit them: the
 Engineer's sandbox denies `~/.rein`, and it is outside the Architect's write list.
 
+The Engineer's file always holds two built-in entries, `rein ci run` and `rein ci run *`, in
+`sandbox.excludedCommands` and `permissions.ask` (D-184): CI runs outside the sandbox in every
+project, after one keypress from you. They always prompt, `rein sandbox list` shows them as
+`built-in`, and `rein sandbox revoke` refuses them.
+
 `rein pane <role>` passes the file to `claude --settings`. `rein pane` and `rein start` both
 refuse to start when the sandbox is unavailable (`[SANDBOX_MISSING]`, exit 2).
 

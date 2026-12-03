@@ -40,8 +40,11 @@ export const EXCLUDE_REFUSED_PROGRAMS = new Set([
   ".", "source", "nohup", "timeout", "nice", "ionice", "setsid", "stdbuf", "chroot", "unshare", "nsenter",
   "watch", "time", "strace", "ltrace", "flock", "busybox", "awk", "gawk", "mawk", "lua", "tclsh", "pwsh",
 ]);
+/** D-184 r1, r2 (sandbox-profile.md §Component 6): the built-in entries. engineerSettings writes
+ *  them for every project, profile or not; they always prompt and are not revocable. */
+export const BUILTIN_EXCLUDES = Object.freeze(["rein ci run", "rein ci run *"]);
 /** D-180 r2: the one `rein` exception (E-486: the suite cannot be green inside the sandbox). */
-export const EXCLUDE_REIN_ALLOWED = new Set(["rein ci run", "rein ci run *"]);
+export const EXCLUDE_REIN_ALLOWED = new Set(BUILTIN_EXCLUDES);
 /** Shell and git start-up files a `write` entry may never name (§Security). */
 const STARTUP_FILES = new Set([
   ".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile", ".zshrc", ".zshenv", ".zprofile",
@@ -259,6 +262,11 @@ export function profileAdditions(entries) {
   };
 }
 
+/** The built-in entries' settings (D-184 r1): excluded, and asked every run. */
+export function builtinAdditions() {
+  return { excludedCommands: [...BUILTIN_EXCLUDES], ask: BUILTIN_EXCLUDES.map((v) => `Bash(${v})`) };
+}
+
 /** A write error that means "this process may not write the role dir" (a role's sandbox). */
 const READONLY_CODES = new Set(["EACCES", "EPERM", "EROFS"]);
 
@@ -366,6 +374,7 @@ function cli(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) =
       return 0;
     }
     io.out(`sandbox profile: ${path}`);
+    for (const v of BUILTIN_EXCLUDES) io.out(`   -  exclude ${v}  [prompts]  built-in: CI runs outside the sandbox (D-184)`);
     if (p.error) io.out(`  [SANDBOX_PROFILE_REFUSED] the file ${p.error} — no entries apply`);
     else if (!p.all.length) io.out("  no entries");
     const refused = new Map(p.refused.map((r) => [r.n, r.rule]));
@@ -383,6 +392,10 @@ function cli(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) =
   }
 
   if (cmd === "revoke") {
+    if (rest[0] === "built-in" || EXCLUDE_REIN_ALLOWED.has(rest.join(" "))) {
+      io.err(`[SANDBOX_PROFILE_INVALID] '${BUILTIN_EXCLUDES.join("' and '")}' are built in (D-184 r1): they always prompt and cannot be revoked`);
+      return 1;
+    }
     const n = /^[1-9]\d{0,3}$/.test(rest[0] ?? "") ? Number(rest[0]) : NaN;
     const r = revokeEntry(project, reinHome, n);
     if (!r.ok) return report(r, ["revoke", String(rest[0] ?? "")]);

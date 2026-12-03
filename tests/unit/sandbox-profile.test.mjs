@@ -191,25 +191,59 @@ test("engineerSettings merges a 3-entry profile; architectSettings is unchanged 
     const s = engineerSettings(w.project, w.reinHome);
     assert.deepEqual(s.sandbox.network.allowedDomains, [...ENGINEER_DOMAINS, "pypi.org"], "the default 4 hosts, then the entry");
     assert.deepEqual(s.sandbox.filesystem.allowWrite, [join(w.reinHome, "ci"), cache]);
-    assert.deepEqual(s.sandbox.excludedCommands, ["docker compose *"]);
-    assert.deepEqual(s.permissions.ask, ["Bash(docker compose *)"], "an exclude prompts by default (M2 passed)");
+    assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "docker compose *"]);
+    assert.deepEqual(s.permissions.ask, [...BUILT_IN_ASK, "Bash(docker compose *)"], "an exclude prompts by default (M2 passed)");
     assert.equal(s.sandbox.allowUnsandboxedCommands, false, "the profile only adds");
     assert.deepEqual(architectSettings(w.project, w.reinHome), before);
   } finally { w.done(); }
 });
 
-test("engineerSettings: prompt false adds no ask rule; duplicates of a default are removed; no profile adds no key", () => {
+test("engineerSettings: prompt false adds no ask rule; duplicates of a default are removed", () => {
   const w = world();
   try {
-    assert.equal("excludedCommands" in engineerSettings(w.project, w.reinHome).sandbox, false);
     writeProfile(w, { version: 1, entries: [
       { kind: "domain", value: "github.com", reason: "dup" },
       { kind: "exclude", value: "docker compose *", prompt: false, reason: "operator chose no prompt" },
     ] });
     const s = engineerSettings(w.project, w.reinHome);
     assert.deepEqual(s.sandbox.network.allowedDomains, ENGINEER_DOMAINS);
-    assert.deepEqual(s.sandbox.excludedCommands, ["docker compose *"]);
-    assert.equal(s.permissions.ask, undefined);
+    assert.deepEqual(s.sandbox.excludedCommands, [...BUILT_IN, "docker compose *"]);
+    assert.deepEqual(s.permissions.ask, BUILT_IN_ASK);
+  } finally { w.done(); }
+});
+
+// ── Revision 2026-12-02 §Component 6 (E-491, D-184 r1, r2): the built-in CI entries ──────────
+const BUILT_IN = ["rein ci run", "rein ci run *"];
+const BUILT_IN_ASK = BUILT_IN.map((v) => `Bash(${v})`);
+for (const [name, doc] of [
+  ["no profile file", undefined],
+  ["an empty profile", { version: 1, entries: [] }],
+  ["a profile that already holds rein ci run", { version: 1, entries: [
+    { kind: "exclude", value: "rein ci run", reason: "ci" }, { kind: "exclude", value: "rein ci run *", reason: "ci" }] }],
+]) {
+  test(`engineerSettings writes the built-in CI entries once, prompting — ${name}`, () => {
+    const w = world();
+    try {
+      if (doc) writeProfile(w, doc);
+      const s = engineerSettings(w.project, w.reinHome);
+      assert.deepEqual(s.sandbox.excludedCommands, BUILT_IN);
+      assert.deepEqual(s.permissions.ask, BUILT_IN_ASK);
+    } finally { w.done(); }
+  });
+}
+
+test("rein sandbox list shows the built-in entries with no profile file; revoke refuses them by name", () => {
+  const w = world();
+  try {
+    const run = (...a) => { const out = []; const rc = sandboxCli(["--ai-dir", join(w.project, ".ai"), "--rein-home", w.reinHome, ...a], { out: (s) => out.push(s), err: (s) => out.push(s) }); return { rc, out }; };
+    const l = run("list");
+    assert.equal(l.rc, 0);
+    assert.ok(l.out.some((x) => x.includes("built-in") && x.includes("rein ci run *")), l.out.join("\n"));
+    for (const a of [["built-in"], ["rein", "ci", "run"], ["rein ci run *"]]) {
+      const r = run("revoke", ...a);
+      assert.equal(r.rc, 1, a.join(" "));
+      assert.match(r.out[0], /built in \(D-184 r1\)/);
+    }
   } finally { w.done(); }
 });
 

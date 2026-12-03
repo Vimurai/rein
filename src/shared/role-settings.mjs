@@ -39,7 +39,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { profileAdditions, readProfile } from "./sandbox-profile.mjs";
+import { builtinAdditions, profileAdditions, readProfile } from "./sandbox-profile.mjs";
 
 /** Pane roles that have a boundary shape. Any other role key gets no file. */
 export const PANE_ROLES = ["architect", "engineer"];
@@ -201,7 +201,8 @@ const uniq = (a) => [...new Set(a)];
 
 /** The Engineer's settings, with the valid entries of the operator's sandbox profile merged
  *  (E-487, sandbox-profile.md §Component 2): defaults first, then entries in file order, no
- *  duplicates. The profile only adds; the deny lists and allowUnsandboxedCommands stay. A bad
+ *  duplicates. The built-in `rein ci run` entries (D-184 r1) are written for every project.
+ *  The profile only adds; the deny lists and allowUnsandboxedCommands stay. A bad
  *  profile adds nothing and never throws. `profile` is a readProfile() result (read when absent). */
 export function engineerSettings(project, reinHome = join(homedir(), ".rein"), profile = readProfile(project, reinHome)) {
   const reinDeny = engineerReinDeny(reinHome);
@@ -219,8 +220,10 @@ export function engineerSettings(project, reinHome = join(homedir(), ".rein"), p
       disableBypassPermissionsMode: "disable",
     },
   };
-  if (add.excludedCommands.length) s.sandbox.excludedCommands = uniq(add.excludedCommands);
-  if (add.ask.length) s.permissions.ask = uniq(add.ask);
+  // D-184 r1, r2: the built-in entries come first, for every project, and always prompt.
+  const builtin = builtinAdditions();
+  s.sandbox.excludedCommands = uniq([...builtin.excludedCommands, ...add.excludedCommands]);
+  s.permissions.ask = uniq([...builtin.ask, ...add.ask]);
   return s;
 }
 

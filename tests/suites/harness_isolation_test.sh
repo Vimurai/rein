@@ -562,6 +562,15 @@ assert_status 0 "E-386.S6: --shard 4/3 is refused, exit 2 (rc=${_rc})" test "$_r
 _o="$(env -u CI HOME="${_LN}/home" bash "${_LN}/tests/run.sh" --tier fast --shard 1/2 2>&1)"; _rc=$?
 assert_status 0 "E-386.S7: --shard with --tier fast is refused, exit 2 (rc=${_rc})" test "$_rc" -eq 2
 assert_contains "E-386.S7b: …saying the fast job is one leg" "the fast job is one leg" "$_o"
+# E-493 (D-184 r4): extends the shard rows — REIN_TEST_ONLY (`rein ci run --only`) runs only the
+# exact basenames it names; a name that is a prefix of another (p1 vs p1_test.sh) selects nothing.
+_o="$(_ln_b REIN_TEST_LANES=2 REIN_TEST_ONLY="p2_test.sh q_excl_test.sh")"
+_ln_ran="$(printf '%s\n' "$_o" | sed -nE 's/^RAN (.*)$/\1/p' | sort | tr '\n' ' ' | sed 's/ $//')"
+assert_status 0 "E-493.R1: REIN_TEST_ONLY runs only the named suites (${_ln_ran})" test "$_ln_ran" == "p2_test.sh q_excl_test.sh"
+assert_contains "E-493.R1b: …and says the run is partial" "Only: p2_test.sh q_excl_test.sh (a partial run)" "$_o"
+_o="$(_ln_b REIN_TEST_ONLY="p2")"; _rc=$?
+assert_status 0 "E-493.R2: a name that is not an exact basename selects nothing: exit 1 (rc=${_rc})" test "$_rc" -eq 1
+assert_not_contains "E-493.R2b: …and runs no suite" "RAN " "$_o"
 rm -f "${_LN}/tests/census-baseline.tsv"
 
 # ── E-313 (D-094): the runner samples the CONCURRENT memory of its suites ─────────────────

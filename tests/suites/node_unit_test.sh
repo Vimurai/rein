@@ -29,8 +29,19 @@ fi
 cov_flag=""
 [ "${UNIT_COVERAGE:-0}" = "1" ] && cov_flag="--experimental-test-coverage"
 
+# E-493 (D-184 r4): UNIT_ONLY — the unit file basenames `rein ci run --only` resolved; only those run.
+files=(tests/unit/*.test.mjs)
+if [ -n "${UNIT_ONLY:-}" ]; then
+  files=()
+  read -r -a _only <<< "${UNIT_ONLY}"
+  for f in "${_only[@]}"; do
+    case "$f" in */*|-*|*'*'*|*'?'*|*'['*) echo "  ✗ UNIT_ONLY: '$f' is not a unit file name"; exit 1 ;; esac
+    files+=("tests/unit/$f")
+  done
+fi
+
 # Run from the repo root so the relative imports inside the .mjs files resolve.
-out="$(cd "${REPO_ROOT}" && node --test ${cov_flag} --test-reporter=tap tests/unit/*.test.mjs 2>&1)"
+out="$(cd "${REPO_ROOT}" && node --test ${cov_flag} --test-reporter=tap "${files[@]}" 2>&1)"
 node_exit=$?
 
 # Pull the machine-readable tallies from the TAP epilogue.

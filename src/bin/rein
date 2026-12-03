@@ -184,7 +184,7 @@ Commands:
                  working state.json when nothing is committed (D-108)
   rein team add <email> --range <P>:<from>-<to> | rein team show
                  Per-developer id ranges and the planner (.ai/team.json)
-  rein ci run [--ref <sha>] [--dirty] [--suite-only|--unit-only] [--keep]
+  rein ci run [--ref <sha>] [--dirty] [--suite-only|--unit-only] [--only <name>]… [--keep]
                  Local CI (D-072): test a committed sha in a detached worktree
                  with a throwaway HOME; exit 0 PASS / 1 FAIL / 2 ERROR
   rein ci status [--ref <sha>] [--short] | rein ci list [-n N] | rein ci log [<sha>] [--failed]
@@ -5515,7 +5515,7 @@ _locate_resolve_launch() {
 
 _ci_usage() {
   cat <<'CIUSAGE'
-Usage: rein ci run [--ref <sha>|HEAD] [--dirty] [--suite-only|--unit-only] [--lanes N] [--shard i/N] [--keep]
+Usage: rein ci run [--ref <sha>|HEAD] [--dirty] [--suite-only|--unit-only] [--only <name>]… [--lanes N] [--shard i/N] [--keep]
        rein ci status [<sha>|--ref <sha>] [--short]
        rein ci list [-n <N>]
        rein ci log [<sha>] [--failed]
@@ -5539,6 +5539,12 @@ Usage: rein ci run [--ref <sha>|HEAD] [--dirty] [--suite-only|--unit-only] [--la
                  marked dirty; a dirty run never certifies a commit).
   --suite-only   Run the bash suite only (skip the node:test unit layer).
   --unit-only    Run the node:test unit layer only (skip the bash suite).
+  --only <name>  Run only the named bash suite or unit file (repeatable; D-184 r4): a name is
+                 a file in tests/suites/ or tests/unit/, with or without _test.sh or
+                 .test.mjs. Same worktree layout, also with --dirty. A filtered run is
+                 partial and never certifies a commit (status shows it like a dirty run);
+                 no budget, cargo or baseline step. An unknown name exits 2 and names the
+                 nearest. Not with --shard, --suite-only or --unit-only.
   --lanes N      Run shared suites in N parallel lanes (default min(4, cores/2) here and
                  every core on a hosted runner — E-386; both clamped to free memory / 1.5 GB;
                  an explicit N above that is refused).
@@ -5791,8 +5797,11 @@ _ci_local_env() {
 
 _ci_run() {
   local ref="" dirty=0 do_suite=1 do_unit=1 keep=0 lanes="" lanes_auto=0 shard=""
+  local -a only=() only_suites=() only_units=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --only) [[ $# -ge 2 && -n "$2" ]] || { echo "rein ci run: --only needs a suite or unit file name" >&2; return 2; }
+              only+=("$2"); shift 2 ;;
       --lanes) [[ "${2:-}" =~ ^[1-9][0-9]*$ ]] || { echo "rein ci run: --lanes needs a positive integer" >&2; return 2; }
                lanes="$2"; shift 2 ;;
       --shard) if [[ ! "${2:-}" =~ ^([1-9][0-9]*)/([1-9][0-9]*)$ ]] || (( BASH_REMATCH[1] > BASH_REMATCH[2] )); then
@@ -5812,6 +5821,9 @@ _ci_run() {
   done
   if [[ "$do_suite" -eq 0 && "$do_unit" -eq 0 ]]; then
     echo "rein ci run: --suite-only and --unit-only are mutually exclusive" >&2; return 2
+  fi
+  if [[ ${#only[@]} -gt 0 && ( -n "$shard" || "$do_suite" -eq 0 || "$do_unit" -eq 0 ) ]]; then
+    echo "rein ci run: --only names what runs; it cannot be combined with --shard, --suite-only or --unit-only" >&2; return 2
   fi
   # E-309 (D-091): default lanes = min(4, cores/2), clamped (not refused) by tests/run.sh's
   # memory cap; an explicit --lanes is passed as asked and refused above the cap.
@@ -5839,6 +5851,21 @@ _ci_run() {
     echo "rein ci run: not inside a git repository" >&2; return 2; }
   sha="$(git -C "$root" rev-parse --verify --quiet "${ref}^{commit}")" || {
     echo "rein ci run: '${ref}' is not a commit in ${root}" >&2; return 2; }
+
+  # E-493 (D-184 r4): --only names are matched against the tree's own suite and unit lists
+  # before anything starts; an unknown name exits 2 with the nearest match.
+  if [[ ${#only[@]} -gt 0 ]]; then
+    local _oh _oout _oline
+    _oh="$(_rein_helper shared/ci-only.mjs || true)"
+    [[ -n "$_oh" ]] || { echo "rein ci run: ci-only.mjs not found ($(_rein_fix_install))" >&2; return 2; }
+    _oout="$(node --no-warnings "$_oh" --root "$root" --sha "$sha" $([[ $dirty -eq 1 ]] && echo --dirty) -- "${only[@]}")" || return 2
+    while IFS= read -r _oline; do
+      case "$_oline" in
+        "suites "*) read -r -a only_suites <<< "${_oline#suites }" ;;
+        "units "*) read -r -a only_units <<< "${_oline#units }" ;;
+      esac
+    done <<< "$_oout"
+  fi
 
   local ci_home="${REIN}/ci"
   mkdir -p "${ci_home}/logs" "${ci_home}/cache/npm" "${ci_home}/cache/ms-playwright" || {
@@ -5885,12 +5912,19 @@ _ci_run() {
     echo "[ci] rein ci run — Rein ${VERSION}"
     echo "[ci] sha=${sha} ref=${ref} dirty=${dirty} started_at=${started_iso}"
     [[ -n "$shard" ]] && echo "[ci] shard ${shard}"
+    # E-493: `[ci] only a_test.sh,b.test.mjs` — a partial run, never a certification.
+    if [[ ${#only[@]} -gt 0 ]]; then
+      local -a _only_all=()
+      [[ ${#only_suites[@]} -gt 0 ]] && _only_all+=("${only_suites[@]}")
+      [[ ${#only_units[@]} -gt 0 ]] && _only_all+=("${only_units[@]}")
+      (IFS=,; echo "[ci] only ${_only_all[*]}")
+    fi
     echo "[ci] repo=${root}"
     echo "[ci] branch=$(git -C "$root" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
   } > "$CI_LOG"
   CI_ROOT="$root"; CI_LOGDIR="${ci_home}/logs"
 
-  echo "rein ci run: ${sha:0:7} (${ref}$([[ $dirty -eq 1 ]] && echo ', dirty')${shard:+, shard ${shard}})"
+  echo "rein ci run: ${sha:0:7} (${ref}$([[ $dirty -eq 1 ]] && echo ', dirty')${shard:+, shard ${shard}}$([[ ${#only[@]} -gt 0 ]] && echo ', partial: --only'))"
   local status="PASS" rc
 
   # ── E-343: the per-machine env allow-list is read (and refused) before anything is checked out ──
@@ -6024,13 +6058,16 @@ _ci_run() {
 
   # ── suite ──
   local suite_status="SKIPPED" s_pass=0 s_fail=0 s_skip=0 leaked=0
-  if [[ "$do_suite" -eq 1 && -f "${CI_WT}/tests/run.sh" ]]; then
+  if [[ ${#only[@]} -gt 0 && ${#only_suites[@]} -eq 0 ]]; then
+    _ci_step suite skip "--only names no suite"
+  elif [[ "$do_suite" -eq 1 && -f "${CI_WT}/tests/run.sh" ]]; then
     printf '\n[ci] ── suite: /bin/bash tests/run.sh\n' >> "$CI_LOG"
     set +e
     # E-312 (D-093): no operator opt-out of the memory cap — REIN_TEST_FREE_MB is the lane
     # fixture's stand-in inside tests/run.sh only, and env -i keeps it from reaching the run.
     local _ci_lane_env=(REIN_TEST_LANES="$lanes" REIN_TEST_LANES_AUTO="$lanes_auto" REIN_TEST_WALL_HINTS="$(_ci_wall_hints)")
     [[ -n "$shard" ]] && _ci_lane_env+=(REIN_TEST_SHARD="$shard")
+    [[ ${#only_suites[@]} -gt 0 ]] && _ci_lane_env+=(REIN_TEST_ONLY="${only_suites[*]}")
     # E-310 (D-091): the suite step's peak resident memory, by the OS's own accounting —
     # /usr/bin/time -l (macOS, bytes) or GNU -v (Linux, kB) into a file of its own, so the
     # suite's stderr stays the suite's. Neither → recorded as skipped, with the reason.
@@ -6096,8 +6133,12 @@ _ci_run() {
   # E-386: the unit layer belongs to shard 1 (tests/run.sh pins node_unit_test.sh there too).
   if [[ -n "$shard" && "${shard%%/*}" != "1" ]]; then
     _ci_step unit skip "shard ${shard} — the unit layer runs on shard 1"
+  elif [[ ${#only[@]} -gt 0 && ${#only_units[@]} -eq 0 ]]; then
+    _ci_step unit skip "--only names no unit file"
   elif [[ "$do_unit" -eq 1 && -f "${CI_WT}/tests/suites/node_unit_test.sh" ]]; then
-    if _ci_exec unit /usr/bin/env UNIT_COVERAGE=1 /bin/bash tests/suites/node_unit_test.sh; then
+    local -a _unit_env=(UNIT_COVERAGE=1)
+    [[ ${#only_units[@]} -gt 0 ]] && _unit_env=(UNIT_ONLY="${only_units[*]}")
+    if _ci_exec unit /usr/bin/env "${_unit_env[@]}" /bin/bash tests/suites/node_unit_test.sh; then
       unit_status="PASS"
     else
       unit_status="FAIL"; status="FAIL"
@@ -6116,6 +6157,8 @@ _ci_run() {
   local cargo_status="SKIPPED" c_pass=0 c_fail=0 c_skip=0
   if [[ "$cargo_applies" -eq 0 ]]; then
     :   # not a Rust project: no line, so a repository without Cargo.toml prints what it did before
+  elif [[ ${#only[@]} -gt 0 ]]; then
+    _ci_step cargo skip "--only"
   elif [[ "$do_suite" -eq 0 ]]; then
     _ci_step cargo skip "--unit-only"
   elif [[ "$do_unit" -eq 0 ]]; then
@@ -6160,7 +6203,7 @@ _ci_run() {
   # line. No flag or env var lifts it: `rein ci budget set --ruling D-###` is the only way up.
   # E-386: on a shard the budget runs once, on shard 1; its full_seconds and peaks describe a
   # part of the run, so they are recorded as "-" (absent) and never become a best or a drift.
-  if [[ "$do_suite" -eq 1 && "$do_unit" -eq 1 && -f "${CI_WT}/tests/tools/census.mjs" ]] \
+  if [[ "$do_suite" -eq 1 && "$do_unit" -eq 1 && ${#only[@]} -eq 0 && -f "${CI_WT}/tests/tools/census.mjs" ]] \
      && [[ -z "$shard" || "${shard%%/*}" == "1" ]] \
      && grep -q -- '--tier' "${CI_WT}/tests/run.sh" 2>/dev/null; then
     local _inv _fast_s0 _fast_rc=0 fast_s="-" budget_helper
@@ -6215,7 +6258,7 @@ _ci_run() {
   # baseline in the project tree when the committed one is missing or stale, so a fresh hosted
   # runner packs its lanes by measured time. Never from a shard, a dirty run or a FAIL; a
   # project without tests/tools/census.mjs gets no baseline and no line.
-  if [[ "$status" == "PASS" && -z "$shard" && "$dirty" -eq 0 && "$do_suite" -eq 1 && -f "${CI_WT}/tests/tools/census.mjs" ]]; then
+  if [[ "$status" == "PASS" && -z "$shard" && "$dirty" -eq 0 && ${#only[@]} -eq 0 && "$do_suite" -eq 1 && -f "${CI_WT}/tests/tools/census.mjs" ]]; then
     _ci_baseline "$sha"
   fi
 

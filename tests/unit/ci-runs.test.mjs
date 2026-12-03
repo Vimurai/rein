@@ -179,7 +179,7 @@ test("recordCiRunFromLog: every column populated; a truncated log records ERROR"
     writeFileSync(p, `${LOG}\n[ci] budget suites=45 fast_tier_seconds=37 full_seconds=418 peak_rss_mb=247 peak_sum_rss_mb=2140\n`);
     const row = db.prepare("SELECT * FROM ci_runs WHERE id = ?").get(recordCiRunFromLog(db, p));
     // E-443: budget_ruled_sha, like budget_ruling, is written only by `rein ci budget set`.
-    const empty = Object.entries(row).filter(([k, v]) => v === null && k !== "skip_reason" && k !== "budget_ruling" && k !== "budget_ruled_sha" && k !== "shard").map(([k]) => k);
+    const empty = Object.entries(row).filter(([k, v]) => v === null && k !== "skip_reason" && k !== "budget_ruling" && k !== "budget_ruled_sha" && k !== "shard" && k !== "only_suites").map(([k]) => k);
     assert.deepEqual(empty, [], `unpopulated columns: ${empty}`);
     assert.equal(existsSync(row.log_path), true);
 
@@ -462,6 +462,35 @@ test("a shard PASS never certifies: not its sha, not as an ancestor, never as a 
   const sid = recordCiRun(sdb, base({ sha: sha40("e"), shard: "1/4" }));
   const w = writeCiRecord(a.ai, sdb.prepare("SELECT * FROM ci_runs WHERE id = ?").get(sid));
   assert.deepEqual([w.written, w.reason], [false, "shard 1/4 certifies nothing"]);
+});
+
+// E-493 (D-184 r4): extends the shard test above — a run limited by `rein ci run --only` tests
+// part of the suite; rein ci status shows it as a dirty run is shown, and it never certifies.
+test("a --only PASS of one suite never certifies: not its sha, not as an ancestor, never as a team record", (t) => {
+  const { d, db, done } = freshDb();
+  try {
+    const { commit } = gitRepo(d);
+    const tested = commit("src/a.js", "1", "code");
+    const book = commit(".ai/TASKS.md", "done", "bookkeeping");
+    const log = [`[ci] sha=${tested} ref=HEAD dirty=0 started_at=2026-09-17T10:00:00Z`, "[ci] only sandbox_escape_test.sh",
+      "[ci] finished status=PASS duration_ms=1000 finished_at=2026-09-17T10:00:01Z"].join("\n");
+    assert.equal(parseCiLog(log).only_suites, "sandbox_escape_test.sh");
+    assert.equal(parseCiLog(log.replace("sandbox_escape_test.sh", "a b;c")).only_suites, "(unparseable)", "an unparseable list still marks the run partial (fail closed)");
+    const id = recordCiRun(db, parseCiLog(log));
+    const v = ciVerdict(db, tested);
+    assert.equal(v.kind, "DIRTY");
+    assert.match(shortLine(v, tested), /partial run \(--only sandbox_escape_test\.sh\) PASS, not a certification; run: rein ci run$/);
+    assert.equal(certifyingRunFor(db, d, tested).ok, false);
+    assert.equal(certifyingRunFor(db, d, book).ok, false, "a partial PASS on the ancestor does not carry a bookkeeping commit");
+    assert.equal(writeCiRecord(join(d, ".ai"), db.prepare("SELECT * FROM ci_runs WHERE id = ?").get(id)).written, false);
+    recordCiRun(db, base({ sha: tested, started_at: "2026-09-17T11:00:00Z" }));
+    assert.equal(ciVerdict(db, tested).kind, "PASS", "the full run certifies");
+  } finally { done(); }
+  const { a } = teamClones(t);
+  const sdb = getDb(a.ai);
+  const sid = recordCiRun(sdb, base({ sha: sha40("f"), only_suites: "x_test.sh" }));
+  const w = writeCiRecord(a.ai, sdb.prepare("SELECT * FROM ci_runs WHERE id = ?").get(sid));
+  assert.deepEqual([w.written, w.reason], [false, "a partial (--only) run certifies nothing"]);
 });
 
 test("ci-record census-stale: MISSING without a committed baseline, FRESH, then STALE past 30 full runs; silent without a census", () => {

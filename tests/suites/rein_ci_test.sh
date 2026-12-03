@@ -253,6 +253,36 @@ assert_status 0 "E-265.06h: outside a git repository is ERROR (exit 2)" test "$R
 OUT="$(_ci "$REPO" frobnicate)"; RC=$?
 assert_status 0 "E-265.06i: an unknown subcommand exits 2" test "$RC" -eq 2
 
+# ── E-493 (D-184 r4): extends E-265.6 — --only <unit file> reaches the unit runner ──
+UREPO="$(test_tmpdir ci-only-repo)"
+_mk_repo "$UREPO"
+mkdir -p "${UREPO}/tests/suites" "${UREPO}/tests/unit"
+cat > "${UREPO}/tests/suites/node_unit_test.sh" <<'USTUB'
+#!/usr/bin/env bash
+echo "PROBE_UNIT_ONLY=${UNIT_ONLY-unset} COVERAGE=${UNIT_COVERAGE-unset}"
+USTUB
+echo 'import "node:test";' > "${UREPO}/tests/unit/alpha.test.mjs"
+git -C "$UREPO" add -A
+git -C "$UREPO" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm "a unit file"
+OUT="$(_ci "$UREPO" run --only alpha)"; RC=$?
+assert_status 0 "E-493.03a: a --only run of one unit file exits 0 (rc=${RC})" test "$RC" -eq 0
+assert_contains "E-493.03b: the suite step is skipped (--only names no suite)" "--only names no suite" "$OUT"
+_ulog="$(ls -t "${FAKE_HOME}"/.rein/ci/logs/"$(git -C "$UREPO" rev-parse HEAD)"-*.log | head -1)"
+assert_status 0 "E-493.03c: the unit runner gets UNIT_ONLY=alpha.test.mjs and no coverage flag" \
+  grep -q "PROBE_UNIT_ONLY=alpha.test.mjs COVERAGE=unset" "$_ulog"
+assert_status 0 "E-493.03d: the log records the partial run" grep -qx "\[ci\] only alpha.test.mjs" "$_ulog"
+for _bad in "--shard 1/2" "--suite-only" "--unit-only"; do
+  # shellcheck disable=SC2086  # the flag pair is split on purpose
+  OUT="$(_ci "$UREPO" run --only alpha ${_bad})"; RC=$?
+  assert_status 0 "E-493.04: --only with ${_bad} is refused, exit 2 (rc=${RC})" test "$RC" -eq 2
+done
+# The real unit runner refuses a UNIT_ONLY entry that is a path or a glob (defence behind ci-only.mjs).
+for _bad in "../escape.test.mjs" "a*.test.mjs"; do
+  OUT="$(UNIT_ONLY="$_bad" bash "${REPO_ROOT}/tests/suites/node_unit_test.sh" 2>&1)"; RC=$?
+  assert_status 0 "E-493.05: node_unit_test.sh refuses UNIT_ONLY='${_bad}' (rc=${RC})" test "$RC" -eq 1
+  assert_contains "E-493.05b: …naming it" "UNIT_ONLY: '${_bad}' is not a unit file name" "$OUT"
+done
+
 # ── E-265.7: one run at a time per project ───────────────────────────────
 KEY="$(printf '%s' "$(git -C "$REPO" rev-parse --show-toplevel)" | cksum | awk '{print $1}')"
 LOCK="${FAKE_HOME}/.rein/ci/run-${KEY}.lock"
@@ -458,6 +488,7 @@ mkdir -p "${REPO}/tests" "${REPO}/.ai"
 cat > "${REPO}/tests/run.sh" <<'STUB'
 #!/usr/bin/env bash
 echo "── Suite: stub_test ──"
+echo "PROBE_ONLY=${REIN_TEST_ONLY-unset}"
 if [[ "$(cat stub_exit)" != 0 ]]; then
   echo "  ✗ stub assertion that fails on purpose"
   echo "SUITE_RESULT PASS=2 FAIL=1 SKIP=0"
@@ -536,6 +567,22 @@ assert_status 0 "E-266.05c: the dirty row is marked dirty=1" \
   test "$(_sql "SELECT dirty FROM ci_runs WHERE sha='${SHA_DIRTY}'")" = "1"
 rm -f "${REPO}/scratch.txt"
 
+# ── E-493 (D-184 r4): extends E-266.5 — a --only run is partial and certifies nothing ──
+mkdir -p "${REPO}/tests/suites"
+printf '#!/usr/bin/env bash\n' > "${REPO}/tests/suites/stub_test.sh"
+git -C "$REPO" add -A; _commit "a suite to name"
+SHA_ONLY="$(git -C "$REPO" rev-parse HEAD)"
+OUT="$(_ci run --only stub)"; RC=$?
+assert_status 0 "E-493.01a: a --only run of one passing suite exits 0" test "$RC" -eq 0
+assert_contains "E-493.01b: the runner is handed only the named suite" "PROBE_ONLY=stub_test.sh" "$OUT"
+OUT="$(_ci status --short)"; RC=$?
+assert_status 0 "E-493.01c: rein ci status has no certifying PASS for that sha (exit 2)" test "$RC" -eq 2
+assert_match "E-493.01d: --short shows it as a partial run, like a dirty run" \
+  "^DIRTY ${SHA_ONLY:0:7} .*partial run \(--only stub_test.sh\) PASS, not a certification; run: rein ci run$" "$OUT"
+OUT="$(_ci run --only no_such_suite)"; RC=$?
+assert_status 0 "E-493.02a: an unknown --only name exits 2" test "$RC" -eq 2
+assert_contains "E-493.02b: …and names the nearest match" "nearest: stub" "$OUT"
+
 # ── E-266.6: status — no row ─────────────────────────────────────────────
 echo "more" >> "${REPO}/stub_exit.note"; git -C "$REPO" add -A; _commit "untested"
 SHA_NONE="$(git -C "$REPO" rev-parse HEAD)"
@@ -551,9 +598,11 @@ assert_status 0 "E-266.06d: status --ref <unknown> exits 2" test "$RC" -eq 2
 # ── E-266.7: list ────────────────────────────────────────────────────────
 OUT="$(_ci list)"; RC=$?
 assert_status 0 "E-266.07a: list exits 0" test "$RC" -eq 0
-assert_status 0 "E-266.07b: list shows the three recorded runs" \
-  test "$(printf '%s\n' "$OUT" | grep -cE '^(PASS|FAIL|ERROR|SKIPPED) ')" = "3"
-assert_match "E-266.07c: newest first (the dirty run)" "^PASS    ${SHA_DIRTY:0:7} dirty" "$(printf '%s\n' "$OUT" | head -1)"
+# E-493: four — the --only run is recorded; the refused unknown name records nothing.
+assert_status 0 "E-266.07b: list shows the four recorded runs" \
+  test "$(printf '%s\n' "$OUT" | grep -cE '^(PASS|FAIL|ERROR|SKIPPED) ')" = "4"
+assert_match "E-266.07c: newest first (the --only run), marked" "^PASS    ${SHA_ONLY:0:7} only " "$(printf '%s\n' "$OUT" | head -1)"
+assert_match "E-266.07c2: then the dirty run" "^PASS    ${SHA_DIRTY:0:7} dirty" "$(printf '%s\n' "$OUT" | sed -n 2p)"
 OUT="$(_ci list -n 1)"
 assert_status 0 "E-266.07d: -n limits the rows" test "$(printf '%s\n' "$OUT" | wc -l | tr -d ' ')" = "1"
 OUT="$(_ci list -n x)"; RC=$?

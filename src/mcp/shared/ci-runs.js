@@ -74,10 +74,14 @@ export const CI_RESOURCE_COLUMNS = [
   // E-386 (D-135 r3, r6): "i/N" for one shard of a run (NULL = the full run — the only kind that
   // certifies), and the seconds the serial exclusive tail took.
   ["shard", "TEXT"], ["exclusive_seconds", "INTEGER"],
+  // E-493 (D-184 r4): the suites and unit files a `rein ci run --only` run was limited to
+  // (comma-separated; NULL = every one). A partial run never certifies.
+  ["only_suites", "TEXT"],
 ];
 
-// E-386: the rows that may certify a commit — neither a working-tree run nor one shard of a run.
-export const CERTIFYING_SQL = "dirty = 0 AND shard IS NULL";
+// E-386: the rows that may certify a commit — neither a working-tree run, nor one shard of a
+// run, nor a run limited by --only (E-493).
+export const CERTIFYING_SQL = "dirty = 0 AND shard IS NULL AND only_suites IS NULL";
 
 const COLUMNS = [
   "sha", "ref", "branch", "dirty", "status", "started_at", "finished_at", "duration_ms",
@@ -171,7 +175,8 @@ export function ciVerdict(db, sha) {
   const cert = verdictRun(db, sha) || latestCiRun(db, sha, { certifying: true });
   if (cert) return { kind: cert.status, row: cert };
   const any = latestCiRun(db, sha);
-  if (any && any.shard && !any.dirty) return { kind: "SHARD", row: any };
+  if (any && any.shard && !any.dirty && !any.only_suites) return { kind: "SHARD", row: any };
+  // E-493: a partial (--only) run is shown as a dirty run is: it certifies nothing.
   if (any) return { kind: "DIRTY", row: any };
   return { kind: "NONE", row: null };
 }
@@ -218,7 +223,11 @@ export function shortLine(verdict, sha, now = Date.now()) {
   const suite = r.suite_pass == null ? `${label} -` : `${label} ${r.suite_pass}/${r.suite_fail ?? 0}/${r.suite_skip ?? 0}`;
   const cargo = cv && !cv.only ? `, cargo ${cv.status}` : "";
   let line = `${verdict.kind} ${sha7} ${ageOf(r.started_at, now)} (${suite}, unit ${r.unit_status || "-"}${cargo}, leaked ${r.leaked ?? 0})`;
-  if (verdict.kind === "DIRTY") line += ` — dirty run ${r.status}, not a certification; run: rein ci run`;
+  if (verdict.kind === "DIRTY") {
+    line += r.only_suites
+      ? ` — partial run (--only ${r.only_suites})${r.dirty ? ", dirty," : ""} ${r.status}, not a certification; run: rein ci run`
+      : ` — dirty run ${r.status}, not a certification; run: rein ci run`;
+  }
   if (verdict.kind === "SHARD") line = `SHARD ${r.shard} ${line.slice("SHARD ".length)} — shard run ${r.status}, not a certification; run: rein ci run`;
   if (r.status === "SKIPPED") line += ` — skipped: ${r.skip_reason}`;
   return line;
@@ -254,6 +263,11 @@ export function parseCiLog(text, logPath = null) {
     if (line.startsWith("[ci] sha=")) {
       const kv = _kv(line.slice(5));
       Object.assign(run, { sha: kv.sha, ref: kv.ref, dirty: kv.dirty === "1", started_at: kv.started_at });
+    } else if (line.startsWith("[ci] only ")) {
+      // E-493: `[ci] only a_test.sh,b.test.mjs` — a partial run, never a certification.
+      // Fail closed: any such line marks the run partial, even one whose list does not parse.
+      const v = line.slice(10).trim();
+      run.only_suites = /^[A-Za-z0-9_.,-]{1,4000}$/.test(v) ? v : "(unparseable)";
     } else if (line.startsWith("[ci] shard ")) {
       // E-386: `[ci] shard i/N` — one shard of the run, never a certification.
       const m = line.slice(11).trim().match(/^([1-9][0-9]*)\/([1-9][0-9]*)$/);

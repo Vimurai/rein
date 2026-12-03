@@ -32,7 +32,7 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { getDbSeeded } from "../mcp/shared/state-db.js";
 import {
-  recordCiRunFromLog, ciVerdict, shortLine, listCiRuns, latestCiRun, failedSections,
+  recordCiRunFromLog, ciVerdict, CERTIFYING_SQL, shortLine, listCiRuns, latestCiRun, failedSections,
   pruneCiLogs, ageOf, certifyingRunFor, certifiedBy, ownRunWhy, ciAdopted, recordCiSkip, cargoView,
 } from "../mcp/shared/ci-runs.js";
 import { writeCiRecord, readCiRecord } from "../mcp/shared/ci-evidence.mjs";
@@ -102,7 +102,7 @@ export function censusBaselineAge(db, repo, sha) {
   const iso = text && (text.split("\n").find((l) => l.startsWith("CENSUS_RUN\t")) || "").split("\t")[1];
   if (!iso) return { state: "MISSING", runs: null };
   const runs = db.prepare(
-    "SELECT COUNT(*) AS n FROM ci_runs WHERE status = 'PASS' AND dirty = 0 AND shard IS NULL AND started_at > ?",
+    `SELECT COUNT(*) AS n FROM ci_runs WHERE status = 'PASS' AND ${CERTIFYING_SQL} AND started_at > ?`,
   ).get(iso).n;
   return { state: runs > CENSUS_BASELINE_STALE_RUNS ? "STALE" : "FRESH", runs };
 }
@@ -157,7 +157,7 @@ export function run(argv) {
       } else {
         const r = v.row;
         process.stdout.write([
-          `local CI: ${v.kind} ${r.sha.slice(0, 7)}${r.dirty ? " (dirty — not a certification)" : ""}${r.shard ? ` (shard ${r.shard} — not a certification)` : ""}`,
+          `local CI: ${v.kind} ${r.sha.slice(0, 7)}${r.dirty ? " (dirty — not a certification)" : ""}${r.shard ? ` (shard ${r.shard} — not a certification)` : ""}${r.only_suites ? ` (partial: --only ${r.only_suites} — not a certification)` : ""}`,
           `  ref:      ${r.ref || "-"}${r.branch ? ` (${r.branch})` : ""}`,
           `  started:  ${r.started_at} (${ageOf(r.started_at)})${r.duration_ms != null ? `, ${Math.round(r.duration_ms / 1000)}s` : ""}`,
           `  ${cargoView(r)?.only ? "cargo: " : "suite: "}   ${_suite(r)}, leaked ${r.leaked ?? 0}`,
@@ -189,7 +189,7 @@ export function run(argv) {
         const dur = r.duration_ms != null ? `${Math.round(r.duration_ms / 1000)}s` : "-";
         const spent = `L${r.lanes ?? "-"} ${r.peak_rss_mb != null ? `${r.peak_rss_mb}MB` : "-"}/${r.peak_sum_rss_mb != null ? `${r.peak_sum_rss_mb}MB` : "-"} ${r.suite_seconds != null ? `${r.suite_seconds}s` : "-"}`;
         process.stdout.write(
-          `${r.status.padEnd(7)} ${r.sha.slice(0, 7)} ${r.dirty ? "dirty" : r.shard ? r.shard.padEnd(5) : "     "} ` +
+          `${r.status.padEnd(7)} ${r.sha.slice(0, 7)} ${r.dirty ? "dirty" : r.only_suites ? "only " : r.shard ? r.shard.padEnd(5) : "     "} ` +
           `${(r.branch || r.ref || "-").padEnd(28)} ${ageOf(r.started_at).padEnd(8)} ${dur.padStart(6)} ${spent.padStart(21)}  ${_suite(r)}\n` +
           (r.slowest_json ? `        slowest: ${_slowest(r)}\n` : ""));
       }

@@ -3,11 +3,6 @@
 ## Architect
 - [ ] P-54: Rule tier-based model routing per D-171 r2 (after E-470 merges): take the cost baseline (one ordinary Tier 2 task, usage by session as Claude Code reports it), then write the ruling and the E-## task for Tier 1 routing by subagent with a set model, with the escalation rule and the Tier …
 
-## Engineer
-- [ ] E-491: Build the built-in CI exclusion per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 6 (D-184 r1, r2): `engineerSettings` adds `rein ci run` and `rein ci run *` to `sandbox.excludedCommands` and to `permissions.ask` for every project, with or without a profile file, so …
-- [ ] E-492: Add the profile for all projects per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 7 (D-184 r3): `~/.rein/roles/sandbox.engineer.json`, same schema, same validators and same refusals as the per-project file, read first and merged before it at every launch; `rein sand…
-- [ ] E-493: Add a filter to `rein ci run` per .ai/blueprints/sandbox-profile.md §Revision 2026-12-02 Component 8 (D-184 r4): `rein ci run --only <name>` (repeatable) runs only the named bash suites or unit test files, in the same worktree layout, and works with `--dirty`. A filtered run is recorde…
+191 closed tasks are not listed. Print one with: rein task show <id>
 
-188 closed tasks are not listed. Print one with: rein task show <id>
-
-4 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>
+1 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>

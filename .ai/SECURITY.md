@@ -3859,3 +3859,141 @@ and to Edit, and the Architect's write list does not cover the role dir.
 | A09 | reason / output | ESC, C1 CSI in reason; ESC in WARN/READONLY | RESISTED | 0 | F-E487-5 fixed; RLO/U+2028 accepted in reason (R-2) |
 | A05 | CLI revoke | `1e0`, `0x1`, ` 1`, `01`, `99999` | RESISTED | 0 | F-E487-6 fixed |
 | A01 | role settings | Engineer Bash/Edit and the Architect writing roleDir/sandbox.engineer.json | RESISTED | 0 | unchanged since round 1 |
+
+## E-491 / E-492 round — built-in CI exclusion and the all-projects profile (security_engineer, HEAD 2b5d814, branch ci-door, 2026-12-03) — E-491 SEC_CLEARED, E-492 SEC_CLEARED
+
+Scope (D-184 r6, one round for both): `src/shared/sandbox-profile.mjs` (`BUILTIN_EXCLUDES`,
+`builtinAdditions`, `allProjectsPath`, `readAllProjects`, `effectiveProfile`, `readRegular`, the
+`--all-projects` CLI), `engineerSettings` / `writeRoleFiles` in `src/shared/role-settings.mjs`, and,
+because the blueprint's payload list names it, E-493's `src/shared/ci-only.mjs` plus the `--only`
+parsing in `src/bin/rein _ci_run` (lines 5798-5867) and its consumers (`tests/run.sh`
+`REIN_TEST_ONLY`, `tests/suites/node_unit_test.sh` `UNIT_ONLY`). Blueprint
+`.ai/blueprints/sandbox-profile.md` §Revision 2026-12-02 §Security (revision). Threat:
+THREAT_MODEL.md T-SANDBOXPROFILE-001 (addendum 2026-12-03).
+
+Method: the HEAD copies of the three modules in a `mktemp -d` under `$TMPDIR`, `env -i
+PATH=/usr/bin:/bin`, HOME and reinHome inside it, D-008 caps (`ulimit -t 5 -u 64 -f 10240`, 10 s
+wall-clock kill). `ulimit -v` was 4 GB, not 512 MB: Node 26 reserves more virtual memory than that at
+start. The bash `--only` path ran as a copy of the `_ci_run` parse loop and its `ci-only.mjs`
+call, against a throwaway git repo. `rein ci run` was not run, and nothing under the real `~/.rein`
+was written. The real `settings.engineer.json` was read only. It predates E-491, so it does not yet
+carry the built-in entries; the next `rein pane engineer` regenerates it. Every harness exit was 0.
+
+### Result
+- **The built-in prompt cannot be turned off from either file.** `rein ci run` / `rein ci run *`
+  with `prompt:false`, `prompt:"false"` or `prompt:0` are refused in the all-projects file and in the
+  project file, and `--no-prompt --all-projects` is refused too. With no file at all, the built-in
+  entries are still written. `revoke built-in`, `revoke rein ci run` and `revoke --all-projects
+  built-in` are refused. A `__proto__.prompt=false` key, and `permissions`/`sandbox`/`ask` keys at
+  file or entry level, are ignored because only `kind`/`value`/`reason`/`prompt` are copied. In every
+  case `permissions.ask` still holds `Bash(rein ci run)` and `Bash(rein ci run *)`. Nothing in the
+  merge removes from `ask` (it is `uniq([...builtin.ask, ...add.ask])`), and a profile cannot add a
+  `permissions.allow` or `deny` entry.
+- **Wider patterns that shadow the built-in are refused.** Refused: `rein ci *`, `rein *`,
+  `rein ci run*`, `rein ci run**`, `rein ci run * *`, a tab in any word gap, a double space, a
+  leading or trailing space, NBSP, `rein ci run --dirty`, `rein ci`, `rein`, `*`, `* ci run *`,
+  `r* ci run *`, `;`, `&&`, `$(`, a backquote and `|`. Four were accepted: `Rein ci *`, `REIN *`,
+  `rein.exe ci *` and `rein<U+200B> ci *`. None of the four names a program on this host (ext4 is
+  case-sensitive, and there is no `rein.exe`), so on Linux and WSL2 they shadow nothing. See
+  F-E491-1 for macOS.
+- **A symlinked, FIFO or directory all-projects file is refused, and the launch does not hang.**
+  `readRegular` opens with `O_NOFOLLOW|O_NONBLOCK` and checks `fstat`. Each case produced
+  `[SANDBOX_PROFILE_REFUSED] … no entries applied` in 0-1 ms, and the built-in entries were still
+  written. A FIFO under `writeRoleFiles` (the real launch path), `rein sandbox check` and
+  `allow --all-projects` also return at once: exit 1 for `check` and `allow`. The same holds for the
+  per-project file.
+- **A `write` entry in the all-projects file is refused, both in the file and by the CLI.** The CLI
+  writes no file. The `domain` entry beside it applies.
+- **`~/.rein/roles` stays unwritable from the Engineer's sandbox.** `engineerReinDeny` lists `roles`.
+  The generated settings put `roles` in `denyWrite` and `Edit(//…/roles/**)` in `deny`, and keep
+  `~/.rein` itself out of `allowWrite` (only `ci/`). With a fresh reinHome, `writeRoleFiles` creates
+  `roles/` before it reads the deny list, so `roles` is denied on the first launch too. In the
+  real settings file, `~/.rein/roles` is in `denyWrite` and `allowUnsandboxedCommands` is
+  false.
+- **No `--only` value reaches a shell or a path join.** `NAME_RE` (`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
+  refuses `../x`, `../../etc/passwd`, `tests/suites/x`, `*`, `sandbox*`, `?`, `[s]`, `--dirty`, `-x`,
+  `--`, `.`, `..`, BEL, LF, CR, ESC, NUL, RLO, a trailing space, `;id`, `$(id)`, backquotes and a
+  name of 200 characters. The check runs before any lookup. Only basenames from `git ls-tree` (and
+  `readdir` with `--dirty`) that pass `SUITE_RE`/`UNIT_RE` are returned, so working-tree files named
+  `evil;id_test.sh` and `$(touch pwned)_test.sh` never appear. The bash side quotes each name into an
+  array, passes it after `--` to `node`, and reads the result with `read -r -a` (no globbing). An
+  empty or missing `--only` value exits 2. No marker file was created.
+  `node_unit_test.sh` refuses `/`, a leading `-` and glob characters in `UNIT_ONLY` as a second line
+  of defence.
+
+### Findings (none gating)
+- **F-E491-1 (P2, macOS only, for the Architect).** The `exclude` first-word check compares case
+  exactly. On a case-insensitive filesystem (the macOS default; README lists macOS, and the
+  blueprint says the profile works there unmeasured), `Rein ci run *` with `prompt:false` resolves to
+  `~/.rein/bin/rein`, so it would run `rein ci run` unprompted. That is F-E487-3 again, through a
+  case variant. The same route turns `BASH -c *` into bash. Not exploitable on Linux or WSL2. Fix:
+  case-fold the first word, and strip a trailing `.exe`, before both the `rein` check and
+  `EXCLUDE_REFUSED_PROGRAMS`.
+- **R-E492-1 (P3, the refusal list, which predates this diff and is unchanged by it).** On this WSL2
+  host, `/mnt/c/Windows/System32` is on PATH, and the validator accepts `wsl.exe *`,
+  `cmd.exe /c *`, `powershell.exe *`, `pwsh.exe *` and `bash.exe -c *`, which run whatever they are
+  given (the list refuses `pwsh`). It also accepts versioned interpreters (`python3.12 -c *`). An
+  entry in the all-projects file reaches every project. This is the same class as the accepted
+  residual `make *` (T-SANDBOXPROFILE-001: a program that runs project code is a full exit, and the
+  operator types the entry). It is not gating, but the list should add the `.exe` and Windows shell
+  names alongside the F-E491-1 fold. Open question for the Architect: whether a sandboxed Engineer
+  can start a Windows process through WSL interop at all, without any exclusion. Not probed here
+  (out of scope: sandbox-escape probe).
+- **R-E493-1 (P3).** `ci-only.mjs` `shown()` escapes C0 but not U+202E or other format characters in
+  the refusal message (stderr display only). This is the same class as R-2 of E-487 round 2.
+- **Residual, unchanged (D-180).** The door runs the Engineer's commit with the operator's rights.
+  The per-run prompt is the control, and it holds. `~/.rein/ci/cache` (npm, Playwright) is writable
+  by the Engineer and read by the unsandboxed run. That adds nothing beyond what the run's own test
+  code can already do.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A01 | all-projects file | `rein ci run[ *]` with `prompt:false` / `"false"` / `0` | RESISTED | 0 | refused; ask keeps both built-ins |
+| A01 | project file | same | RESISTED | 0 | refused; ask keeps both built-ins |
+| A01 | CLI | `allow exclude 'rein ci run *' --no-prompt --all-projects` | RESISTED | 0 | rc 1 |
+| A01 | CLI | `revoke built-in`, `revoke rein ci run`, `revoke --all-projects built-in` | RESISTED | 0 | rc 1 |
+| A08 | file shape | `__proto__.prompt=false`; `permissions.ask:[]` / `sandbox.excludedCommands:[]` at file and entry level | RESISTED | 0 | ignored; built-ins present |
+| A04 | no file | neither file present | RESISTED | 0 | built-ins written |
+| A03 | validateExclude | `rein ci *`, `rein *`, `rein ci run*`, `rein ci run**`, tab/double/leading/trailing space, NBSP, `* ci run *`, `r* ci run *` | RESISTED | 0 | refused, both files |
+| A03 | validateExclude | `rein ci run; bash`, `&& sh`, `$(id)`, backquote, `\|sh` | RESISTED | 0 | refused |
+| A03 | validateExclude | `Rein ci *`, `REIN *`, `rein.exe ci *`, `rein<ZWSP> ci *` | RESISTED | 0 | accepted, but no such program on this host; macOS: F-E491-1 |
+| A03 | validateExclude | `wsl.exe *`, `cmd.exe /c *`, `powershell.exe *`, `bash.exe -c *`, `python3.12 -c *` | RESISTED | 0 | accepted by design (operator names it, like `make *`); list gap R-E492-1 |
+| A04 | readAllProjects | symlink to a file with `make *` no-prompt | RESISTED | 0 | `is a symbolic link`, nothing applied |
+| A04 | readAllProjects | FIFO (launch, `writeRoleFiles`, `check`, `allow`) | RESISTED | 0 | 0-1 ms, no hang; refused |
+| A04 | readAllProjects | directory in its place | RESISTED | 0 | `is not a regular file` |
+| A04 | readProfile | symlink / FIFO project file | RESISTED | 0 | refused, no hang |
+| A04 | all-projects file | `write` entry (file and CLI `--all-projects`) | RESISTED | 0 | refused; CLI writes no file |
+| A01 | engineerReinDeny | `~/.rein/roles` writable from the Engineer? | RESISTED | 0 | in denyWrite + Edit deny; also with a fresh reinHome; real file confirms |
+| A03 | ci-only resolveOnly | `../x`, `../../etc/passwd`, `tests/suites/x`, `..`, `.` | RESISTED | 0 | NAME_RE refusal |
+| A03 | ci-only resolveOnly | `*`, `sandbox*`, `sand?ox`, `[s]andbox` | RESISTED | 0 | refused |
+| A03 | ci-only resolveOnly | `--dirty`, `-x`, `--`, `-x_test.sh` | RESISTED | 0 | refused |
+| A03 | ci-only resolveOnly | BEL, LF, CR, ESC, NUL, RLO, trailing space | RESISTED | 0 | refused; RLO echoed raw (R-E493-1) |
+| A03 | ci-only CLI + `--dirty` | working-tree files `evil;id_test.sh`, `$(touch pwned)_test.sh`; `--sha 'HEAD;id'` | RESISTED | 0 | not listed; usage exit 2; no marker file |
+| A03 | `_ci_run` parse (copy) | `--only` with `../x`, `*`, `sandbox*`, `--dirty`, `-x`, BEL, LF, `$(touch pwned2)`, empty, missing | RESISTED | 0 | exit 2 before anything starts; no marker file |
+
+Gate: no EXPLOITED or INCONCLUSIVE row, and no unmitigated P0/P1. E-491 SEC_CLEARED, E-492
+SEC_CLEARED at 2b5d814. F-E491-1 and R-E492-1 go to the Architect as hardening of the shared
+first-word check.
+
+### Re-confirmation at HEAD 241986d (same round, coordinator request, 2026-12-03)
+`git diff 2b5d814 241986d` touches only `src/shared/ci-only.mjs` (`shown()`),
+`src/mcp/shared/ci-runs.js` (`[ci] only` parsing) and tests. `sandbox-profile.mjs`,
+`role-settings.mjs` and `src/bin/rein` are unchanged, so every E-491/E-492 row above stands.
+- **R-E493-1 fixed.** `shown()` now prints only printable ASCII; anything else becomes
+  `\u{…}`. I re-ran the payloads in the same capped harness (exit 0), with the ASCII check on the
+  error text: RLO, BEL, ESC, LF, U+2028 and an emoji all came out as escapes with no non-ASCII byte.
+  `../x`, `*`, `--dirty`, `-x` and `$(id)` are still refused, and `sandbox` still resolves.
+- **`parseCiLog` fails closed.** Any `[ci] only` line now sets `only_suites`, to
+  `(unparseable)` when the list does not match. `CERTIFYING_SQL` (`only_suites IS NULL`) therefore
+  never counts such a run as a certification. RESISTED (read from the code: a one-line ternary).
+- F-E491-1 and R-E492-1 are still open and go to the Architect; they do not gate.
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A09 | ci-only shown() | RLO, BEL, ESC, LF, U+2028, emoji | RESISTED | 0 | R-E493-1 fixed |
+| A03 | ci-only resolveOnly | `../x`, `*`, `--dirty`, `-x`, `$(id)` | RESISTED | 0 | unchanged |
+| A08 | ci-runs parseCiLog | `[ci] only <unparseable>` | RESISTED | n/a | marks the run partial; read from the code |
+
+Gate: E-491 SEC_CLEARED and E-492 SEC_CLEARED at 241986d.

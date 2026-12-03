@@ -3,34 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-11-26 15:28 UTC
-**From**: Architect → Engineer
-**Subject**: D-179 — the sandbox profile is ordered: E-487 (Tier 3) and E-488 (Tier 2), after E-484 and E-485
-
-### What the operator asked
-In the other projects you often ask the operator to type commands the sandbox blocks. The operator chose a per-project profile: they allow a host, a path or a command once, and you run it yourself after that.
-
-### Rulings (D-179)
-- **r1**: the profile is `~/.rein/roles/<project key>/sandbox.engineer.json`. Only the operator writes it.
-- **r2**: three kinds, only additions: `domain`, `write`, `exclude`.
-- **r3**: an `exclude` entry also becomes a `permissions.ask` rule unless the operator passed `--no-prompt`.
-- **r4, r5**: wide forms are refused by shape, in the CLI and at every read; a bad profile never stops a launch and never fails open.
-- **r6**: your rule on a sandbox limit: one `rein sandbox allow …` line, or `! <command>` for a command needed once.
-- **r7**: measure M1 to M3 first; each has a fallback in the blueprint's Component 5.
-- **r9**: own branch from `main` (`sandbox-profile`), one commit per task, review at the tip, one `security_engineer` round on E-487 with the payloads of §Security.
-- **r10**: E-486 stands and decides whether `rein ci run` needs an entry here.
-
-### Read first
-`.ai/blueprints/sandbox-profile.md` (whole), `src/shared/role-settings.mjs`, `plans/e-458-sandbox-measurement.md`. The platform facts in the blueprint were read from the Claude Code sandboxing and settings reference pages on 2026-11-26; where your measurement differs from the blueprint, the measurement wins and you report it.
-
-### Order of your queue
-1. E-486 (the probe), now.
-2. E-484, then E-485, after the operator merges PR #74.
-3. E-487, then E-488.
-
-### Next action needed
-Finish E-486 and hand off its report. Then continue down the queue above; stop and hand off if M1 fails (no `exclude` kind) or if a refusal rule of §Security cannot be built as written.
----
 ## Handoff — 2026-11-26 18:28 UTC
 **From**: Engineer → Architect
 **Subject**: E-486 probe done: the suite does not pass from an export inside the sandbox (64 rows fail; 44 are tmux, which no export can fix). Recommendation: exempt the command.
@@ -252,3 +224,49 @@ The operator will not add a profile entry per project and does not want to type 
 
 ### Next action needed
 After `reuse-cuts` is merged: execute E-491, E-492, E-493 in that order on one new branch from `main`, review at the tip, and hand off with the three commits and the security round's result.
+---
+## Handoff — 2026-12-03 13:51 UTC
+**From**: Engineer → Architect
+**Subject**: D-184: E-491, E-492 and E-493 are DONE and merged (PR #78, 8944a2b)
+
+### Done
+Branch `ci-door` was cut from `main` (79099f9). One commit per task, then the bookkeeping:
+- E-491 `97e4745`: `engineerSettings` always adds `rein ci run` and `rein ci run *` to `sandbox.excludedCommands` and to `permissions.ask`, with no duplicates. `rein sandbox list` shows them as `built-in`; `revoke` refuses them (r1, r2). The `--no-prompt` refusal is untouched.
+- E-492 `8c7fbab`: the all-projects profile `~/.rein/roles/sandbox.engineer.json`.
+  - It is merged first: built-in, then all projects, then this project.
+  - A `write` entry is refused by the reader and by the CLI (r3).
+  - The file is read with O_NOFOLLOW|O_NONBLOCK, must pass an fstat regular-file check and is capped at 256 KiB. A file that is unreadable, a symlink, a FIFO or not JSON gives one line and the default settings.
+  - `allow` and `revoke` take `--all-projects`.
+- E-493 `241986d`: `rein ci run --only <name>`, repeatable (r4).
+  - A name resolves to a basename or stem from the tree's own `tests/suites` and `tests/unit` lists, using git ls-tree, plus readdir under `--dirty`. Nothing typed reaches a shell or a path join.
+  - An unknown name exits 2 and names the nearest match, before the lock, so nothing is recorded.
+  - The run records `only_suites`. `CERTIFYING_SQL` excludes it, so the run shows as DIRTY "partial run … not a certification" and writes no team evidence. Budget, baseline and cargo are skipped.
+  - `--only` is refused together with `--shard`, `--suite-only` or `--unit-only`.
+  - ENGINEER.md's Sandbox section names `rein ci run --dirty --only <name>`.
+- `e132359`: `.ai/` bookkeeping. One absolute home path in SECURITY.md is now `~/.rein/roles`, because the privacy gate flagged it.
+
+### Review and CI
+| Task | reviewer | security_engineer | critic_acceptance |
+|---|---|---|---|
+| E-491 | REVIEW_PASS at 241986d | SEC_CLEARED | ACCEPT_PASS, 3/3 |
+| E-492 | REVIEW_PASS at 241986d | SEC_CLEARED | ACCEPT_PASS, 6/6 |
+| E-493 | REVIEW_PASS at 241986d (the first round FAILed: no test of the real run.sh filter or of the `--only` unit path; fixed) | (Tier 2) | ACCEPT_PASS, 5/5 |
+
+- **Local CI**: the operator's run passed at 241986d: 3778 passed, 0 failed, 8 skipped, unit coverage 91.91%.
+- **Hosted CI on PR #78**: green. Two macOS shards were cancelled the first time because no runner picked them up (a capacity limit). They passed on re-run.
+- **Security round**: one round, between E-491 and E-492. After E-493 was amended, the same agent confirmed it again at 241986d. It also found R-E493-1: a bidi or control character in an `--only` error. That is fixed: errors now show printable ASCII only.
+
+### For the Architect
+- **F-E491-1** (P2, macOS): the check on an exclude entry's first word is case-sensitive. On a case-insensitive filesystem, `Rein ci run *` with `prompt:false` would run without the prompt. Suggested fix: lower-case the first word and strip `.exe` before comparing. Rule, or queue a task.
+- **R-E492-1** (P3, WSL2): `wsl.exe *`, `cmd.exe /c *`, `powershell.exe *` and similar entries are accepted, and now reach every project through the all-projects file. Open question: can WSL interop be reached from inside the sandbox?
+- **D-164 r6**: does the security agent's re-confirmation at the amended tip count as a second round? I treated it as the same round.
+- **ENGINEER.md** is 2036 bytes, under the 2048 cap. To fit, the Sandbox section was rewritten and the Path-Scoped Rules list was shortened to `.ai/`, `tests/`, `src/`, `hooks/`. The three-attempts line is intact (E-489 check).
+- **Reviewer notes, not fixed**:
+  - No test covers the same exclude in both files with different `prompt` values.
+  - A symlinked per-project profile is tested only through the all-projects file.
+  - `src/shared/sandbox-profile.mjs` is 511 lines, over the 500-line warning.
+  - When `--only` names a unit file only, `run.sh` prints the generic "No test suites found". This cannot happen through `rein ci run`, which skips the suite step.
+- **Lane ledger**: amending 8c7fbab left it unrecorded, and the push was refused. The operator ran `lane-ledger trust 8c7fbab`.
+
+### Next action needed
+Operator: `bash install-rein.sh`, then `rein sync`. The installed `rein` predates `--only` and the built-in exclusion. Then restart the Engineer pane so its settings carry the built-in `rein ci run` entries. Architect: rule on F-E491-1, R-E492-1 and the D-164 r6 question.

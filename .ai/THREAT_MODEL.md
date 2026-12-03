@@ -1291,3 +1291,15 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   outside `~/.rein`; validation at every read with symlinks resolved; refused entries dropped.
 - **Residual:** any `exclude` of a program that runs project code (`make *`, `npm run *`) is a full
   exit, by design (§Security "What the validator cannot see"); the prompt is the control.
+- **Addendum 2026-12-03 (E-491/E-492 round, HEAD 2b5d814).** New boundary:
+  `~/.rein/roles/sandbox.engineer.json`, the all-projects file (D-184 r3). It is read first at every
+  launch, uses the same validator, and refuses `write`. It lives in the Engineer's `denyWrite`
+  (`roles`). It is opened `O_NOFOLLOW|O_NONBLOCK` and must be a regular file, so a symlink, FIFO or
+  directory is refused without a hang. The built-in `rein ci run` / `rein ci run *` entries
+  (D-184 r1) are always in `excludedCommands` and `permissions.ask`, and neither file can remove
+  them or turn off their prompt. New threat: an exclude entry in that file reaches every project.
+  Open items: F-E491-1, a case-variant first word (`Rein ci run *`, `BASH -c *`) that passes the
+  validator and would resolve on case-insensitive macOS; and R-E492-1, Windows interop shells
+  (`wsl.exe`, `cmd.exe`, `powershell.exe`, `bash.exe`) on WSL2 that the refusal list misses.
+  Unmeasured: whether a sandboxed Engineer can start a Windows process through WSL interop with no
+  exclusion at all.

@@ -181,6 +181,8 @@ export function writeCiRecord(aiDir, row, opts = {}) {
   // E-386: nor does one shard — and a client that predates the shard field would read a
   // record as a certification of the whole commit, so a shard is never written at all.
   if (row.shard) return { written: false, reason: `shard ${row.shard} certifies nothing`, warnings };
+  // E-493: nor does a run limited by --only.
+  if (row.only_suites) return { written: false, reason: "a partial (--only) run certifies nothing", warnings };
   // E-379 (security P2-4): the host names a personal device; it is recorded only when
   // .ai/team.json says `"ci_record_host": true`, and is "-" otherwise.
   const rec = ciRecordFromRow(row, { runner: gitEmail(aiDir), ...(team.ci_record_host === true ? { host: hostname() } : {}), ...opts });

@@ -14,11 +14,14 @@
 // into a JSON settings file, never into a shell line.
 //
 // Usage (bin/rein `sandbox` passes --ai-dir):
-//   node sandbox-profile.mjs --ai-dir <dir> list | check | revoke <n>
-//   node sandbox-profile.mjs --ai-dir <dir> allow domain|write|exclude <value> --reason <text> [--no-prompt]
+//   node sandbox-profile.mjs --ai-dir <dir> list | check | revoke [--all-projects] <n>
+//   node sandbox-profile.mjs --ai-dir <dir> allow domain|write|exclude <value> --reason <text> [--no-prompt] [--all-projects]
+//
+// D-184 r3 (§Revision 2026-12-02 Component 7): ~/.rein/roles/sandbox.engineer.json holds the
+// entries for all projects: the same schema and refusals, no `write` entry, read first.
 //   [--rein-home <abs>]  (default ~/.rein)
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, constants as FS, existsSync, fstatSync, mkdirSync, openSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +30,8 @@ import { ENGINEER_DOMAINS, ENGINEER_REIN_WRITABLE, projectRoot, roleDir } from "
 export const PROFILE_FILE = "sandbox.engineer.json";
 export const PROFILE_VERSION = 1;
 export const PROFILE_MAX = 64;
+/** A profile larger than this is not read (64 entries of at most ~400 bytes each fit well within). */
+const PROFILE_MAX_BYTES = 256 * 1024;
 export const KINDS = ["domain", "write", "exclude"];
 
 /** First words an `exclude` pattern may not start with (§Security): each runs whatever it is given. */
@@ -40,8 +45,11 @@ export const EXCLUDE_REFUSED_PROGRAMS = new Set([
   ".", "source", "nohup", "timeout", "nice", "ionice", "setsid", "stdbuf", "chroot", "unshare", "nsenter",
   "watch", "time", "strace", "ltrace", "flock", "busybox", "awk", "gawk", "mawk", "lua", "tclsh", "pwsh",
 ]);
+/** D-184 r1, r2 (sandbox-profile.md §Component 6): the built-in entries. engineerSettings writes
+ *  them for every project, profile or not; they always prompt and are not revocable. */
+export const BUILTIN_EXCLUDES = Object.freeze(["rein ci run", "rein ci run *"]);
 /** D-180 r2: the one `rein` exception (E-486: the suite cannot be green inside the sandbox). */
-export const EXCLUDE_REIN_ALLOWED = new Set(["rein ci run", "rein ci run *"]);
+export const EXCLUDE_REIN_ALLOWED = new Set(BUILTIN_EXCLUDES);
 /** Shell and git start-up files a `write` entry may never name (§Security). */
 const STARTUP_FILES = new Set([
   ".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile", ".zshrc", ".zshenv", ".zprofile",
@@ -182,6 +190,8 @@ export function validateEntry(entry, opts = {}) {
     if (kind === "exclude" && entry.prompt === false && EXCLUDE_REIN_ALLOWED.has(value)) {
       return { ok: false, rule: "'rein ci run' always prompts (D-180 r3): it runs the Engineer's commit with your rights" };
     }
+    // D-184 r3: a path that is safe to open in one project is not safe in all.
+    if (kind === "write" && opts.allProjects) return { ok: false, rule: "a write entry is refused in the all-projects file: add it per project" };
     const rule = kind === "domain" ? validateDomain(value) : kind === "write" ? validateWrite(value, o) : validateExclude(value);
     return rule ? { ok: false, rule } : { ok: true, rule: null };
   } catch (e) {
@@ -193,11 +203,31 @@ export function profilePath(project, reinHome = join(homedir(), ".rein")) {
   return join(roleDir(project, reinHome), PROFILE_FILE);
 }
 
+/** The all-projects file (D-184 r3): beside the project role dirs, in the Engineer's denyWrite. */
+export function allProjectsPath(reinHome = join(homedir(), ".rein")) {
+  return join(reinHome, "roles", PROFILE_FILE);
+}
+
+/** The file's text: a regular file only, never through a symlink, never blocking on a FIFO. */
+function readRegular(path) {
+  const fd = openSync(path, FS.O_RDONLY | FS.O_NOFOLLOW | FS.O_NONBLOCK);
+  try {
+    const st = fstatSync(fd);
+    if (!st.isFile()) throw Object.assign(new Error("not a regular file"), { code: "NOTFILE" });
+    if (st.size > PROFILE_MAX_BYTES) throw Object.assign(new Error("too large"), { code: "TOOBIG" });
+    return readFileSync(fd, "utf8");
+  } finally { closeSync(fd); }
+}
+
 /** Read the raw file: { doc } or { error }. No file: an empty profile. */
 function readRaw(path) {
   let text;
-  try { text = readFileSync(path, "utf8"); } catch (e) {
-    return e.code === "ENOENT" ? { doc: null } : { error: `cannot be read (${e.code || e.message})` };
+  try { text = readRegular(path); } catch (e) {
+    if (e.code === "ENOENT") return { doc: null };
+    if (e.code === "ELOOP") return { error: "is a symbolic link" };
+    if (e.code === "NOTFILE") return { error: "is not a regular file" };
+    if (e.code === "TOOBIG") return { error: `is larger than ${PROFILE_MAX_BYTES} bytes` };
+    return { error: `cannot be read (${e.code || e.message})` };
   }
   let doc;
   try { doc = JSON.parse(text); } catch { return { error: "is not valid JSON" }; }
@@ -212,9 +242,32 @@ function readRaw(path) {
  * @returns {{ entries: object[], refused: {n:number, rule:string}[], lines: string[], all: object[], error?: string }}
  */
 export function readProfile(project, reinHome = join(homedir(), ".rein"), opts = {}) {
+  return readProfileAt(profilePath(project, reinHome), { ...opts, project, reinHome }, "");
+}
+
+/** The all-projects file, read as a profile; its lines say "all projects". Never throws. */
+export function readAllProjects(reinHome = join(homedir(), ".rein"), opts = {}) {
+  return readProfileAt(allProjectsPath(reinHome), { ...opts, reinHome, allProjects: true }, "all projects ");
+}
+
+/**
+ * Built-in, all projects, this project (D-184 r3): the all-projects entries first. Each entry
+ * carries its origin. The settings merge removes a value present twice. Never throws.
+ */
+export function effectiveProfile(project, reinHome = join(homedir(), ".rein"), opts = {}) {
+  const a = readAllProjects(reinHome, opts);
+  const p = readProfile(project, reinHome, opts);
+  return {
+    entries: [...a.entries.map((e) => ({ ...e, origin: "all projects" })), ...p.entries.map((e) => ({ ...e, origin: "this project" }))],
+    lines: [...a.lines, ...p.lines],
+    allProjects: a,
+    project: p,
+  };
+}
+
+function readProfileAt(path, o, label) {
   const out = { entries: [], refused: [], lines: [], all: [] };
   try {
-    const path = profilePath(project, reinHome);
     const raw = readRaw(path);
     if (raw.error) {
       out.error = raw.error;
@@ -223,7 +276,6 @@ export function readProfile(project, reinHome = join(homedir(), ".rein"), opts =
     }
     if (!raw.doc) return out;
     out.all = raw.doc.entries;
-    const o = { ...opts, project, reinHome };
     raw.doc.entries.forEach((e, i) => {
       const n = i + 1;
       const v = n > PROFILE_MAX ? { ok: false, rule: `more than ${PROFILE_MAX} entries` } : validateEntry(e, o);
@@ -232,18 +284,18 @@ export function readProfile(project, reinHome = join(homedir(), ".rein"), opts =
       if (e.kind === "exclude") entry.prompt = e.prompt !== false;
       out.entries.push(entry);
       if (e.kind === "write" && !existsSync(e.value)) {
-        out.lines.push(`[SANDBOX_PROFILE_WARN] entry ${n}: ${clean(e.value)} does not exist; the sandbox skips it until it does`);
+        out.lines.push(`[SANDBOX_PROFILE_WARN] ${label}entry ${n}: ${clean(e.value)} does not exist; the sandbox skips it until it does`);
       }
     });
     if (out.entries.length || out.refused.length) {
       const c = (k) => out.entries.filter((e) => e.kind === k).length;
       const prompts = out.entries.filter((e) => e.kind === "exclude" && e.prompt).length;
-      out.lines.unshift(`[SANDBOX_PROFILE] ${out.entries.length} entries: ${c("domain")} domain, ${c("write")} write, ${c("exclude")} exclude (${prompts} prompts)`);
+      out.lines.unshift(`[SANDBOX_PROFILE] ${label ? label.trim() + ": " : ""}${out.entries.length} entries: ${c("domain")} domain, ${c("write")} write, ${c("exclude")} exclude (${prompts} prompts)`);
     }
-    for (const r of out.refused) out.lines.push(`[SANDBOX_PROFILE_REFUSED] entry ${r.n}: ${clean(r.rule)}`);
+    for (const r of out.refused) out.lines.push(`[SANDBOX_PROFILE_REFUSED] ${label}entry ${r.n}: ${clean(r.rule)}`);
   } catch (e) {
     out.entries = [];
-    out.lines = [`[SANDBOX_PROFILE_REFUSED] the profile could not be read (${e.code || e.message}) — no entries applied`];
+    out.lines = [`[SANDBOX_PROFILE_REFUSED] the ${label}profile could not be read (${e.code || e.message}) — no entries applied`];
   }
   return out;
 }
@@ -257,6 +309,11 @@ export function profileAdditions(entries) {
     excludedCommands: pick("exclude"),
     ask: entries.filter((e) => e.kind === "exclude" && e.prompt !== false).map((e) => `Bash(${e.value})`),
   };
+}
+
+/** The built-in entries' settings (D-184 r1): excluded, and asked every run. */
+export function builtinAdditions() {
+  return { excludedCommands: [...BUILTIN_EXCLUDES], ask: BUILTIN_EXCLUDES.map((v) => `Bash(${v})`) };
 }
 
 /** A write error that means "this process may not write the role dir" (a role's sandbox). */
@@ -287,7 +344,7 @@ function loadForChange(path) {
 export function addEntry(project, reinHome, entry, opts = {}) {
   const v = validateEntry(entry, { ...opts, project, reinHome });
   if (!v.ok) return { ok: false, code: "INVALID", rule: v.rule };
-  const path = profilePath(project, reinHome);
+  const path = opts.allProjects ? allProjectsPath(reinHome) : profilePath(project, reinHome);
   const l = loadForChange(path);
   if (l.error) return { ok: false, code: "INVALID", rule: l.error };
   if (l.doc.entries.length >= PROFILE_MAX) return { ok: false, code: "FULL", rule: `the profile holds ${PROFILE_MAX} entries` };
@@ -302,9 +359,9 @@ export function addEntry(project, reinHome, entry, opts = {}) {
   return { ok: true, n: l.doc.entries.length };
 }
 
-/** Remove entry n (1-based). Returns { ok, entry?, code?, rule? }. */
-export function revokeEntry(project, reinHome, n) {
-  const path = profilePath(project, reinHome);
+/** Remove entry n (1-based) of this project's file, or of the all-projects file. Returns { ok, entry?, code?, rule? }. */
+export function revokeEntry(project, reinHome, n, opts = {}) {
+  const path = opts.allProjects ? allProjectsPath(reinHome) : profilePath(project, reinHome);
   const l = loadForChange(path);
   if (l.error) return { ok: false, code: "INVALID", rule: l.error };
   if (!Number.isInteger(n) || n < 1 || n > l.doc.entries.length) return { ok: false, code: "INVALID", rule: `no entry ${n}` };
@@ -347,46 +404,63 @@ function cli(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) =
   const reinHome = take("--rein-home") || join(homedir(), ".rein");
   const reason = take("--reason");
   const noPrompt = argv.includes("--no-prompt");
-  const args = argv.filter((a) => a !== "--no-prompt");
+  const allProjects = argv.includes("--all-projects");
+  const args = argv.filter((a) => a !== "--no-prompt" && a !== "--all-projects");
   const [cmd, ...rest] = args;
-  const usage = "usage: rein sandbox list | check | revoke <n> | allow domain|write|exclude <value> --reason <text> [--no-prompt]";
+  const usage = "usage: rein sandbox list | check | revoke [--all-projects] <n> | allow domain|write|exclude <value> --reason <text> [--no-prompt] [--all-projects]";
   if (!aiDir || !isAbsolute(reinHome) || !["list", "check", "revoke", "allow"].includes(cmd)) { io.err(usage); return 2; }
+  if (allProjects && !["revoke", "allow"].includes(cmd)) { io.err(usage); return 2; }
   if (!existsSync(aiDir)) { io.err(`rein sandbox: no .ai directory here (${aiDir}) — run it in a Rein project`); return 2; }
   const project = projectRoot(aiDir);
-  const path = profilePath(project, reinHome);
+  const path = allProjects ? allProjectsPath(reinHome) : profilePath(project, reinHome);
+  const scope = allProjects ? { allProjects: true } : {};
 
   if (cmd === "list" || cmd === "check") {
-    const p = readProfile(project, reinHome);
+    const files = [
+      ["all projects", allProjectsPath(reinHome), readAllProjects(reinHome)],
+      ["this project", profilePath(project, reinHome), readProfile(project, reinHome)],
+    ];
     if (cmd === "check") {
-      if (p.error) { io.err(`[SANDBOX_PROFILE_REFUSED] ${path} ${p.error}`); return 1; }
-      for (const r of p.refused) io.err(`[SANDBOX_PROFILE_REFUSED] entry ${r.n}: ${clean(r.rule)}`);
-      for (const l of p.lines) if (l.startsWith("[SANDBOX_PROFILE_WARN]")) io.out(l);
-      if (p.refused.length) return 1;
-      io.out(`ok, ${p.entries.length} entries`);
+      let bad = false;
+      for (const [origin, file, p] of files) {
+        if (p.error) { io.err(`[SANDBOX_PROFILE_REFUSED] ${file} ${p.error}`); bad = true; continue; }
+        for (const r of p.refused) io.err(`[SANDBOX_PROFILE_REFUSED] ${origin} entry ${r.n}: ${clean(r.rule)}`);
+        for (const l of p.lines) if (l.startsWith("[SANDBOX_PROFILE_WARN]")) io.out(l);
+        if (p.refused.length) bad = true;
+      }
+      if (bad) return 1;
+      io.out(`ok, ${files[0][2].entries.length} all-projects and ${files[1][2].entries.length} project entries`);
       return 0;
     }
-    io.out(`sandbox profile: ${path}`);
-    if (p.error) io.out(`  [SANDBOX_PROFILE_REFUSED] the file ${p.error} — no entries apply`);
-    else if (!p.all.length) io.out("  no entries");
-    const refused = new Map(p.refused.map((r) => [r.n, r.rule]));
-    p.all.forEach((e, i) => {
-      const n = i + 1;
-      const kind = clean(e?.kind), value = clean(e?.value);
-      const prompt = e?.kind === "exclude" ? (e.prompt === false ? "no-prompt" : "prompts") : "-";
-      const state = refused.has(n) ? `  REFUSED: ${clean(refused.get(n))}` : "";
-      io.out(`  ${String(n).padStart(2)}  ${kind.padEnd(7)} ${value}  [${prompt}]  ${clean(e?.reason)}  ${clean(e?.added_at)}${state}`);
-    });
+    io.out(`sandbox profiles: ${files[0][1]} (all projects), ${files[1][1]} (this project)`);
+    const row = (origin, n, kind, value, prompt, rest) => io.out(`  ${origin.padEnd(12)} ${String(n).padStart(2)}  ${kind.padEnd(7)} ${value}  [${prompt}]  ${rest}`);
+    for (const v of BUILTIN_EXCLUDES) row("built-in", "-", "exclude", v, "prompts", "CI runs outside the sandbox (D-184)");
+    for (const [origin, file, p] of files) {
+      if (p.error) { io.out(`  ${origin.padEnd(12)}  [SANDBOX_PROFILE_REFUSED] ${file} ${p.error} — no entries apply`); continue; }
+      const refused = new Map(p.refused.map((r) => [r.n, r.rule]));
+      p.all.forEach((e, i) => {
+        const n = i + 1;
+        const prompt = e?.kind === "exclude" ? (e.prompt === false ? "no-prompt" : "prompts") : "-";
+        const state = refused.has(n) ? `  REFUSED: ${clean(refused.get(n))}` : "";
+        row(origin, n, clean(e?.kind), clean(e?.value), prompt, `${clean(e?.reason)}  ${clean(e?.added_at)}${state}`);
+      });
+    }
     io.out("defaults (always on):");
     for (const d of ENGINEER_DOMAINS) io.out(`      domain  ${d}`);
     io.out(`      write   ${join(reinHome, ENGINEER_REIN_WRITABLE)}`);
+    io.out("revoke: rein sandbox revoke <n> (this project) or rein sandbox revoke --all-projects <n>");
     return 0;
   }
 
   if (cmd === "revoke") {
-    const n = /^[1-9]\d{0,3}$/.test(rest[0] ?? "") ? Number(rest[0]) : NaN;
-    const r = revokeEntry(project, reinHome, n);
-    if (!r.ok) return report(r, ["revoke", String(rest[0] ?? "")]);
-    io.out(`✓ revoked ${clean(r.entry.kind)} ${clean(r.entry.value)}`);
+    if (rest[0] === "built-in" || EXCLUDE_REIN_ALLOWED.has(rest.join(" "))) {
+      io.err(`[SANDBOX_PROFILE_INVALID] '${BUILTIN_EXCLUDES.join("' and '")}' are built in (D-184 r1): they always prompt and cannot be revoked`);
+      return 1;
+    }
+    const n = rest.length === 1 && /^[1-9]\d{0,3}$/.test(rest[0]) ? Number(rest[0]) : NaN;
+    const r = revokeEntry(project, reinHome, n, scope);
+    if (!r.ok) return report(r, ["revoke", ...(allProjects ? ["--all-projects"] : []), String(rest[0] ?? "")]);
+    io.out(`✓ revoked ${allProjects ? "all projects" : "this project"} ${clean(r.entry.kind)} ${clean(r.entry.value)}`);
     io.out(TAKES_EFFECT);
     return 0;
   }
@@ -399,15 +473,15 @@ function cli(argv, io = { out: (s) => process.stdout.write(s + "\n"), err: (s) =
   const value = kind === "write" ? expandWrite(raw, homedir(), process.cwd()) : raw;
   const entry = { kind, value, reason };
   if (kind === "exclude") entry.prompt = !noPrompt;
-  const v = validateEntry(entry, { project, reinHome });
+  const v = validateEntry(entry, { project, reinHome, ...scope });
   if (!v.ok) { io.err(`[SANDBOX_PROFILE_INVALID] ${clean(v.rule)}`); return 1; }
-  if (kind === "exclude") io.out(EXCLUDE_WARNING);
-  const r = addEntry(project, reinHome, entry);
+  if (kind === "exclude") io.out(allProjects ? `${EXCLUDE_WARNING}, in every project` : EXCLUDE_WARNING);
+  const r = addEntry(project, reinHome, entry, scope);
   if (!r.ok) {
-    const again = ["allow", kind, value, "--reason", reason, ...(noPrompt ? ["--no-prompt"] : [])];
+    const again = ["allow", kind, value, "--reason", reason, ...(noPrompt ? ["--no-prompt"] : []), ...(allProjects ? ["--all-projects"] : [])];
     return report(r, again);
   }
-  io.out(`✓ entry ${r.n}: ${kind} ${clean(value)}`);
+  io.out(`✓ ${allProjects ? "all projects" : "this project"} entry ${r.n}: ${kind} ${clean(value)}`);
   if (kind === "write" && !existsSync(value)) io.out(`[SANDBOX_PROFILE_WARN] ${clean(value)} does not exist; the sandbox skips it until it does`);
   io.out(TAKES_EFFECT);
   return 0;

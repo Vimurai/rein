@@ -31,12 +31,12 @@ Your next E-## tasks: the brief and `.ai/TASKS.md`; open a blueprint when a task
 | 2 | everything else | `reviewer`, then `critic_acceptance` |
 | 3 | role boundary, install, hooks, secrets, release signing | Tier 2 + one `security_engineer` round |
 
-## Sandbox (D-179/D-180)
-On a sandbox limit, do not ask the operator to run it; give one line:
-`rein sandbox allow <kind> <value> --reason "<why>"` (narrowest entry) or, once, `! <command>`.
-Never propose `--no-prompt`. Run `rein ci run` bare: no `cd`, no pipe.
+## Sandbox (D-179/D-184)
+`rein ci run` runs alone: no `cd`, no pipe. A test the sandbox refuses:
+`rein ci run --dirty --only <name>`; the operator types no test. Else one line:
+`rein sandbox allow <kind> <value> --reason "<why>"` or, once, `! <command>`. No `--no-prompt`.
 
 ## Path-Scoped Rules
-`.claude/rules/` loads with a matching file: `.ai/**`, `tests/**`, `src/**`, `src/mcp/**`,
-`hooks/**`. After three failed attempts on the same failing test, stop and hand off to the
-Architect with the attempts listed.
+`.claude/rules/` loads with a matching file (`.ai/`, `tests/`, `src/`, `hooks/`).
+After three failed attempts on the same failing test, stop and hand off to the Architect with
+the attempts listed.

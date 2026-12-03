@@ -261,6 +261,16 @@ else
     case "$f" in "#NOTE "*) echo "   ${f#\#NOTE }" ;; "") ;; *) SUITES+=("$f") ;; esac
   done <<< "$_sel_out"
 fi
+# E-493 (D-184 r4): `rein ci run --only` passes the exact suite basenames it resolved against
+# this tree's list; only those run. A name not in the list was refused before the run started.
+if [[ -n "${REIN_TEST_ONLY:-}" ]]; then
+  _only_kept=()
+  for f in "${SUITES[@]}"; do
+    case " ${REIN_TEST_ONLY} " in *" $(basename "$f") "*) _only_kept+=("$f") ;; esac
+  done
+  SUITES=("${_only_kept[@]+"${_only_kept[@]}"}")
+  echo "   Only: ${REIN_TEST_ONLY} (a partial run)"
+fi
 REIN_RUN_STARTED="$(date +%s)"
 
 if [[ ${#SUITES[@]} -eq 0 ]]; then

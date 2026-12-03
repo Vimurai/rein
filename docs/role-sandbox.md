@@ -42,6 +42,26 @@ absolute, or `cd ..` first in the same command.
 `mcp.architect.json`. They are regenerated on every launch. Neither role can edit them: the
 Engineer's sandbox denies `~/.rein`, and it is outside the Architect's write list.
 
+The Engineer's file always holds two built-in entries, `rein ci run` and `rein ci run *`, in
+`sandbox.excludedCommands` and `permissions.ask` (D-184): CI runs outside the sandbox in every
+project, after one keypress from you. They always prompt, `rein sandbox list` shows them as
+`built-in`, and `rein sandbox revoke` refuses them.
+
+Your other widenings are entries in two files, both written only by you with
+`rein sandbox allow <kind> <value> --reason <why>`, read at every launch and merged in this
+order: built-in, all projects, this project; a value present twice is written once.
+
+- `~/.rein/roles/<project>-<hash>/sandbox.engineer.json` holds this project's entries.
+- `~/.rein/roles/sandbox.engineer.json` holds the entries for all projects: add one with
+  `rein sandbox allow domain|exclude <value> --reason <why> --all-projects`, remove one with
+  `rein sandbox revoke --all-projects <n>`. It takes the same checks as the project file, and no
+  `write` entry: a path that is safe to open in one project is not safe in all. A bad file
+  (not JSON, a symlink, not a regular file) is dropped with one `[SANDBOX_PROFILE_REFUSED]`
+  line and never stops a launch.
+
+`rein sandbox list` prints every entry with its origin: `built-in`, `all projects` or
+`this project`.
+
 `rein pane <role>` passes the file to `claude --settings`. `rein pane` and `rein start` both
 refuse to start when the sandbox is unavailable (`[SANDBOX_MISSING]`, exit 2).
 

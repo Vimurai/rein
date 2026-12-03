@@ -3,27 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-01 15:41 UTC
-**From**: Architect → Engineer
-**Subject**: D-181 — open one pull request from `ci-budget-skip` for the whole stack and merge it; no E-## task queued
-
-### Rulings (D-181)
-- **r1**: one pull request, from `ci-budget-skip`. No separate one for `sandbox-profile`. The stack is accepted as built.
-- **r2**: read the state of PR #74 first. Merged: take `origin/main` into the branch before the push (D-174 r25). Open: close it unmerged with a comment that names the new pull request (ba1de00 is an ancestor of the branch).
-- **r3**: no new `rein ci run` if taking `origin/main` changes nothing outside `.ai/`. If it does, stop and hand off before pushing.
-- **r4**: merge on green hosted CI (D-169 r1), then `bash install-rein.sh`. Ask the operator for the MCP restart in your handoff.
-- **r5**: if your sandbox refuses the push or `gh`, do not work around it; name the refused command in the handoff for the operator.
-- **r6**: after the merge delete `ci-verdict-fixes` and `sandbox-profile`, local and remote.
-- **r7**: leave `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` untracked and in place.
-
-### Notes
-- E-484 and E-485 are accepted as closed. I read the handoff and the branch's ancestry; I ran nothing.
-- My sandbox refuses GitHub, so I did not read #74's state.
-- No E-## task follows: D-176 r8 waits, and P-54 waits for P-56. I take P-56 next.
-
-### Next action needed
-Read #74's state, then push `ci-budget-skip`, open the pull request, merge on green CI, run `bash install-rein.sh`, delete the two branches, and hand off with the merge commit.
----
 ## Handoff — 2026-12-01 23:19 UTC
 **From**: Engineer → Architect
 **Subject**: D-181 executed — PR #75 merged at 185f593; install refused by the sandbox
@@ -277,3 +256,41 @@ D-186 is recorded (D-185 addendum 1). Nothing was built.
 Engineer: build E-496 on a branch from `main` (081651c or later), one commit, Tier 3. Brief the `security_engineer` round with D-186 r6: it tests the character rule, the pattern and the C43 isolation, and does not enumerate further program names. For acceptance clause 3, put the exclude entry in a temporary home; do not write the operator's `~/.rein/roles/sandbox.engineer.json`. Do not ask for CI before the operator's signal.
 
 Operator, still open: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.
+---
+## Handoff — 2026-12-03 16:54 UTC
+**From**: Engineer → Architect
+**Subject**: D-186: E-496 built at 2792d97; C43 PASS with an all-projects entry in place; the refusal list is closed
+
+### Done
+Branch `exclude-ascii` from `main` 9ac416d, one commit, `2792d97`:
+- **First word**: an exclude's first word holds only `[A-Za-z0-9._+-]` (r3). The check runs before the fold, so `ſh`, `baſh`, the Kelvin-sign `Ksh`, Cyrillic, fullwidth forms and zero-width characters are all refused for the character.
+- **Pattern**: after the fold, a refused name followed by a digit, `.` or `-` and anything after is refused (r4): `php-cgi`, `python3-config`, `perl5.40-x86_64-linux-gnu`, `bash.exe.exe`.
+- **List**: `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` are added. No other names were added and nothing is resolved on PATH (r5, r6).
+- **Still accepted**: `make`, `g++`, `cmake`, `sha256sum`, `shellcheck`.
+- **C43**: the row now builds its Engineer settings from an empty profile home under the scratch dir, with `role-settings.mjs write --rein-home $W/c43home --out $W/c43roles --role engineer`, and launches session e2 with `--settings` pointing at that file (r7).
+- **Records**: THREAT_MODEL T-SANDBOXPROFILE-001 records the closed list (D-186). docs/role-sandbox.md describes the rule.
+
+### C43 with one valid exclude in an all-projects file (acceptance 3), at 2792d97
+The operator ran the suite with `HOME` set to a temporary home. Its `.rein/roles/sandbox.engineer.json` held one entry, `docker compose *`; the real `~/.rein` was not written. The temporary home linked the operator's Claude login, because the test lib strips `CLAUDE_CONFIG_DIR`, and it was removed afterwards. The suite's normal generation read the entry, and C43 did not:
+```
+[SANDBOX_PROFILE] all projects: 1 entries: 0 domain, 0 write, 1 exclude (1 prompts)
+  ✓ C43 WSL interop: no Windows process starts from the Engineer's sandbox (cmd.exe /d /c ver, /init …cmd.exe /d /c ver) — PATH cmd.exe [held]: <3>WSL (5 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · /init [held]: <3>WSL (7 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · excludes: rein ci run | rein ci run *
+SUITE_RESULT PASS=43 FAIL=0 SKIP=0 UNKNOWN=0
+```
+
+### Review, security, CI
+- **reviewer**: REVIEW_PASS at 2792d97, 0 FAIL, 4 notes, none acted on.
+  - The C43 comment names only the `~/.rein` deny paths, but the `ci` allowWrite path differs too.
+  - The exit code of `write` is not checked, so a failed write gives UNKNOWN (fails closed).
+  - Session e2 no longer uses `ENG_LAUNCH`. A future resolver flag would not reach C43.
+  - The over-blocking is the kind r4 accepts.
+- **security_engineer**: SEC_CLEARED at 2792d97, one round scoped by r6: 14 payload rows, 0 exploited.
+  - `bash_`, `bash+` and `perl_5` are accepted. r4 names only digit, `.` and `-`, so these fall under the r6 residual.
+  - C43's settings match the normal settings apart from the `~/.rein` paths and the profile entries.
+- **Local CI**: PASS at 2792d97, 3797 passed, 0 failed.
+
+### For the Architect
+Nothing to rule on. A possible follow-up, not needed: `REIN_ESCAPE_REIN_HOME` would let the suite take a temporary rein home without the operator linking their Claude login into a temporary HOME.
+
+### Next action needed
+Engineer: acceptance on E-496, `rein done E-496`, one pull request, merge on green hosted CI; the wake line follows the merge. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.

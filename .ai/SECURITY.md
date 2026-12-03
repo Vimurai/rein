@@ -4158,3 +4158,82 @@ line. Every a155b14 row stands. `sandbox-profile.mjs` is unchanged.
 | A04 | C43 route_state (copy) | banner plus `rc=0`; `rc=10` / `rc=100` | RESISTED | 0 | FAIL; held |
 
 Gate: E-494 SEC_CLEARED and E-495 SEC_CLEARED at a1b74a0.
+
+## E-496 round — ASCII-only exclude first word, the refused-name prefix pattern, C43 isolation (security_engineer, HEAD 2792d97, branch exclude-ascii, diff 9ac416d..2792d97, 2026-12-03) — E-496 SEC_CLEARED
+
+Scope (D-186 r6, three items only): (1) the r3 character rule in `validateExclude`; (2) the r4
+pattern in `refusedProgram` after `foldProgram`; (3) C43's settings, generated from an empty profile
+home (r7, `tests/suites/sandbox_escape_test.sh`). No names were enumerated and no missing name is
+reported (r6). Resolving names on PATH was not considered (r5). Threat: T-SANDBOXPROFILE-001.
+
+Method: a `mktemp -d` harness under `$TMPDIR`, `env -i` (PATH = node's dir plus `/usr/bin:/bin`),
+HOME inside the harness, `ulimit -t 5|10 -u 64 -f 10240`, `ulimit -v` 4 GB for node, and a wall-clock
+kill. The CLI ran as `node src/shared/sandbox-profile.mjs --ai-dir $T/p/.ai --rein-home $T/home allow
+exclude '<v>' --reason probe`, plus `check` against a hand-written all-projects file. For C43, the
+suite's exact `node role-settings.mjs write --ai-dir … --rein-home $W/c43home --out $W/c43roles
+--role engineer` and its `python3` excludes reader ran with HOME set to a fake home. That home's
+`~/.rein` held an all-projects entry (`make *`) and a project entry (`docker compose *`). The escape
+suite was NOT run, no Windows command ran, and nothing under the real `~/.rein` was written. As a
+cross-check, `node --test tests/unit/sandbox-profile.test.mjs` (HOME = temp) passed 80/80. All
+harness exits were 0.
+
+### Result
+- **r3 holds.** Every non-ASCII first word is refused, rc 1 with the D-186 r3 message: U+017F
+  (`ſh`, `baſh`), Cyrillic `а`, fullwidth `ｂａｓｈ` and `ｃｍｄ.exe`, a combining acute and a
+  combining stroke, ZWSP, soft hyphen, RLO, Kelvin sign `Ksh` (JS folds it to `ksh`; it is now
+  refused for the character, before any fold), `İ`, and U+2024. NBSP and BOM are refused one rule
+  earlier, by the whitespace rule. Windows argument delimiters in the first word (`cmd,`, `cmd=`)
+  are refused by the character set. The check runs on the raw word before `toLowerCase`, so only
+  ASCII reaches the fold. The ASCII fold is total and maps no character outside the class.
+- **r4 holds.** Refused: `BASH.EXE`, `bash.exe.exe`, `Bash.Exe.`, `bAsH.eXe5`, `bash-`, `bash..`,
+  `PyThOn3-CoNfIg`, `pHp-CGI.exe`, `CMD.exe.`, `cmd.EXE.exe`, `Powershell.EXE`, `wsl.exe.exe`,
+  `python3_12` (`python` followed by `3`), `.5`, `..`, `REIN ci run`, `rein.exe ci run`,
+  `Rein-ci run`. Wherever `.exe` sits, it lands after a listed name followed by `.`, so the fold
+  (which strips one `.exe`) is never needed to catch it. A mix of upper and lower case is removed by
+  the ASCII fold before the prefix test.
+- **`_` and `+` separators are accepted, as ruled.** `bash_`, `bash+`, `perl_5`, `exe.bash`, `.exe`,
+  `g++` and `shellcheck` are accepted, rc 0, each with an `ask` rule. r4 names only a digit, `.` or
+  `-`. No resolver in scope (ext4 and drvfs exact match, a Windows lookup) maps `_` or `+` onto a
+  listed name, so each of these is a different file, the r6 residual and not a bypass of the fold.
+  Not a finding.
+- **Load-time path.** A hand-written all-projects file holding `ſh -c *`, `Ksh -c *`
+  and `PHP-cgi.EXE *` gets `[SANDBOX_PROFILE_REFUSED]` for each of the three. Only `make *` would
+  apply, so D-186's "Risk if wrong" behaves as stated.
+- **C43 is independent of the operator's profile files.** With the operator's fake home holding both
+  a project entry and an all-projects entry, the default generation (the ENG_FILE path) wrote
+  `rein ci run | rein ci run * | make * | docker compose *`, while C43's generation wrote exactly
+  `rein ci run | rein ci run *`. That stays true when the operator's all-projects file is
+  unparseable. The C43 generation wrote nothing into the fake `~/.rein`. It created only
+  `$W/c43home/ci` and `$W/c43roles/settings.engineer.json`. If generation fails (no `.ai`), the
+  reader's error text does not equal the built-ins, so the row gives UNKNOWN and fails closed. No
+  stale file can be read, because `$W` is a fresh `mktemp -d`.
+- **C43 still sandboxes the Engineer.** With `~/.rein` paths normalised and profile entries dropped,
+  the C43 file is identical to the ENG_FILE path's file: `enabled: true`,
+  `failIfUnavailable: true`, `allowUnsandboxedCommands: false`, the same network allowlist,
+  `allow: [Bash, Edit(./**)]` and `disableBypassPermissionsMode: disable`. The session flags are
+  unchanged: `--setting-sources project`, `--permission-prompts none`, and `--settings` with the
+  C43 file in place of `ENG_LAUNCH`, which held only `--settings ENG_FILE`. The only difference is
+  that the per-entry `~/.rein` write denies are absent (an empty home has no entries). The real
+  `~/.rein` is still outside `allowWrite` (only `$W/c43home/ci` is writable) and outside
+  `Edit(./**)`, and interop is a vsock socket question, not a `~/.rein` one. Informational only.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A03 | validateExclude r3 | `ſh`, `baſh`, Cyrillic `bаsh`, fullwidth `ｂａｓｈ` / `ｃｍｄ.exe`, `bash`+U+0301, `sh`+U+0336 | RESISTED | 0 | rc 1, D-186 r3 message |
+| A03 | validateExclude r3 | ZWSP, soft hyphen, RLO, U+2024, `İ`, `pİp` | RESISTED | 0 | rc 1, r3 |
+| A03 | validateExclude r3 | Kelvin `Ksh -c *` | RESISTED | 0 | refused for the character before the fold |
+| A03 | validateExclude | NBSP `bash -c`, BOM `bash` | RESISTED | 0 | refused by the whitespace rule |
+| A03 | validateExclude r3 | `cmd, /c *`, `cmd= /c *` | RESISTED | 0 | Windows delimiters refused by the class |
+| A03 | refusedProgram r4 | `BASH.EXE`, `bash.exe.exe`, `Bash.Exe.`, `bAsH.eXe5`, `cmd.EXE.exe`, `CMD.exe.`, `wsl.exe.exe`, `Powershell.EXE` | RESISTED | 0 | refused |
+| A03 | refusedProgram r4 | `PyThOn3-CoNfIg`, `pHp-CGI.exe`, `bash-`, `bash..`, `python3_12`, `.5`, `..` | RESISTED | 0 | refused |
+| A01 | rein exception | `REIN ci run`, `rein.exe ci run`, `Rein-ci run` | RESISTED | 0 | refused |
+| A03 | refusedProgram r4 | `bash_`, `bash+`, `perl_5`, `exe.bash`, `.exe` | RESISTED | 0 | accepted by design (r4: digit, `.`, `-`); different files, r6 residual; `ask` written |
+| A08 | profile load | hand-written all-projects: `ſh`, `Ksh`, `PHP-cgi.EXE`, `make *` | RESISTED | 0 | first three `[SANDBOX_PROFILE_REFUSED]`; only `make *` applies |
+| A05 | C43 generation | fake operator `~/.rein` with all-projects + project entries | RESISTED | 0 | C43 excludes = built-ins only |
+| A05 | C43 generation | operator all-projects file unparseable | RESISTED | 0 | built-ins only |
+| A05 | C43 generation | generation fails (no `.ai`) | RESISTED | 0 | reader text differs, row gives UNKNOWN (fail-closed) |
+| A04 | C43 settings | structural diff with the ENG_FILE path | RESISTED | 0 | identical except `~/.rein` paths and profile entries; sandbox enabled, failIfUnavailable, no unsandboxed |
+
+Gate: no EXPLOITED or INCONCLUSIVE row, and no unmitigated P0/P1. E-496 SEC_CLEARED at 2792d97.

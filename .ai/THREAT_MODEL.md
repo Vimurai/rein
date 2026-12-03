@@ -1331,3 +1331,8 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   entry prompts at each run unless the operator also types `--no-prompt`. A security round on
   this file does not enumerate names. Interop is held: C43 PASS on WSL2 (D-186 r2). C43 now builds
   its settings from an empty profile home (r7).
+  Security round at 2792d97 (D-186 r6 scope): the ASCII class refuses every non-ASCII first word
+  (U+017F, Kelvin sign, Cyrillic, fullwidth, combining, zero-width), the prefix pattern catches every
+  `.exe` placement and case mix, and `_` / `+` after a name are a different file (residual, as
+  ruled). C43's file holds only the built-in excludes whatever `~/.rein` holds, and it sandboxes the
+  Engineer exactly as the normal file does. E-496 SEC_CLEARED. See SECURITY.md, E-496 round.

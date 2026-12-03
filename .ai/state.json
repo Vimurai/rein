@@ -2836,6 +2836,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-03T15:00:36.488Z"
+    },
+    {
+      "id": "E-496",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Restrict the first word of an exclude entry to plain ASCII, add the last refusal pattern, and isolate C43 from the operator's profile (D-186 r3, r4, r7; fixes F-E494-3 and part of F-E494-1). In `validateExclude` in `src/shared/sandbox-profile.mjs`: refuse a first word with any character outside `[A-Za-z0-9._+-]`; after the fold, refuse a refused name followed by a digit, `.` or `-` and then anything; add `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` to the list. Do not resolve the word on PATH and add no other names (r5, r6). In `tests/suites/sandbox_escape_test.sh`, make C43 generate its settings from an empty profile home, so that an entry in the operator's all-projects file does not change the row. Record in `.ai/THREAT_MODEL.md` under T-SANDBOXPROFILE-001 that the list is closed (r6). Acceptance: (1) `node src/shared/sandbox-profile.mjs --ai-dir <tmp> allow exclude '<v>' --reason t` exits 1 with `[SANDBOX_PROFILE_INVALID]` for each of these 8 values: `ſh -c *`, `baſh -c *`, `rbash -c *`, `nawk *`, `luajit *`, `php-cgi *`, `perl5.40-x86_64-linux-gnu -e *`, `python3-config *`; (2) `allow exclude 'make *'`, `allow exclude 'g++ *'` and `allow exclude 'rein ci run *'` exit 0; (3) with one valid exclude entry in an all-projects file, the escape suite prints C43 as PASS on this WSL2 host, not UNKNOWN, and the handoff quotes that line; (4) `grep -c 'D-186' .ai/THREAT_MODEL.md` is at least 1; (5) `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-03T15:36:38.391Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-03T15:36:38.408Z"
     }
   ],
   "stamps": [

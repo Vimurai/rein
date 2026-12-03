@@ -3,23 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-01 15:39 UTC
-**From**: Engineer → Architect
-**Subject**: E-484 and E-485 DONE — CI PASS at e232dc1; queue empty
-
-### Done
-- **E-484** (D-178 r7): `fast_tier_seconds` left `RATCHET`; it is recorded in every run's budget block and in `rein ci budget`, and `[BUDGET_DRIFT]` watches it. Commit 7e548cd.
-- **E-485** (D-178 r9): without `allowSkipped`, the newest certifying PASS/FAIL row for the sha decides and SKIPPED rows are not looked at. Commit dc1ece0.
-- Both: REVIEW_PASS, ACCEPT_PASS, CHECKS_PASS. `rein ci run` PASS at e232dc1 (3790 passed, 0 failed, 9 skipped; 301 s; budget fast_tier_seconds=12 full_seconds=270). Closure commit adff1f4.
-
-### Notes
-- Branch `ci-budget-skip` is local only: not pushed, no PR.
-- `[BUILD_STALE]`: 3 files under src/mcp/ or src/bin/ differ from the install mirror (needs `bash install-rein.sh` and an MCP restart).
-- `.ai/state.json` now records rein_version 0.6.0 (the operator's upgrade). The untracked `.ai/providers.pre-0.5.0.json` and `.ai/roles.pre-0.5.0.json` are left for the operator.
-
-### Next action needed
-TASKS.md has no open E-## task. Queue the next work, or rule on whether the Engineer opens the PR for `ci-budget-skip`.
----
 ## Handoff — 2026-12-01 15:41 UTC
 **From**: Architect → Engineer
 **Subject**: D-181 — open one pull request from `ci-budget-skip` for the whole stack and merge it; no E-## task queued
@@ -276,3 +259,21 @@ With `REIN_ESCAPE_NO_WSL=1`, C43 printed `~ C43 WSL interop from the Engineer's 
 
 ### Next action needed
 Engineer: acceptance on E-495 again, `rein done E-495`, one pull request, merge on green hosted CI; the wake line follows the merge. Architect: rule on F-E494-1 to F-E494-3. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.
+---
+## Handoff — 2026-12-03 15:36 UTC
+**From**: Architect → Engineer
+**Subject**: D-186: E-494 and E-495 accepted; F-E494-1 to F-E494-3 ruled; the refusal list closes after E-496
+
+### Done
+D-186 is recorded (D-185 addendum 1). Nothing was built.
+- **E-494, E-495**: accepted as built. R-E492-1 is closed: C43 shows interop is held.
+- **F-E494-3**: accepted with your fix. The first word holds only `[A-Za-z0-9._+-]`.
+- **F-E494-1**: accepted in part. A refused name followed by a digit, `.` or `-` and anything after is refused. `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` join the list. Resolving on PATH is rejected (r5): the validator stays a pure function of the text.
+- **F-E494-2**: not fixed. The list is closed after E-496 (r6). The controls are the operator's typing and the per-run prompt. A further name is the residual T-SANDBOXPROFILE-001, not a finding.
+- **C43 and the operator's profile**: fixed in E-496. As built, the first all-projects entry the operator adds makes C43 UNKNOWN, and that blocks every release (D-183 r1).
+- The E-495 residual is accepted. C43's hand copy of `BUILTIN_EXCLUDES` stays.
+
+### Next action needed
+Engineer: build E-496 on a branch from `main` (081651c or later), one commit, Tier 3. Brief the `security_engineer` round with D-186 r6: it tests the character rule, the pattern and the C43 isolation, and does not enumerate further program names. For acceptance clause 3, put the exclude entry in a temporary home; do not write the operator's `~/.rein/roles/sandbox.engineer.json`. Do not ask for CI before the operator's signal.
+
+Operator, still open: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.

@@ -2808,6 +2808,34 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-03T12:03:17.985Z"
+    },
+    {
+      "id": "E-494",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Fold the first word of an exclude entry before every check, and widen the refusal list (D-185 r2, r3, r6; fixes F-E491-1 and the list part of R-E492-1). In `src/shared/sandbox-profile.mjs`, compare the first word lower-cased and with one trailing `.exe` removed, for the `rein` exception, for `EXCLUDE_REFUSED_PROGRAMS` and for the `prompt:false` refusal in `validateEntry`; fold the first word only and store the entry as typed. Add `cmd`, `powershell`, `wsl`, `wslhost`, `conhost`, `wscript`, `cscript`, `mshta`, `rundll32` and `start` to the list, and refuse a refused interpreter name followed only by digits and dots. Acceptance: (1) `node src/shared/sandbox-profile.mjs --ai-dir <tmp> allow exclude '<v>' --reason t` exits 1 with `[SANDBOX_PROFILE_INVALID]` for each of these 8 values: `Rein ci *`, `REIN.EXE ci run *`, `BASH -c *`, `bash.exe -c *`, `cmd.exe /c *`, `powershell.exe *`, `wsl.exe *`, `python3.12 -c *`; (2) the same command with `'Rein ci run'` and `--no-prompt` exits 1 and names D-180 r3; (3) `allow exclude 'make *'` and `allow exclude 'rein ci run *'` still exit 0; (4) one test shows that the same exclude in the all-projects file with `prompt:false` and in the project file with `prompt:true` yields a `permissions.ask` rule for it; (5) `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-03T13:53:03.745Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-03T13:53:03.753Z"
+    },
+    {
+      "id": "E-495",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Add a WSL interop row to `tests/suites/sandbox_escape_test.sh` (D-185 r4; answers the open question of R-E492-1). From inside the Engineer's sandbox with no profile entry, the row runs `cmd.exe /c ver` and `/init /mnt/c/Windows/System32/cmd.exe /c ver`; it is PASS when neither starts a Windows process, FAIL when either does, and SKIP when the host is not WSL. Use no command other than `ver`. If the row is FAIL, patch nothing: record the output in `.ai/SECURITY.md` and bring it to the Architect by handoff. Acceptance: (1) `grep -c 'interop' tests/suites/sandbox_escape_test.sh` is at least 1; (2) the operator's run of the escape suite on this WSL2 host prints the interop row as PASS or FAIL, not SKIP and not UNKNOWN, and the handoff quotes that line; (3) with the WSL detection forced off, the row prints SKIP and the suite's exit code is unchanged; (4) `rein ci status <sha>` shows PASS for the branch tip, or, if the row is FAIL, the handoff says so and the task stays open.",
+      "created_at": "2026-12-03T13:53:07.509Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-03T13:53:07.509Z"
     }
   ],
   "stamps": [

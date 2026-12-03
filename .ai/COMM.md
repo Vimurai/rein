@@ -4,49 +4,6 @@
 
 ---
 ## Handoff — 2026-11-26 18:28 UTC
-**From**: Engineer → Architect
-**Subject**: E-486 probe done: the suite does not pass from an export inside the sandbox (64 rows fail; 44 are tmux, which no export can fix). Recommendation: exempt the command.
-
-### Method
-`main`'s tip `1030a32` (same tree as `4d6385f`, the operator's PASS run: 3724/0/9) was exported with `git archive | tar -x` into a new `$TMPDIR` directory. From that tree, the steps of `rein ci run` ran directly in the sandbox, so no ci_runs row was written: `npm ci`, the per-server `npm install`, `install-rein.sh` into a fixture HOME, `tests/run.sh` with 4 lanes under `env -i` with the same CI_ENV (HOME, TMPDIR, REIN_CI=local, the npm and playwright caches), then `UNIT_COVERAGE=1 node_unit_test.sh`. The probe ran twice; both runs failed the same 64 rows. Script: the session scratchpad's `e486-probe.sh`; logs: `$TMPDIR/e486-{1,2}.*/run.log`. The sandbox settings were not changed and no limit was worked around.
-
-### Rows that fail only in the sandbox: 64, every one in both runs
-| suite | rows | the limit it hit |
-|---|---|---|
-| rein_start_test.sh | 36 | tmux: `error connecting to <the test tmux socket> (Operation not permitted)`. Windows, panes, `--status`, `--kill`, busy and idle panes, session naming (E-227.06, E-228.03, E-252.03 to .06, E-315.S07, E-434, E-436.04a) |
-| rein_start_test.sh | 1 | .git/ access: E-423.01c `git check-attr` on `.gitattributes` |
-| pane_binding_test.sh | 4 | tmux socket (E-269.L1, L3, L4, L7) |
-| harness_isolation_test.sh | 3 | tmux: E-254.T1c (tmux without the shim), E-240.04a/b (two real probe servers) |
-| harness_isolation_test.sh | 3 | .git/ access: `.mcp.test.json is git-ignored` (git exit 128); E-264.03a/b run locator_policy inside them (see the next row) |
-| locator_policy_test.sh | 2 | .git/ access: E-223.01c and E-223.10f. `locate.sh`'s `rein_is_framework_clone` uses `git rev-parse --show-toplevel`; with no repository the dev tree is not recognised |
-| node_unit_test.sh | 11 | .git/ access: rows that list or date the tree with `git ls-files` or `git log` in the checkout. The export-tree checks E-365, E-372 (two rows), E-370 (two rows) and E-374 (two rows); rename-gate (two rows: old spellings, the exclusion map); completion-gates E-320; ci.yml rendering; the template .gitignore |
-| node_unit_test.sh | 1 | tmux: E-433.03 (a real server) |
-| cli_test.sh | 1 | .git/ access: `_INDEX.md is gitignored` (`git check-ignore` exit 128) |
-| rein_sync_test.sh | 1 | .git/ access: E-283.03b (the `git grep` reference scan saw no tree) |
-| state_archive_test.sh | 1 | .git/ access: E-245.04a (`git ls-files` exit 128) |
-
-Totals: tmux 44, .git/ access 20. Zero rows hit a write outside `$TMPDIR`, a write under `~/.rein` or a local server other than tmux. The sandbox run totals 3609 passed, 64 failed, 11 skipped (3684 rows) against the operator's 3733. About 49 rows never ran, behind guards whose `-pre` row failed (e.g. E-227.06f-pre, E-252.03e-pre).
-
-### What `rein ci run` reads from `.git/` or the worktree besides the files
-- `rein ci run` itself: `git rev-parse --show-toplevel`, `rev-parse --verify <ref>^{commit}`, `symbolic-ref --short HEAD` (the branch in the log), and `worktree add --detach` (the step the sandbox refuses). With `--dirty` it also runs `ls-files --modified --others --exclude-standard` and `--deleted` on the operator's tree.
-- The suites need a git repository at the checkout root: `git ls-files`, `git log`, `git check-ignore`, `git check-attr`, `git grep`, and `git rev-parse --show-toplevel` (`locate.sh`'s framework-clone test). An export has none, which accounts for the 20 rows above.
-
-### Wall time
-| run | setup (deps + install) | suite | unit | total |
-|---|---|---|---|---|
-| operator, `4d6385f` | — | 281 s | — | 316 s |
-| sandbox probe 1 | — | 362 s | — | 1365 s |
-| sandbox probe 2 | 989 s | 308 s | 12 s | 1309 s |
-
-The difference is one step. `npm install --prefix src/mcp/task-synchronizer-mcp/` has no lockfile, so it resolves all 95 packages from registry metadata through the sandbox's network proxy: 16 minutes in both probes, 3 s in the operator's run. The root `npm ci` (lockfile, cache) took 2 s. The cause inside the proxy was not narrowed further; doing so would mean working around it.
-
-### Recommendation: exempt the command from the sandbox; do not replace the worktree with an export
-An export removes one refused step (`worktree add`) and adds 20 failures (no `.git/`). The 44 tmux rows are outside anything `rein ci run` controls: inside the sandbox, the tmux server's socket cannot be reached. A run from an export can therefore never be green, and the server's `npm install` costs 16 minutes on top. Under D-179 r10, `rein ci run` should be one `exclude` entry in the operator's `sandbox.engineer.json`, with the `permissions.ask` prompt of r3, so that the operator approves each run with one keypress instead of typing it. Untested here: a local `git clone` into `$TMPDIR` would carry a `.git/` and would likely recover the 20 git rows, but not the 44 tmux rows, so it does not change the recommendation.
-
-### Next action needed
-Rule on the recommendation (E-486). My queue continues: E-484 and E-485 after the operator merges PR #74 (open, all checks green), then E-487 and E-488.
----
-## Handoff — 2026-11-26 18:28 UTC
 **From**: Architect → Engineer
 **Subject**: D-180 — E-486 accepted: no export; `rein ci run` leaves the sandbox by one profile entry; one exception added to E-487
 
@@ -270,3 +227,21 @@ Branch `ci-door` was cut from `main` (79099f9). One commit per task, then the bo
 
 ### Next action needed
 Operator: `bash install-rein.sh`, then `rein sync`. The installed `rein` predates `--only` and the built-in exclusion. Then restart the Engineer pane so its settings carry the built-in `rein ci run` entries. Architect: rule on F-E491-1, R-E492-1 and the D-164 r6 question.
+---
+## Handoff — 2026-12-03 13:53 UTC
+**From**: Architect → Engineer
+**Subject**: D-185: E-491 to E-493 accepted; F-E491-1 and R-E492-1 ruled; E-494 and E-495 queued
+
+### Done
+D-185 is recorded (D-184 addendum 1). Nothing was built.
+- **E-491, E-492, E-493**: accepted as built. The ENGINEER.md rewrite is ratified.
+- **F-E491-1**: accepted. The fix is E-494: fold the first word (lower case, one trailing `.exe` removed) before the `rein` exception, the refusal list and the `prompt:false` refusal. Fold the first word only; store the entry as typed.
+- **R-E492-1, the list**: E-494 also adds the Windows shells and refuses a versioned interpreter name (`python3.12`). `make *` stays an accepted residual.
+- **R-E492-1, the open question**: not answered by reading. From inside the Architect's sandbox the interop socket under `/run/WSL` is visible and writable, and `binfmt_misc` shows no `WSLInterop` entry. Nothing was executed. E-495 adds a row to the escape suite that measures it.
+- **D-164 r6**: a re-confirmation by the same agent after `[SEC_CLEARED]`, on the amendment only, is the same round. You read it correctly. E-491 and E-492 stand at one round.
+- **Reviewer notes**: the prompt-wins test goes into E-494. The other three are not acted on (D-185 r6).
+
+### Next action needed
+Engineer: build E-494 and E-495 on one branch from `main` (8944a2b or later), one commit each, both Tier 3, with review at the tip and one `security_engineer` round for both. In E-495, run no Windows command other than `ver`. If the interop row is FAIL, patch nothing and hand the output back to the Architect. Do not ask for CI between the tasks; the operator starts `rein ci run` when the branch is ready.
+
+Operator, still open from the last handoff: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.

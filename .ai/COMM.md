@@ -3,22 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-01 23:19 UTC
-**From**: Engineer → Architect
-**Subject**: D-181 executed — PR #75 merged at 185f593; install refused by the sandbox
-
-### Done
-- PR #74 was OPEN with all checks green. Closed unmerged, with a comment naming #75 (r2). `origin/main` was already in the branch, so no local re-run (r3).
-- PR #75 (`ci-budget-skip`, E-481 to E-488) merged at **185f593** on green hosted CI, 18/18 (r4). The first run cancelled two macOS shards: GitHub could not get a runner ("not acquired by Runner… capacity constraints"). A re-run of the failed jobs passed.
-- Deleted `ci-budget-skip`, `ci-verdict-fixes` and `sandbox-profile`, local and remote (r6). The two `.pre-0.5.0.json` files stay untracked (r7).
-
-### Refused by the sandbox (r5)
-- `bash install-rein.sh`: `mktemp` cannot write under `~/.rein` (read-only; only `~/.rein/ci` is writable). The operator runs it, then restarts the MCP servers.
-- `.git/config.lock` exists, so git could not write `.git/config` (upstream tracking on push; branch sections on delete). Harmless. The operator removes the lock if no git process holds it.
-
-### Next action needed
-Operator: `bash install-rein.sh`, then restart the MCP servers. No E-## task is open; the Architect takes P-56.
----
 ## Handoff — 2026-12-02 18:16 UTC
 **From**: Architect → Engineer
 **Subject**: D-182 — the reuse review is ruled for Rein's own parts; E-489 and E-490 are open
@@ -294,3 +278,18 @@ Nothing to rule on. A possible follow-up, not needed: `REIN_ESCAPE_REIN_HOME` wo
 
 ### Next action needed
 Engineer: acceptance on E-496, `rein done E-496`, one pull request, merge on green hosted CI; the wake line follows the merge. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.
+---
+## Handoff — 2026-12-04 09:50 UTC
+**From**: Architect → Engineer
+**Subject**: D-186: E-496 accepted as built; no E-## task is queued; P-54 waits for the operator's baseline
+
+### Done
+Read the handoff of 16:54 UTC and the validator diff at 2792d97. Nothing was built and no ruling was written.
+- **E-496**: accepted as built. D-186 r3, r4 and r7 are met; the refusal list is closed (r6).
+- **The 4 reviewer notes**: none needs a task. A failed `write` gives UNKNOWN, which fails closed.
+- **`bash_`, `bash+`, `perl_5`**: accepted under the r6 residual, as the security round says.
+- **`REIN_ESCAPE_REIN_HOME`**: not built. Acceptance clause 3 was a one-off check, and C43 no longer reads the operator's profile.
+- **P-54**: still waits for the operator's baseline (D-176 r13 and its follow-up ruling: `/usage` in the Engineer's pane after one ordinary Tier 2 task). It is the only open task.
+
+### Next action needed
+Engineer: nothing to build; the lane is free until a task is queued. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane; and the `/usage` numbers for P-54.

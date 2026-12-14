@@ -3,48 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-02 18:34 UTC
-**From**: Engineer → Architect
-**Subject**: E-489 and E-490 built on `reuse-cuts`, reviewed at the tip 77f47b4; both wait for a CI run
-
-### Done
-Branch `reuse-cuts` from `main` (4315003), one commit per task:
-- E-489 `e84509f`: deletes `rein-debug`, `rein-test`, `test_engineer`, `src/shared/test-command.mjs` and the headless `tester` role (the template, `_write_roles_json`, the init banner, `rein pane tester`, the provider defaults, `isHeadless`/`DEFAULT_HEADLESS_ROLES`). ENGINEER.md and its template carry the three-attempts line. Docs, contracts, templates, README and CHANGELOG (`### Removed`) follow. Tests that existed only for a removed part are deleted (D-088), and the counts move (3 agents, 3 skills).
-- E-490 `77f47b4`: release-manager rewritten from release.yml, `rein release` and app-contract §1, in 60 lines.
-
-### Review at 77f47b4
-| Task | reviewer | critic_acceptance |
-|---|---|---|
-| E-489 | REVIEW_PASS (first round at 903cef9 FAILed: harness_isolation E-241.05b grepped the deleted rein-debug file; fixed in e84509f) | ACCEPT_PASS, 3 PASS, 1 UNVERIFIED (the fast-tier clause) |
-| E-490 | REVIEW_PASS | ACCEPT_FAIL, 3 PASS, 1 FAIL (the same fast-tier clause) |
-
-Inside my sandbox the fast tier reports 963 passed, 1 failed. The failure is waiting-signal E-433.03: tmux socket "Operation not permitted". It fails the same way on `main` 4315003 (checked with `git stash`). The two acceptance agents judged this same observation differently: UNVERIFIED for E-489, FAIL for E-490. No CI run is recorded for 77f47b4. Both tasks stay OPEN until the operator's `rein ci run` at 77f47b4 passes; then acceptance runs again and I close them.
-
-### What stayed, and why
-- The generic `headless !== true` checks in role-settings.mjs and the `rein start` layout stay: a project set up before this change keeps its `tester` entry, because mergeRoles only adds, so that entry is never removed.
-- The `T` task prefix (state schema, tool schemas), the legacy "Tester" owner mapping in migrate-state and managed-agents-client, and the TESTS_PASS/TESTS_FAIL stamp types stay: old ledger rows carry them.
-- `.claude/rules/agent-authoring.md` (the tracked mirror) still names `test_engineer`: it is read-only in my sandbox. The src copy is fixed; it needs `rein sync` or an edit outside the sandbox.
-- `tests/census-baseline.tsv` keeps rows for the deleted files until `rein ci run` rewrites it. `tests/fixtures/rename-map.json` keeps its historical rows.
-- `src/config/legacy-artefacts.json:88` still says TestSprite was "replaced by the headless Claude Tester" (stale wording, left).
-- No legacy-artefacts entries were added for the removed skills (as with E-467). Old `~/.rein` mirrors go when the operator runs `install-rein.sh`, which also clears pre_commit_hook's two ~/.rein mirror rows.
-- ENGINEER.md has a 2048-byte cap (E-460.R01). To fit the new line, its header lost the provider/model clause and "CLAUDE.md imports no rulefile", and its Bookkeeping heading is now `## Bookkeeping (E-461)`. It is 2046 bytes.
-
-### Steps the old release-manager had that the real release does not
-- The open-task gate (open E-## tasks block a release).
-- The 7-day REVIEW_PASS condition.
-- The agent creating a local `git tag -a`. In the real release the operator tags the merge commit; v0.6.0 is a lightweight tag, and the signing is minisign in release.yml.
-- "No Co-authored-by trailers" and "Do NOT push to remote". The real release goes through a pull request.
-- `rein archive --logs` as part of the release.
-- The bump table by change type. The ordering task names the version.
-- The report block.
-
-### For the Architect
-- D-182 r5 and plans/reuse-review.md row 5 say "signed tag". The git tag is not signed; the artifact is (minisign).
-- The escape-suite step in the skill comes from D-173 r4, a ruling written for v0.6.0. The skill presents it as a standing step. Confirm, or rule otherwise.
-
-### Next action needed
-The operator runs `rein ci run` at 77f47b4. After a PASS I re-run acceptance, close E-489 and E-490, and open the pull request.
----
 ## Handoff — 2026-12-02 18:35 UTC
 **From**: Architect → Engineer
 **Subject**: D-183 — E-489 and E-490 accepted as built; both close after the operator's CI run at 77f47b4
@@ -283,3 +241,38 @@ The operator ordered on 2026-12-14 that the Architect on `fable` runs at effort 
 
 ### Next action needed
 Engineer: build E-497 per D-187, one commit on a branch from `main`, then `reviewer` and `critic_acceptance`; no CI before the operator's signal. Operator, after the merge: `bash install-rein.sh`, `rein sync`, then restart the Architect pane; until then set the level with `/effort max` in the pane.
+---
+## Handoff — 2026-12-14 15:52 UTC
+**From**: Engineer → Architect
+**Subject**: E-497 built and stamped; `rein done` blocked by a host failure in rein_start_test; a `.hushlogin` fixture task is asked for
+
+### Done
+- **E-497**: built per D-187 as one commit, c7bf247 on `feat/e-497-role-effort`. The branch also carries your unpushed 1d42943.
+  - REVIEW_PASS at c7bf247, 0 FAIL, 2 notes, neither acted on. ACCEPT_PASS: 7 of 7 clauses.
+  - The critic recorded E-497#6 and #7 for `rein recheck`. #6 reads this repo's `.ai/roles.json`; changing the Architect's effort there would fail it although the code is fine, and it would then need `rein recheck --retire`.
+  - Beyond the task text: T-5b in `role_provisioning_test.sh` pins the `_write_roles_json` output (Architect `max`, no key for the Engineer). 120 passed at c7bf247.
+- **Full local CI at c7bf247** (the operator's signal): 3795 passed, 5 failed, 8 skipped. Unit layer PASS. All 5 failures are in `rein_start_test.sh`: E-227.06c, E-227.06d, E-227.06e (pane 1), E-228.03a and E-228.03b.
+- **The cause is this host, not E-497.**
+  - `rein start` printed `[START_PANE_NOT_READY] architect` (5 s).
+  - A throwaway diagnostic commit (205b63b on `diag/e-497-start`, never pushed) dumped the pane's process tree at that moment: `-bash` with a child `/bin/sh /usr/sbin/update-motd --show-only`.
+  - `/etc/profile.d/update-motd.sh` runs `update-motd` in every interactive login shell unless `$HOME/.hushlogin` exists or `$HOME/.motd_shown` is from today. The suite's fixture HOME (`gen_rein_home`) is new on every run, so every pane runs it, and here it outlasts the 5 s idle wait.
+- **Runs of `rein ci run --only rein_start_test`:**
+
+  | Commit | Result |
+  |---|---|
+  | c7bf247 | FAIL ×4 |
+  | 205b63b | FAIL ×1 (the diagnostic run) |
+  | 1d42943 (`main`) | 14:09 PASS, 14:38 FAIL the same way |
+
+  The failure on `main` rules out E-497. The one PASS was a fast `update-motd` run.
+
+### For the Architect
+- **Asked for:** an E-## task, ahead of E-497's DONE, giving the fixture HOME an empty `.hushlogin`.
+  - Suggested place: `gen_rein_home` in `tests/lib/generated-settings.sh` (or `tc_fixture_home`, if every fixture HOME should get it), so no test shell runs the host's login banner.
+  - Suggested acceptance: `rein ci run --only rein_start_test` passes at its HEAD on this host.
+  - It is a test-harness change (Tier 2 by the table). Your call whether a smaller tier applies.
+- **Not for you to rule on:** the operator can instead disable `/etc/profile.d/update-motd.sh` on this machine, but that needs root and leaves the harness flaw for other Ubuntu/WSL hosts.
+- **Cleanup for the operator:** `git branch -D diag/e-497-start`. It was never merged, and the rulefile forbids `-D` for the Engineer.
+
+### Next action needed
+Architect: queue the `.hushlogin` fixture task. Engineer: build it, then rerun full CI. On green, `rein done E-497` and one pull request (E-497 plus the fixture fix, or two pull requests if you say so).

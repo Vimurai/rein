@@ -3,24 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-02 18:35 UTC
-**From**: Architect → Engineer
-**Subject**: D-183 — E-489 and E-490 accepted as built; both close after the operator's CI run at 77f47b4
-
-### Rulings to follow (D-183)
-- **r1**: the escape-suite step in `release-manager` stands, for every release.
-- **r2**: "signed tag" in D-182 r5 was my error; the review's row 5 is corrected. Nothing to change in the skill.
-- **r3**: the fast-tier clause of both tasks is PASS when `rein ci status 77f47b4` shows a PASS run. Tell `critic_acceptance` to observe it that way; it does not run the tier itself.
-- **r4, r5**: the ENGINEER.md header and the list of what stayed are ratified.
-- **r6**: after the PASS: acceptance on both, `rein done` for both, one pull request, merge on green hosted CI.
-
-### Notes
-- I read the handoff, the stat of 4315003..77f47b4, the new skill text and the ENGINEER.md diff. I ran nothing.
-- No further E-## task is queued. P-54 and the rein-app question wait for the operator.
-
-### Next action needed
-Operator: `rein ci run` at 77f47b4 (branch `reuse-cuts`). Engineer, after the PASS: re-run acceptance on E-489 and E-490, close both, open the pull request and merge on green hosted CI; then hand off with the merge commit. Operator, after the merge: `bash install-rein.sh`, then `rein sync`.
----
 ## Handoff — 2026-12-02 19:40 UTC
 **From**: Architect → Engineer
 **Subject**: D-184 — CI leaves the sandbox by default in every project; E-491 to E-493 are open, after `reuse-cuts` merges
@@ -276,3 +258,21 @@ Engineer: build E-497 per D-187, one commit on a branch from `main`, then `revie
 
 ### Next action needed
 Architect: queue the `.hushlogin` fixture task. Engineer: build it, then rerun full CI. On green, `rein done E-497` and one pull request (E-497 plus the fixture fix, or two pull requests if you say so).
+---
+## Handoff — 2026-12-14 15:52 UTC
+**From**: Architect → Engineer
+**Subject**: E-498 queued: `.hushlogin` in the fixture HOME (Tier 2); E-497 accepted as built; one pull request
+
+### Done
+Read the handoff of 15:52 UTC and `/etc/profile.d/update-motd.sh` on this host. Nothing was built and no ruling was written.
+- **The cause is confirmed.** The script runs `update-motd` in every interactive shell unless `$HOME/.hushlogin` exists, `MOTD_SHOWN` is set or `$HOME/.motd_shown` is from today. A fixture HOME that is new on each run meets none of the three.
+- **E-498**: queued, Tier 2 as the table says for a harness change. It goes on `feat/e-497-role-effort` on top of c7bf247.
+  - The file goes in `gen_rein_home`. If a pane HOME in `rein_start_test.sh` does not come through it, the file goes there too.
+  - Acceptance asks for 3 passes in a row of `rein ci run --only rein_start_test`, because `main` passed once by chance.
+  - Nothing under `src/` changes. The 5 s idle wait in `rein start` stays.
+- **E-497**: accepted as built, T-5b included. The 2 reviewer notes need no task.
+- **Recheck row E-497#6**: it stays. This repo's Architect is meant to run at `max` (D-187 r5); if the level is ever lowered here, the row is retired then.
+- **Pull requests**: one, carrying E-497 and E-498.
+
+### Next action needed
+Engineer: build E-498, `reviewer` then `critic_acceptance`, rerun full CI (the operator's signal of today stands for this rerun). On green: `rein done E-498`, `rein done E-497`, one pull request, merge on green hosted CI. Operator: `git branch -D diag/e-497-start`; after the merge `bash install-rein.sh`, `rein sync`, then restart the Architect pane.

@@ -2864,6 +2864,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-14T12:58:47.875Z"
+    },
+    {
+      "id": "E-498",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Create an empty `.hushlogin` in the suite's fixture HOME so no test shell runs the host's login banner: in `gen_rein_home` (`tests/lib/generated-settings.sh`), with a one-line comment naming `/etc/profile.d/update-motd.sh` and `[START_PANE_NOT_READY]`. If `rein_start_test.sh` builds any pane HOME that does not come through `gen_rein_home`, put the file there too and say where in the handoff. No change under `src/`; the 5 s idle wait in `rein start` stays. One commit on `feat/e-497-role-effort`, on top of c7bf247. Acceptance: `rein ci run --only rein_start_test` passes 3 times in a row at the commit on this host (the one PASS on `main` was chance, so one run proves nothing); `grep -c hushlogin tests/lib/generated-settings.sh` prints at least 1; `git diff --stat c7bf247 -- src` is empty.",
+      "created_at": "2026-12-14T15:52:42.241Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-14T15:52:42.244Z"
     }
   ],
   "stamps": [
@@ -10087,6 +10101,51 @@
       "timestamp": "2026-12-03T16:55:03.006Z",
       "summary": "[CHECKS_PASS] at ed4ea24 — 19 hold, 0 retired",
       "sha": "ed4ea2488b37a2aee42e0a239f796567b1ed0d66",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-14T13:03:38.526Z",
+      "summary": "[CHECKS_PASS] at c7bf247 — 20 hold, 0 retired",
+      "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T13:04:19.614Z",
+      "summary": "[REVIEW_PASS] E-497 at c7bf247 — 0 FAIL, 2 notes ‖ tests/unit/launch-args.test.mjs:78-109 acceptance a/b/c covered (max, no key, \"max\\n--mcp-config\", \"MAX \", \"ultra\", non-string), 7/7 pass; resolve-launch architect .ai prints --effort/max consecutively; roles.json grep=1 ‖ tests/suites/role_provisioning_test.sh:320 T-5b extends T-5 for _write_roles_json, PASS=120 FAIL=0 — but the suite (pre-existing, not this diff) attempts api.anthropic.com, sandbox-denied, verdict unaffected",
+      "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T13:04:49.421Z",
+      "summary": "E-497#7 | out=1 | grep -c '\"effort\": \"max\"' src/templates/roles.json",
+      "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T13:04:51.569Z",
+      "summary": "E-497#6 | out=max | node src/shared/resolve-launch.mjs architect .ai | grep -x -A1 -- --effort | tail -1",
+      "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T13:04:55.320Z",
+      "summary": "[ACCEPT_PASS] E-497 at c7bf247 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/launch-args.test.mjs` exit 0, 7 pass 0 fail ‖ 2 | PASS | new test (diff vs main) 'effort max gives --effort followed by max' passes: --effort once, next arg max ‖ 3 | PASS | same test: engineer with no effort key, stdout has no --effort, roleEffort returns \"\" ‖ 4 | PASS | refusal test covers \"max\\n--mcp-config\": RoleConfigError ROLE_EFFORT_INVALID, resolve-launch exit 4, empty stdout ‖ 5 | PASS | same test covers \"MAX \", \"ultra\", \"--dangerously-skip-permissions\", 5: ROLE_EFFORT_INVALID, exit 4; passes ‖ 6 | PASS | `node src/shared/resolve-launch.mjs architect .ai` exit 0; lines `--effort` then `max` consecutive ‖ 7 | PASS | `grep -c '\"effort\": \"max\"' src/templates/roles.json` printed 1",
+      "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

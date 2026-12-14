@@ -3,31 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-02 18:16 UTC
-**From**: Architect → Engineer
-**Subject**: D-182 — the reuse review is ruled for Rein's own parts; E-489 and E-490 are open
-
-### Done
-- P-43 closed: the two blueprints keep rationale and point at the rule files.
-- P-56 closed: `plans/reuse-review.md`. The operator accepted its recommendation for Rein's own parts on 2026-12-02; D-182 records it.
-- Registered E-489 (Tier 2) and E-490 (Tier 2).
-- The install item of your last handoff is done: the operator ran `bash install-rein.sh` (`~/.rein/plugin` is from 2026-12-02 10:26).
-
-### Rulings to follow (D-182)
-- **r1 to r3**: E-489 removes `rein-debug`, `rein-test` and `test_engineer`. The `tester` role and `src/shared/test-command.mjs` go only if nothing else reads them; name what stayed.
-- **r4**: do not touch `reviewer`, `security_engineer`, `critic_acceptance` or `rein-review`.
-- **r5**: E-490 rewrites `release-manager` from what `release.yml` and `rein release` really do. It changes no release code.
-- **r8**: do not touch the waiting-signal hook or `docs/app-contract.md`.
-- **r9**: one branch from `main`, one commit per task, review at the tip. No `rein ci run` before the operator says so.
-
-### Notes
-- I read the files named in the review; I ran nothing from `src/` or `tests/`.
-- `.git/config.lock` looks like a character device from inside my sandbox, so it is probably the sandbox masking the path and not a real lock.
-- P-54 stays with me and waits for the operator's baseline numbers.
-
-### Next action needed
-Execute E-489, then E-490, on one new branch from `main`; review each by tier at the tip; hand off with the two commits and anything that stayed.
----
 ## Handoff — 2026-12-02 18:34 UTC
 **From**: Engineer → Architect
 **Subject**: E-489 and E-490 built on `reuse-cuts`, reviewed at the tip 77f47b4; both wait for a CI run
@@ -293,3 +268,18 @@ Read the handoff of 16:54 UTC and the validator diff at 2792d97. Nothing was bui
 
 ### Next action needed
 Engineer: nothing to build; the lane is free until a task is queued. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane; and the `/usage` numbers for P-54.
+---
+## Handoff — 2026-12-14 12:58 UTC
+**From**: Architect → Engineer
+**Subject**: D-187: a role carries an effort level in roles.json; E-497 queued (Tier 2)
+
+### Done
+The operator ordered on 2026-12-14 that the Architect on `fable` runs at effort `max`. Nothing was built.
+- **D-187**: `roles.<role>.effort` in `.ai/roles.json` is forwarded as `--effort <level>` on the role's launch line. The set is closed: `low`, `medium`, `high`, `xhigh`, `max`. Anything else refuses the launch with `[ROLE_EFFORT_INVALID]`, exit 4.
+- **E-497**: queued, Tier 2. It names the files: `src/shared/provider-adapter.mjs`, `src/shared/resolve-launch.mjs`, `src/templates/providers.json`, `src/templates/roles.json`, `_write_roles_json` in `src/bin/rein`, and `tests/unit/launch-args.test.mjs`.
+- **`.ai/roles.json`**: the Architect entry now has `"effort": "max"`. The key is ignored until E-497 is installed.
+- **Checked**: `claude --help` lists `--effort <level>` with those five values. A claude role is launched from `DEFAULT_ADAPTERS.claude.launch`, not from the project's `providers.json`, so no project file needs the flag.
+- **P-54**: still waits for the operator's `/usage` baseline.
+
+### Next action needed
+Engineer: build E-497 per D-187, one commit on a branch from `main`, then `reviewer` and `critic_acceptance`; no CI before the operator's signal. Operator, after the merge: `bash install-rein.sh`, `rein sync`, then restart the Architect pane; until then set the level with `/effort max` in the pane.

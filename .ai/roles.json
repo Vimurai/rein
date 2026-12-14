@@ -3,7 +3,8 @@
     "architect": {
       "provider": "claude",
       "pane_identifier": "1",
-      "model": "fable"
+      "model": "fable",
+      "effort": "max"
     },
     "engineer": {
       "provider": "claude",

@@ -2850,6 +2850,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-03T16:55:03.240Z"
+    },
+    {
+      "id": "E-497",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Add a per-role effort level to the launch line per D-187: in `src/shared/provider-adapter.mjs` export `roleEffort(aiDir, role)` (\"\" when unset, null or empty; one of low|medium|high|xhigh|max compared exactly after a trim; anything else throws RoleConfigError `[ROLE_EFFORT_INVALID]`), add `{effort}` to PLACEHOLDER and the pair `\"--effort\", \"{effort}\"` after the model pair in `DEFAULT_ADAPTERS.claude.launch` and `src/templates/providers.json`; in `src/shared/resolve-launch.mjs` pass `effort` in the substitutions and exit 4 on the error as for the model; write `\"effort\": \"max\"` for a claude Architect in `src/templates/roles.json` and `_write_roles_json` (no key for the Engineer); update the data-model comment in provider-adapter.mjs. Print mode and the role label do not change (r6). One commit on a branch from `main`; no CI before the operator's signal. Acceptance: `node --test tests/unit/launch-args.test.mjs` passes with new cases for (a) effort `max` gives `--effort` followed by `max` in the argv, (b) no key gives no `--effort`, (c) `\"max\\n--mcp-config\"` and `\"MAX \"`-style non-members such as `\"ultra\"` refuse with `[ROLE_EFFORT_INVALID]` and exit 4; `node src/shared/resolve-launch.mjs architect .ai` in this repo prints `--effort` and `max` on consecutive lines; `grep -c '\"effort\": \"max\"' src/templates/roles.json` prints 1.",
+      "created_at": "2026-12-14T12:58:47.864Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-14T12:58:47.875Z"
     }
   ],
   "stamps": [

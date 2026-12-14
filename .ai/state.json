@@ -2854,30 +2854,30 @@
     {
       "id": "E-497",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Add a per-role effort level to the launch line per D-187: in `src/shared/provider-adapter.mjs` export `roleEffort(aiDir, role)` (\"\" when unset, null or empty; one of low|medium|high|xhigh|max compared exactly after a trim; anything else throws RoleConfigError `[ROLE_EFFORT_INVALID]`), add `{effort}` to PLACEHOLDER and the pair `\"--effort\", \"{effort}\"` after the model pair in `DEFAULT_ADAPTERS.claude.launch` and `src/templates/providers.json`; in `src/shared/resolve-launch.mjs` pass `effort` in the substitutions and exit 4 on the error as for the model; write `\"effort\": \"max\"` for a claude Architect in `src/templates/roles.json` and `_write_roles_json` (no key for the Engineer); update the data-model comment in provider-adapter.mjs. Print mode and the role label do not change (r6). One commit on a branch from `main`; no CI before the operator's signal. Acceptance: `node --test tests/unit/launch-args.test.mjs` passes with new cases for (a) effort `max` gives `--effort` followed by `max` in the argv, (b) no key gives no `--effort`, (c) `\"max\\n--mcp-config\"` and `\"MAX \"`-style non-members such as `\"ultra\"` refuse with `[ROLE_EFFORT_INVALID]` and exit 4; `node src/shared/resolve-launch.mjs architect .ai` in this repo prints `--effort` and `max` on consecutive lines; `grep -c '\"effort\": \"max\"' src/templates/roles.json` prints 1.",
       "created_at": "2026-12-14T12:58:47.864Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-14T18:41:13.904Z",
+      "summary": "roles.<role>.effort becomes --effort <level> on the launch line (closed set low|medium|high|xhigh|max, exact after trim; else [ROLE_EFFORT_INVALID] exit 4; unset drops the pair). Claude Architect gets",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-14T12:58:47.875Z"
+      "updated_at": "2026-12-14T18:41:13.910Z"
     },
     {
       "id": "E-498",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Create an empty `.hushlogin` in the suite's fixture HOME so no test shell runs the host's login banner: in `gen_rein_home` (`tests/lib/generated-settings.sh`), with a one-line comment naming `/etc/profile.d/update-motd.sh` and `[START_PANE_NOT_READY]`. If `rein_start_test.sh` builds any pane HOME that does not come through `gen_rein_home`, put the file there too and say where in the handoff. No change under `src/`; the 5 s idle wait in `rein start` stays. One commit on `feat/e-497-role-effort`, on top of c7bf247. Acceptance: `rein ci run --only rein_start_test` passes 3 times in a row at the commit on this host (the one PASS on `main` was chance, so one run proves nothing); `grep -c hushlogin tests/lib/generated-settings.sh` prints at least 1; `git diff --stat c7bf247 -- src` is empty.",
       "created_at": "2026-12-14T15:52:42.241Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-14T18:39:15.447Z",
+      "summary": "gen_rein_home (tests/lib/generated-settings.sh) creates an empty .hushlogin, so a fixture HOME's login shell skips /etc/profile.d/update-motd.sh, which outlasted rein start's 5 s idle wait ([START_PAN",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-14T15:52:42.244Z"
+      "updated_at": "2026-12-14T18:39:15.454Z"
     }
   ],
   "stamps": [
@@ -10146,6 +10146,114 @@
       "timestamp": "2026-12-14T13:04:55.320Z",
       "summary": "[ACCEPT_PASS] E-497 at c7bf247 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/launch-args.test.mjs` exit 0, 7 pass 0 fail ‖ 2 | PASS | new test (diff vs main) 'effort max gives --effort followed by max' passes: --effort once, next arg max ‖ 3 | PASS | same test: engineer with no effort key, stdout has no --effort, roleEffort returns \"\" ‖ 4 | PASS | refusal test covers \"max\\n--mcp-config\": RoleConfigError ROLE_EFFORT_INVALID, resolve-launch exit 4, empty stdout ‖ 5 | PASS | same test covers \"MAX \", \"ultra\", \"--dangerously-skip-permissions\", 5: ROLE_EFFORT_INVALID, exit 4; passes ‖ 6 | PASS | `node src/shared/resolve-launch.mjs architect .ai` exit 0; lines `--effort` then `max` consecutive ‖ 7 | PASS | `grep -c '\"effort\": \"max\"' src/templates/roles.json` printed 1",
       "sha": "c7bf24735c64c69d22d27dae99cc13a5ff4b2b1a",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-14T15:59:26.807Z",
+      "summary": "[CHECKS_PASS] at b923bed — 20 hold, 0 retired",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-498",
+      "timestamp": "2026-12-14T16:02:07.710Z",
+      "summary": "[REVIEW_PASS] E-498 at b923bed — 0 FAIL, 3 notes ‖ tests/lib/generated-settings.sh:33-34 .hushlogin in gen_rein_home, comment names update-motd.sh and [START_PANE_NOT_READY]; src/ untouched ‖ tests/suites/rein_start_test.sh:541 _ah HOME (tc_fixture_home) lacks .hushlogin but only reaches dry-run/no-tmux paths, no pane opens; every tmux start uses _RH ‖ local run of rein_start_test 158 PASS/36 FAIL, all tmux socket EPERM from reviewer sandbox, not the diff; the 3x ci run acceptance is for critic_acceptance",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-498",
+      "timestamp": "2026-12-14T16:02:27.673Z",
+      "summary": "E-498#2 | exit=0 | grep -c hushlogin tests/lib/generated-settings.sh",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-498",
+      "timestamp": "2026-12-14T16:02:28.522Z",
+      "summary": "E-498#3 | empty | git diff --stat c7bf247 -- src",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-498",
+      "timestamp": "2026-12-14T16:02:31.150Z",
+      "summary": "[ACCEPT_PASS] E-498 at b923bed — 3 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | rein ci list: 3 consecutive PASS rows at b923bed, --only rein_start_test, 194 passed 0 failed each (read from record) ‖ 2 | PASS | grep -c hushlogin tests/lib/generated-settings.sh printed 1, exit 0 ‖ 3 | PASS | git diff --stat c7bf247 -- src printed nothing, exit 0",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-14T18:39:22.101Z",
+      "summary": "[CHECKS_PASS] at b923bed — 22 hold, 0 retired",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T18:40:00.758Z",
+      "summary": "[REVIEW_PASS] E-497 at b923bed — 0 FAIL, 3 notes ‖ all D-187 r1-r6 items built; launch-args.test.mjs 7/7, role_provisioning_test.sh 120/0, acceptance cmds hold ‖ tests/lib/generated-settings.sh:33 b923bed (E-498) only adds $h/.hushlogin in gen_rein_home; no E-497 path or assertion touched ‖ tests/suites/role_provisioning_test.sh run tried api.anthropic.com:443 (sandbox-denied, still passed); predates E-497, not from its diff",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T18:40:30.554Z",
+      "summary": "E-497#6 | out=1 | grep -c '\"effort\": \"max\"' src/templates/roles.json",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T18:40:34.352Z",
+      "summary": "[ACCEPT_PASS] E-497 at b923bed — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/launch-args.test.mjs` exit 0, 7 tests 7 pass 0 fail ‖ 2 | PASS | (a) test l.79-86: effort \" max \" gives one --effort, next argv elem \"max\"; test passes ‖ 3 | PASS | (b) test l.87-90: engineer with no key has no --effort line, roleEffort \"\" ; test passes ‖ 4 | PASS | (c) test l.99-106: \"max\\n--mcp-config\" throws ROLE_EFFORT_INVALID, resolve-launch exit 4, stdout empty; passes ‖ 5 | PASS | (c) same loop covers \"MAX \", \"ultra\" (plus 2 more) with ROLE_EFFORT_INVALID and exit 4; test passes ‖ 6 | PASS | `node src/shared/resolve-launch.mjs architect .ai` exit 0, prints --effort then max on consecutive lines; grep -c prints 1",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T18:40:38.449Z",
+      "summary": "E-497#7 | out=1 | grep -c '\"effort\": \"max\"' src/templates/roles.json",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-497",
+      "timestamp": "2026-12-14T18:40:42.055Z",
+      "summary": "[ACCEPT_PASS] E-497 at b923bed — 7 PASS, 0 FAIL, 0 UNVERIFIED (supersedes the 6-row stamp just above, which merged clauses 6 and 7) ‖ 1 | PASS | `node --test tests/unit/launch-args.test.mjs` exit 0, 7 tests 7 pass 0 fail ‖ 2 | PASS | (a) test l.79-86: effort \" max \" gives one --effort, next argv elem \"max\"; test passes ‖ 3 | PASS | (b) test l.87-90: engineer with no key has no --effort line, roleEffort \"\"; test passes ‖ 4 | PASS | (c) test l.99-106: \"max\\n--mcp-config\" throws ROLE_EFFORT_INVALID, resolve-launch exit 4, stdout empty; passes ‖ 5 | PASS | (c) same loop covers \"MAX \", \"ultra\" (plus 2 more): ROLE_EFFORT_INVALID and exit 4; test passes ‖ 6 | PASS | `node src/shared/resolve-launch.mjs architect .ai` exit 0, prints --effort then max on consecutive lines ‖ 7 | PASS | `grep -c '\"effort\": \"max\"' src/templates/roles.json` printed 1",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-14T18:40:56.660Z",
+      "summary": "[CHECKS_PASS] at b923bed — 22 hold, 0 retired",
+      "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

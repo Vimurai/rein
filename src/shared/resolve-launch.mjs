@@ -19,7 +19,7 @@
 // One element per line (not JSON) so the bash caller can read it with a plain
 // `while read` loop and keep argv elements intact even when they contain spaces.
 
-import { roleProvider, roleModel, RoleConfigError, providerAdapter, buildArgv, absolutisePathOperands, DEFAULT_ADAPTERS } from "./provider-adapter.mjs";
+import { roleProvider, roleModel, roleEffort, RoleConfigError, providerAdapter, buildArgv, absolutisePathOperands, DEFAULT_ADAPTERS } from "./provider-adapter.mjs";
 import { roleDir, projectRoot as physicalRoot } from "./role-settings.mjs";
 import { basename, dirname, join, resolve } from "node:path";
 import { existsSync } from "node:fs";
@@ -43,15 +43,16 @@ const projectRoot = resolve(dirname(resolve(aiDir)));
 // tell the Architect from the Engineer. The PROJECT is part of the name because the remote
 // list spans every project (the "phantom E-292" incident was another project's sessions).
 const sessionName = `${basename(projectRoot)} · ${role.charAt(0).toUpperCase()}${role.slice(1)}`;
-let model;
+let model, effort;
 try {
   model = roleModel(aiDir, role);
+  effort = roleEffort(aiDir, role);
 } catch (e) {
   if (!(e instanceof RoleConfigError)) throw e;
   process.stderr.write(`${e.message}\n`);
   process.exit(4);
 }
-const subs = { role, rulefile, model, session_name: sessionName };
+const subs = { role, rulefile, model, effort, session_name: sessionName };
 // E-462 (D-169 r3): a claude role session is launched from the install tree's template, never
 // from .ai/providers.json — the Architect can write that file, and a launch line without
 // --settings would start the next pane outside the sandbox. The settings operand is the role

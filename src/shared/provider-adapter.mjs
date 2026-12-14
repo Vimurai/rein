@@ -10,10 +10,11 @@
 //   both come from .ai/roles.json × .ai/providers.json.
 //
 // DATA MODEL (role-abstraction.md §Data Model):
-//   .ai/roles.json     { roles: { <role>: { provider, pane_identifier?, model?, headless? } } }
+//   .ai/roles.json     { roles: { <role>: { provider, pane_identifier?, model?, effort?, headless? } } }
 //   .ai/providers.json { providers: { <name>: { launch[], print_mode[],
 //                                               child_env_unset[] } } }
-//   Templates substitute {role} {rulefile} {model} {prompt} {session_name}. An entry whose
+//   effort (D-187) is one of low|medium|high|xhigh|max and becomes `--effort <level>`.
+//   Templates substitute {role} {rulefile} {model} {effort} {prompt} {session_name}. An entry whose
 //   placeholder resolves to EMPTY is dropped — together with an immediately
 //   preceding flag entry, so `["--model", "{model}"]` with no model configured
 //   collapses to nothing rather than emitting a dangling `--model`.
@@ -32,7 +33,7 @@ export const DEFAULT_ROLE_MODELS = { architect: "fable", engineer: "opus" };
 // (no launch/print_mode keys) still resolves a working argv instead of throwing.
 export const DEFAULT_ADAPTERS = {
   claude: {
-    launch: ["--settings", ".claude/settings.{role}.json", "--append-system-prompt-file", "{rulefile}", "--model", "{model}", "--name", "{session_name}"],
+    launch: ["--settings", ".claude/settings.{role}.json", "--append-system-prompt-file", "{rulefile}", "--model", "{model}", "--effort", "{effort}", "--name", "{session_name}"],
     print_mode: ["-p", "--append-system-prompt-file", "{rulefile}", "{prompt}"],
     child_env_unset: ["CLAUDECODE"],
   },
@@ -97,6 +98,28 @@ export function roleModel(aiDir, role) {
   return t;
 }
 
+/** The effort levels `--effort` takes (D-187 r2). A closed set: matched exactly, never by pattern. */
+export const EFFORT_LEVELS = Object.freeze(["low", "medium", "high", "xhigh", "max"]);
+
+/**
+ * Optional per-role effort level ("" when unset, null or empty). The value reaches the operator's
+ * launch argv, so anything outside EFFORT_LEVELS THROWS RoleConfigError — no fallback (D-187 r2).
+ */
+export function roleEffort(aiDir, role) {
+  const v = roleEntry(aiDir, role).effort;
+  if (v === undefined || v === null) return "";
+  if (typeof v !== "string") {
+    throw new RoleConfigError(`[ROLE_EFFORT_INVALID] .ai/roles.json roles.${role}.effort must be a string, got ${typeof v} — refusing.`);
+  }
+  const t = v.trim();
+  if (!t) return "";
+  if (!EFFORT_LEVELS.includes(t)) {
+    const shown = JSON.stringify(v.length > 80 ? `${v.slice(0, 80)}…` : v);
+    throw new RoleConfigError(`[ROLE_EFFORT_INVALID] .ai/roles.json roles.${role}.effort ${shown} is not an effort level (expected one of ${EFFORT_LEVELS.join("|")}) — refusing. Fix the value or remove the key.`);
+  }
+  return t;
+}
+
 /**
  * Human label for a role, DERIVED from roles.json (E-255, D-066 lineage):
  * "Engineer (claude · opus)". The model falls back to the default only for a claude
@@ -124,7 +147,7 @@ export function providerAdapter(aiDir, provider) {
   return { ...builtin, ...(fromFile && typeof fromFile === "object" ? fromFile : {}) };
 }
 
-const PLACEHOLDER = /\{(role|rulefile|model|prompt|session_name)\}/g;
+const PLACEHOLDER = /\{(role|rulefile|model|effort|prompt|session_name)\}/g;
 
 /**
  * Substitute {placeholders} in an argv template.

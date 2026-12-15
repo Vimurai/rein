@@ -2934,6 +2934,34 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-15T10:51:11.425Z"
+    },
+    {
+      "id": "E-502",
+      "owner": "Engineer (claude · opus)",
+      "status": "DONE",
+      "tier": 2,
+      "description": "Give the action pins of the rendered GitHub workflow one table, per D-189 r5, r6, r9 and `.ai/blueprints/public-ci.md` §Component 6: (1) add `src/templates/ci/pins/actions.yml`, a workflow-shaped file (`jobs.pins.steps[].uses`) with one line per action: today's four pins, text unchanged; (2) `src/templates/ci/github.yml` and the fast job in `src/shared/hosted-ci.mjs` name an action as `{{PIN:<owner>/<repo>}}`; `render` writes the table's line for it and refuses an action the table lacks with `[CI_PIN_MISSING]`; the `SHA` constant goes; (3) in `.github/dependabot.yml` the `github-actions` entry lists the directories `/` and `/src/templates/ci/pins`, still under the one `actions` group; (4) delete `src/templates/public/privacy.yml` (nothing reads it) and the line that exempts it in `tests/suites/rein_ci_test.sh`; (5) `docs/ci.md` says where the pins live and who moves them. The rendering does not change by one byte. Own branch and pull request; the branch of E-499 to E-501 is not widened. Acceptance: `node --test tests/unit/hosted-ci-workflow.test.mjs tests/unit/hosted-ci.test.mjs` exits 0 with new cases: (a) in both profiles every `uses:` of the github rendering is a line of the table, and the table holds no action the public rendering lacks; (b) a table without `actions/cache` makes `render` throw `[CI_PIN_MISSING]`; `git diff --name-only main...HEAD` does not list `.github/workflows/ci.yml`; `grep -rlE --exclude-dir=node_modules '@[0-9a-f]{40}' src` prints one line, `src/templates/ci/pins/actions.yml`; `grep -c 'src/templates/ci/pins' .github/dependabot.yml` prints 1; `grep -c 'pins/actions.yml' docs/ci.md` prints at least 1.",
+      "created_at": "2026-12-15T10:54:11.881Z",
+      "completed_at": "2026-12-15T11:44:28.358Z",
+      "summary": "One action pin table, src/templates/ci/pins/actions.yml (D-189 r5, r6, r9); template and fast job use {{PIN:...}}, [CI_PIN_MISSING]; Dependabot lists the table's directory; public/privacy.yml deleted;",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T11:44:28.365Z"
+    },
+    {
+      "id": "E-503",
+      "owner": "Engineer (claude · opus)",
+      "status": "DONE",
+      "tier": 1,
+      "description": "Name the ledger case in the evaluator's rule 6 and say what two lane tests prove, per D-189 r2 and r3: (1) in `src/claude/agents/critic_acceptance.md` §Checks, rule 6, add a fourth case under \"Not recorded\": a command that reads the ledger (`rein recheck --list`, `rein task show`, a count of stamps or tasks), because the ledger changes with every task; (2) in `tests/unit/lane-code.test.mjs` delete E-476.02, which E-501.01 pins, and rename E-476.01 for what it proves now: a symbolic link and a `.mjs` are reported, and an entry `lstat` cannot read is not; the comments above both say so. No behaviour changes; D-189 r2 is the review. One commit on E-502's branch. Acceptance: `grep -c 'rein recheck --list' src/claude/agents/critic_acceptance.md` prints at least 1; `node --test tests/unit/lane-code.test.mjs` exits 0; `grep -c 'E-476.02' tests/unit/lane-code.test.mjs` prints 0.",
+      "created_at": "2026-12-15T10:54:16.165Z",
+      "completed_at": "2026-12-15T11:44:28.536Z",
+      "summary": "Rule 6 names the ledger case (D-189 r3); E-476.02 deleted (E-501.01 covers it), E-476.01 renamed (D-189 r2). 9c861a5; CI PASS 74a3be6.",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T11:44:28.542Z"
     }
   ],
   "stamps": [
@@ -10445,6 +10473,78 @@
       "timestamp": "2026-12-15T10:27:10.035Z",
       "summary": "[CHECKS_PASS] at 074f4f3 — 22 hold, 2 retired",
       "sha": "074f4f3485f3ff6429bc9018e95d4d64c9965229",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-500",
+      "timestamp": "2026-12-15T10:55:19.866Z",
+      "summary": "E-500#6 | D-189 | reads the ledger: the live checks of E-497 change for their own reasons",
+      "sha": "011e6a471b81856ef988d5324265a20bbb6cd4b9",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-500",
+      "timestamp": "2026-12-15T10:55:20.004Z",
+      "summary": "E-500#7 | D-189 | reads the ledger: the count of E-497's live checks changes for its own reasons",
+      "sha": "011e6a471b81856ef988d5324265a20bbb6cd4b9",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-15T11:18:04.657Z",
+      "summary": "[CHECKS_PASS] at 9c861a5 — 25 hold, 4 retired",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-502",
+      "timestamp": "2026-12-15T11:19:13.387Z",
+      "summary": "[REVIEW_PASS] E-502 at 9c861a5 — 0 FAIL, 4 notes ‖ all 5 task items built; acceptance greps hold; hosted-ci(-workflow)+lane-code 48/48, rein_ci_test.sh 264/0/1; ci.yml untouched, byte test green ‖ tests/unit/hosted-ci-workflow.test.mjs:310 pinned.length===4 hardcoded: a fifth action needs a test edit beyond the table ‖ src/shared/hosted-ci.mjs:55 parsePins exported; \"a line not of pinned form is not a pin\" has no own row (blueprint lists 2 tests, ok) ‖ .ai/DEVOPS.md:626 still names deleted src/templates/public/privacy.yml as template (record, not product) ‖ 9c861a5 (E-503) touches only critic_acceptance.md + lane-code.test.mjs, no E-502 dependency",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-502",
+      "timestamp": "2026-12-15T11:19:53.961Z",
+      "summary": "E-502#5 | out=src/templates/ci/pins/actions.yml | grep -rlE --exclude-dir=node_modules '@[0-9a-f]{40}' src",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-502",
+      "timestamp": "2026-12-15T11:19:55.113Z",
+      "summary": "E-502#6 | out=1 | grep -c 'src/templates/ci/pins' .github/dependabot.yml",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-502",
+      "timestamp": "2026-12-15T11:19:56.018Z",
+      "summary": "E-502#7 | exit=0 | grep -c 'pins/actions.yml' docs/ci.md",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-502",
+      "timestamp": "2026-12-15T11:20:00.676Z",
+      "summary": "[ACCEPT_PASS] E-502 at 9c861a5 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/hosted-ci-workflow.test.mjs tests/unit/hosted-ci.test.mjs` exit 0, 39 pass 0 fail ‖ 2 | PASS | new case E-502.01 (added in main...HEAD) passes: every github uses: over all MATRICES in table; table subset of public ‖ 3 | PASS | new case E-502.02 passes: table without actions/cache -> render throws code CI_PIN_MISSING ‖ 4 | PASS | `git diff --name-only main...HEAD` lists 11 files, no .github/workflows/ci.yml ‖ 5 | PASS | grep -rlE '@[0-9a-f]{40}' src printed one line: src/templates/ci/pins/actions.yml ‖ 6 | PASS | `grep -c 'src/templates/ci/pins' .github/dependabot.yml` printed 1 ‖ 7 | PASS | `grep -c 'pins/actions.yml' docs/ci.md` printed 1",
+      "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

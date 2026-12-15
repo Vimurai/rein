@@ -88,7 +88,9 @@ none. A clause is replayable when ALL of these hold:
    - "after one handoff the count is one higher": true once;
    - a command that names a commit (`git diff <sha>`, `git log <sha>..`): true once;
    - a command that reads the record of one run (`rein ci status <sha>`, `rein ci list`): the
-     record is one machine's, and it says nothing about the current commit.
+     record is one machine's, and it says nothing about the current commit;
+   - a command that reads the ledger (`rein recheck --list`, `rein task show`, a count of stamps
+     or tasks): the ledger changes with every task, for reasons of its own (D-189 r3).
 
 A bound in a clause ("at most 60 lines") is recorded as a bound (`out<=60`), never as the value
 you saw (D-188 r6).

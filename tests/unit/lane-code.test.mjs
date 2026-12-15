@@ -68,10 +68,11 @@ test("laneCodeFiles: the two exempt .ai files and the r25 extensions are quiet; 
 });
 
 // E-476 (D-174 r27) extends "laneCodeFiles: a .mjs under plans/ is named …" above: only regular
-// files and symbolic links are reported. A role sandbox puts
-// character-device placeholders in the working directory; an unprivileged test cannot mknod
-// one, so the device row stubs readdir's entry type and the FIFO row is a real non-regular file.
-test("E-476.01: a character device under .ai/ is not reported; a .mjs and a symlink beside it are", (t) => {
+// files and symbolic links are reported. Since E-501 the kind is lstat's, so this row proves
+// that a symbolic link and a .mjs are reported and that an entry lstat cannot read (the stubbed
+// .bashrc has no file behind it) is not. A non-regular file that readdir calls regular is
+// E-501.01 below (D-189 r2).
+test("E-476.01: a symbolic link and a .mjs under .ai/ are reported; an entry lstat cannot read is not", (t) => {
   const root = tree(t, [".ai/run.mjs"]);
   symlinkSync("/etc/hostname", join(root, ".ai", "ln"));
   const dev = { name: ".bashrc", isDirectory: () => false, isFile: () => false, isSymbolicLink: () => false,
@@ -83,12 +84,6 @@ test("E-476.01: a character device under .ai/ is not reported; a .mjs and a syml
   assert.deepEqual(laneCodeFiles(root, { readdir }).files, [".ai/ln", ".ai/run.mjs"]);
 });
 
-test("E-476.02: a FIFO under .ai/ (a real non-regular entry) is not reported", (t) => {
-  const root = tree(t, [".ai/x.mjs"]);
-  try { execFileSync("mkfifo", [join(root, ".ai", "pipe")]); } catch { t.skip("no mkfifo"); return; }
-  assert.deepEqual(laneCodeFiles(root).files, [".ai/x.mjs"]);
-});
-
 test("E-476.03: the CLI takes --root <dir> as well as a bare root", (t) => {
   const root = tree(t, ["plans/z.test.mjs"]);
   const cli = join(import.meta.dirname, "../../src/shared/lane-code.mjs");
@@ -96,7 +91,7 @@ test("E-476.03: the CLI takes --root <dir> as well as a bare root", (t) => {
     assert.match(execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" }), /\[LANE_CODE\] 1 file\(s\).*plans\/z\.test\.mjs/);
 });
 
-// E-501 extends E-476.02: the kind is lstat's, not the directory entry's. On Claude Code 2.1.347
+// E-501 extends E-476.01: the kind is lstat's, not the directory entry's. On Claude Code 2.1.347
 // the sandbox binds /dev/null over each placeholder; readdir reports the entry as a regular file
 // and lstat as a character device. A test cannot bind-mount, so a real FIFO stands in for the
 // device and the stubbed readdir reports it as a regular file, as the platform does.

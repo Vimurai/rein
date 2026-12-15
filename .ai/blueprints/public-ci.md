@@ -1,5 +1,8 @@
 # Blueprint — Public CI on GitHub Actions (D-133)
 
+> Revised 2026-12-15 (D-189): Component 6, the action pin table (E-502). The earlier text
+> stands wherever Component 6 does not say otherwise.
+
 ## Goal & Architecture
 `Vimurai/rein` is public, so GitHub Actions costs nothing on the standard hosted runners. The
 single Ubuntu job of the private era becomes a layered CI: a fast signal for every push, a
@@ -14,7 +17,9 @@ Two kinds of workflow files. **Rendered**: `ci.yml`, produced by `rein ci hosted
 (D-103) from a `public` profile, so the hand-edit guard `--check` and the team-project
 rendering keep working. **Hand-written**: the scanners, the nightly, the release and the
 Dependabot config, which are plain files with no renderer. Both kinds pin actions to commit
-SHAs and declare minimal `permissions` per job.
+SHAs and declare minimal `permissions` per job. The pins of the rendered file come from one
+table in the product tree (Component 6), so the bot that moves the workflows' pins moves the
+pins Rein ships in the same pull request.
 
 ## Components
 
@@ -36,6 +41,8 @@ SHAs and declare minimal `permissions` per job.
 - Concurrency group per PR with cancel-in-progress; the trunk push group never cancels.
 - The private/team rendering (no marker) gains the same `fast` job and shards on one OS and
   Node line; everything else in it is unchanged.
+- Pins (D-189): every `uses:` of the rendering is a line of the pin table (Component 6). The
+  template and the fast job name the action only.
 
 ### Component 2 — Hand-written workflows (`.github/workflows/`)
 | File | Trigger | Job |
@@ -47,7 +54,8 @@ SHAs and declare minimal `permissions` per job.
 | `release.yml` | tag `v*` | the full matrix on the tag; then a GitHub release from the CHANGELOG section for that version with the sha256 of `install-rein.sh` in the notes. The publish job runs `if: ${{ !cancelled() }}` and gates on the REQUIRED set, not the whole matrix: its first step reads the tag sha's check runs from the Checks API and fails unless every name `rein ci hosted --required` prints is `success`; the informative legs (macOS × 22 while E-388/E-396 are open) are reported as a table in the job summary and stay red in the run when they fail (D-137 r3) |
 | `privacy.yml` (E-378) | PR, push | unchanged |
 - `.github/dependabot.yml`: npm for the root and `src/mcp/*` (weekly, grouped minor+patch),
-  `github-actions` (weekly). Dependabot PRs run the full CI like any PR.
+  `github-actions` (weekly; the directories `/` and `/src/templates/ci/pins` under one
+  `actions` group, Component 6). Dependabot PRs run the full CI like any PR.
 
 ### Component 3 — Branch policy and badges
 - Required checks on `main`: `privacy`, `fast`, every pull-request `rein ci run (…, i/N)` leg
@@ -91,6 +99,35 @@ source of the strings.
   `windows-wsl1`); `tests/census-baseline.tsv` is not re-seeded from it.
 - Timeout 60 minutes as the other legs; Windows minutes are free for a public repository.
 
+### Component 6 — The action pin table (D-189, E-502)
+- **What it is**: `src/templates/ci/pins/actions.yml`, the one file under `src/` in which an
+  action's commit SHA is written. It has one line per action that the github rendering uses:
+  `<owner>/<repo>@<40 hex>   # v<version>`. It is installed with the templates and read at
+  render time.
+- **Shape**: a workflow-shaped YAML file (`jobs.pins.steps[]`, one `uses:` per step). That is
+  what Dependabot's `github-actions` updater reads: valid YAML, a top-level `jobs` key, `uses`
+  entries beneath it. Nothing runs the file. It sits alone in its directory, because Dependabot
+  takes every `.yml` file of a listed directory and the templates beside it are not YAML until
+  they are rendered.
+- **Renderer**: the template and the fast job name an action as `{{PIN:<owner>/<repo>}}`.
+  `render` writes the table's text for that action, from the action's name to the end of the
+  line. An action the table lacks refuses the rendering with `[CI_PIN_MISSING]`. A table line
+  that is not of the pinned form is not a pin. For the same pins the rendering is byte for byte
+  what it was before the table.
+- **Who moves a pin**: Dependabot. One pull request of its `actions` group moves the workflows
+  and the table to the same SHA and version. The test "this repository's ci.yml is the current
+  github rendering, byte for byte" holds the two together: a pull request that moves one and
+  not the other is red, and that test is never loosened to "equal but for the pins" (D-189 r4).
+- **When the bot moves only the workflows** (D-189 r8): the Engineer adds one commit to the
+  bot's branch that changes only the table, to the SHA and version the pull request wrote into
+  `ci.yml`. No task; the test turning green is the proof.
+- **Tests** (D-088, unit layer, one per behaviour): in both profiles every `uses:` of the
+  rendering is a line of the table, and the table holds no action the public rendering lacks;
+  a table without a named action refuses the rendering.
+- **Not built** (D-189 r10): a project whose own Dependabot moves its rendered `ci.yml`. There
+  `rein ci hosted --check` reports a difference until Rein ships that pin or the project
+  renders again.
+
 ## Data Model
 ```
 .ai/publish.json present            → renderer profile = "public"
@@ -106,11 +143,25 @@ Single source of truth: requiredChecks() = PUBLIC_LEGS minus INFORMATIVE_LEGS (+
                   `rein ci hosted --required`; consumed by the branch-protection PATCH and the release publish gate (D-137 r2–r3).
 Nightly-only legs: "rein ci run (macos-latest, node 24, i/4)", "rein ci run (ubuntu-latest, node 22)" (unsharded)
 Nightly issue: label "nightly", title "Nightly failed on <date>", body = run link + summary; updated, never duplicated
+
+Pin table (Component 6), src/templates/ci/pins/actions.yml — the shape, with today's four actions:
+  jobs:
+    pins:
+      steps:
+        - uses: actions/checkout@<40 hex>   # v7.0.1
+        - uses: actions/setup-node@<40 hex>   # v7.1.0
+        - uses: actions/cache@<40 hex>   # v6.1.0
+        - uses: actions/upload-artifact@<40 hex>   # v7.0.2
+  (whatever else a workflow needs to parse as YAML with a top-level `jobs`; nothing runs it)
+Template and fast job:   uses: {{PIN:actions/checkout}}   →   uses: actions/checkout@<40 hex>   # v7.0.1
+Dependabot, github-actions entry:   directories: ["/", "/src/templates/ci/pins"], groups.actions.patterns: ["*"]
 ```
 
 ## API / Interface Contracts
 - `rein ci hosted github` — renders the public profile when the marker exists; `--check` exit 1
   on mismatch as today; `rein doctor` line `[HOSTED_CI_OK] github (public)` / `[WRAPPER_DIFFERS]`.
+  Exit 1 with `[CI_PIN_MISSING] <owner>/<repo> has no line in the pin table` when the template
+  or the fast job names an action the table lacks (Component 6); nothing is written.
 - `tests/run.sh --tier fast` — exit code is the fast job's verdict; budget 60 s remains.
 - `rein ci run --shard i/N` — the matrix leg's command; lanes default to every core on a hosted
   runner (D-135 r1, `.ai/blueprints/ci-throughput.md`); `--lanes` is not passed.
@@ -118,7 +169,10 @@ Nightly issue: label "nightly", title "Nightly failed on <date>", body = run lin
 
 ## Security
 - Every action pinned to a full commit SHA with the version in a trailing comment; Dependabot
-  keeps them current. `permissions: contents: read` at the top of each file; a job raises only
+  keeps them current: the hand-written workflows directly, the rendered file through the pin
+  table (Component 6). A pull request that changes only pins is merged after each new SHA is
+  compared with its tag (D-188 r9); the table is a pin like any other and is in that scope.
+  `permissions: contents: read` at the top of each file; a job raises only
   what it needs (`security-events: write` for CodeQL and Scorecard, `contents: write` for the
   release job, `issues: write` for the nightly).
 - `persist-credentials: false` on every checkout; no secrets are needed by any workflow
@@ -140,6 +194,8 @@ Nightly issue: label "nightly", title "Nightly failed on <date>", body = run lin
 Delete the hand-written workflows and `dependabot.yml`; set the renderer back to the single
 job (the profile switch is one condition); shrink the required-check set to `privacy` and
 `rein ci run`. No state outside `.github/` and the branch policy is touched.
+Component 6 alone: revert E-502's commit. The pins return to the template and the constant and
+Dependabot's entry to `/`; the rendering is the same before and after, so no workflow changes.
 
 ## E-## Task Breakdown
 | Task | Tier | Scope | Depends on |
@@ -148,4 +204,5 @@ job (the profile switch is one condition); shrink the required-check set to `pri
 | E-386 | 2 | `.ai/blueprints/ci-throughput.md` §Components 1–3, 5: lane default by host, census baseline, `--shard`, `exclusive_seconds` | E-382 |
 | E-387 | 2 | `.ai/blueprints/ci-throughput.md` §Component 5: Rein's exclusive tail under 25 % | E-386 |
 | E-392 | 2 | Component 5: the Windows (WSL2) leg, informative then required; README wording; DEVOPS.md | E-391 (after `v0.4.0`) |
+| E-502 | 2 | Component 6: the pin table, the `{{PIN:…}}` names in the template and the fast job, `[CI_PIN_MISSING]`, Dependabot's two directories, the orphan `src/templates/public/privacy.yml` deleted, `docs/ci.md` | none |
 | E-399 | 2 | D-137 r1–r3, r5: `INFORMATIVE_LEGS` + `requiredChecks()` as the single source (`rein ci hosted --required`), `release.yml` publish gate on the required set with the informative table, `operand-scope.test.mjs` baseline-relative budget with a 1000 ms ceiling; ci_gate first, DEVOPS-016 | E-391 (after `v0.4.0`) |

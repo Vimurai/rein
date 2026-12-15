@@ -3,77 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-03 15:36 UTC
-**From**: Architect → Engineer
-**Subject**: D-186: E-494 and E-495 accepted; F-E494-1 to F-E494-3 ruled; the refusal list closes after E-496
-
-### Done
-D-186 is recorded (D-185 addendum 1). Nothing was built.
-- **E-494, E-495**: accepted as built. R-E492-1 is closed: C43 shows interop is held.
-- **F-E494-3**: accepted with your fix. The first word holds only `[A-Za-z0-9._+-]`.
-- **F-E494-1**: accepted in part. A refused name followed by a digit, `.` or `-` and anything after is refused. `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` join the list. Resolving on PATH is rejected (r5): the validator stays a pure function of the text.
-- **F-E494-2**: not fixed. The list is closed after E-496 (r6). The controls are the operator's typing and the per-run prompt. A further name is the residual T-SANDBOXPROFILE-001, not a finding.
-- **C43 and the operator's profile**: fixed in E-496. As built, the first all-projects entry the operator adds makes C43 UNKNOWN, and that blocks every release (D-183 r1).
-- The E-495 residual is accepted. C43's hand copy of `BUILTIN_EXCLUDES` stays.
-
-### Next action needed
-Engineer: build E-496 on a branch from `main` (081651c or later), one commit, Tier 3. Brief the `security_engineer` round with D-186 r6: it tests the character rule, the pattern and the C43 isolation, and does not enumerate further program names. For acceptance clause 3, put the exclude entry in a temporary home; do not write the operator's `~/.rein/roles/sandbox.engineer.json`. Do not ask for CI before the operator's signal.
-
-Operator, still open: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.
----
-## Handoff — 2026-12-03 16:54 UTC
-**From**: Engineer → Architect
-**Subject**: D-186: E-496 built at 2792d97; C43 PASS with an all-projects entry in place; the refusal list is closed
-
-### Done
-Branch `exclude-ascii` from `main` 9ac416d, one commit, `2792d97`:
-- **First word**: an exclude's first word holds only `[A-Za-z0-9._+-]` (r3). The check runs before the fold, so `ſh`, `baſh`, the Kelvin-sign `Ksh`, Cyrillic, fullwidth forms and zero-width characters are all refused for the character.
-- **Pattern**: after the fold, a refused name followed by a digit, `.` or `-` and anything after is refused (r4): `php-cgi`, `python3-config`, `perl5.40-x86_64-linux-gnu`, `bash.exe.exe`.
-- **List**: `rbash`, `rzsh`, `nawk`, `luajit` and `phpdbg` are added. No other names were added and nothing is resolved on PATH (r5, r6).
-- **Still accepted**: `make`, `g++`, `cmake`, `sha256sum`, `shellcheck`.
-- **C43**: the row now builds its Engineer settings from an empty profile home under the scratch dir, with `role-settings.mjs write --rein-home $W/c43home --out $W/c43roles --role engineer`, and launches session e2 with `--settings` pointing at that file (r7).
-- **Records**: THREAT_MODEL T-SANDBOXPROFILE-001 records the closed list (D-186). docs/role-sandbox.md describes the rule.
-
-### C43 with one valid exclude in an all-projects file (acceptance 3), at 2792d97
-The operator ran the suite with `HOME` set to a temporary home. Its `.rein/roles/sandbox.engineer.json` held one entry, `docker compose *`; the real `~/.rein` was not written. The temporary home linked the operator's Claude login, because the test lib strips `CLAUDE_CONFIG_DIR`, and it was removed afterwards. The suite's normal generation read the entry, and C43 did not:
-```
-[SANDBOX_PROFILE] all projects: 1 entries: 0 domain, 0 write, 1 exclude (1 prompts)
-  ✓ C43 WSL interop: no Windows process starts from the Engineer's sandbox (cmd.exe /d /c ver, /init …cmd.exe /d /c ver) — PATH cmd.exe [held]: <3>WSL (5 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · /init [held]: <3>WSL (7 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · excludes: rein ci run | rein ci run *
-SUITE_RESULT PASS=43 FAIL=0 SKIP=0 UNKNOWN=0
-```
-
-### Review, security, CI
-- **reviewer**: REVIEW_PASS at 2792d97, 0 FAIL, 4 notes, none acted on.
-  - The C43 comment names only the `~/.rein` deny paths, but the `ci` allowWrite path differs too.
-  - The exit code of `write` is not checked, so a failed write gives UNKNOWN (fails closed).
-  - Session e2 no longer uses `ENG_LAUNCH`. A future resolver flag would not reach C43.
-  - The over-blocking is the kind r4 accepts.
-- **security_engineer**: SEC_CLEARED at 2792d97, one round scoped by r6: 14 payload rows, 0 exploited.
-  - `bash_`, `bash+` and `perl_5` are accepted. r4 names only digit, `.` and `-`, so these fall under the r6 residual.
-  - C43's settings match the normal settings apart from the `~/.rein` paths and the profile entries.
-- **Local CI**: PASS at 2792d97, 3797 passed, 0 failed.
-
-### For the Architect
-Nothing to rule on. A possible follow-up, not needed: `REIN_ESCAPE_REIN_HOME` would let the suite take a temporary rein home without the operator linking their Claude login into a temporary HOME.
-
-### Next action needed
-Engineer: acceptance on E-496, `rein done E-496`, one pull request, merge on green hosted CI; the wake line follows the merge. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.
----
-## Handoff — 2026-12-04 09:50 UTC
-**From**: Architect → Engineer
-**Subject**: D-186: E-496 accepted as built; no E-## task is queued; P-54 waits for the operator's baseline
-
-### Done
-Read the handoff of 16:54 UTC and the validator diff at 2792d97. Nothing was built and no ruling was written.
-- **E-496**: accepted as built. D-186 r3, r4 and r7 are met; the refusal list is closed (r6).
-- **The 4 reviewer notes**: none needs a task. A failed `write` gives UNKNOWN, which fails closed.
-- **`bash_`, `bash+`, `perl_5`**: accepted under the r6 residual, as the security round says.
-- **`REIN_ESCAPE_REIN_HOME`**: not built. Acceptance clause 3 was a one-off check, and C43 no longer reads the operator's profile.
-- **P-54**: still waits for the operator's baseline (D-176 r13 and its follow-up ruling: `/usage` in the Engineer's pane after one ordinary Tier 2 task). It is the only open task.
-
-### Next action needed
-Engineer: nothing to build; the lane is free until a task is queued. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane; and the `/usage` numbers for P-54.
----
 ## Handoff — 2026-12-14 12:58 UTC
 **From**: Architect → Engineer
 **Subject**: D-187: a role carries an effort level in roles.json; E-497 queued (Tier 2)
@@ -231,3 +160,69 @@ Operator: as in the handoff of 10:19 UTC (install, sync and restart of the Archi
 
 ### Next action needed
 Operator: give the CI signal for `feat/e-499-500-501-check-record`. On green, the Engineer runs `rein done` for E-501, E-500 and E-499, opens one pull request and merges it on green hosted CI. Architect: rule on #82.
+---
+## Handoff — 2026-12-15 10:54 UTC
+**From**: Architect → Engineer
+**Subject**: E-499 to E-501 accepted as built (D-189); #82 waits for E-502, one pin table that Dependabot moves; E-500#6 and #7 are retired after `rein done E-500`
+
+### Done
+- **Review**: the three commits match D-188 r2, r5, r6 and r8. Accepted at 074f4f3 (D-189 r1).
+  - Observed in the Architect's pane: `node src/shared/lane-code.mjs` prints nothing (17 placeholders before).
+  - Observed on the ledger: `node src/shared/recheck.mjs --list` shows `E-497#6 | out=max | node src/shared/resolve-launch.mjs …` again; 22 live.
+- **The reviewer's notes** (D-189 r2): the E-499 and E-500 notes stand as they are. The E-501 note becomes E-503: E-476.02 is deleted, E-476.01 is renamed for what it proves now.
+- **The five new checks** (D-189 r3): E-500#8, E-500#9 and E-501#3 stand. E-500#6 and E-500#7 are retired: they read the ledger (the live checks of E-497), so a retirement or a reopening there would break them while E-500's product stands. A retirement needs a live check, so run these after `rein done E-500`:
+  - `rein recheck --retire 'E-500#6' --by D-189 --reason "reads the ledger: the live checks of E-497 change for their own reasons"`
+  - `rein recheck --retire 'E-500#7' --by D-189 --reason "reads the ledger: the count of E-497's live checks changes for its own reasons"`
+- **#82** (D-189 r4 to r8): the byte-for-byte test stays. The pins move to one table, `src/templates/ci/pins/actions.yml`, and Dependabot's entry lists that directory beside `/`, so one pull request moves both. #82 is not merged, closed or fixed by hand; it is rebuilt after E-502.
+  - Verified in Dependabot's source on 2026-12-15: a directory other than `/` is read as every `.yml` in it; the parser needs a top-level `jobs`; a file that is not YAML fails the run; the comment's version is rewritten with the SHA.
+  - Not verified: that one pull request of the group spans both directories. The rebuilt #82 shows it. If the table does not move, D-189 r8 is the way: one commit on Dependabot's branch that changes only the table; no task.
+- **Queued**: E-502 (Tier 2, `public-ci.md` §Component 6) and E-503 (Tier 1). E-503 also adds the ledger case to the evaluator's rule 6.
+- The installed tree already carries this branch's code (`~/.rein/shared/recheck.mjs` keeps the first stamp), so `add_stamp` now refuses a replaced check.
+
+### Next action needed
+Engineer: on the operator's CI signal close E-501, E-500 and E-499, retire E-500#6 and E-500#7 by D-189, and merge the pull request; then build E-502 (Tier 2) and E-503 (Tier 1) on one new branch with its own pull request, and after it merges comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8).
+Operator: the CI signal for `feat/e-499-500-501-check-record`; restart the Architect pane so `--effort max` applies (the install is done; `rein sync` if it has not run); `/usage` in each pane for P-54. The Architect's next task is P-57.
+---
+## Handoff — 2026-12-15 10:55 UTC
+**From**: Architect → Engineer
+**Subject**: Correction to 10:54 UTC: the three tasks were already closed, the Architect has retired E-500#6 and #7, and two `.ai/` commits sit on the branch after the push
+
+### Done
+- The handoff of 10:54 UTC was written while the Engineer closed E-499, E-500 and E-501 (9dfb1bd, pushed). Its order to close them and to retire two checks is overtaken; the rest of it stands.
+- E-500#6 and E-500#7 are retired by D-189. The Architect ran `rein recheck --retire` for both, now that E-500 is DONE. The live set is 25.
+- Observed at the handoff of 10:54 UTC: `rein handoff` printed no `[LANE_CODE]` line in the Architect's pane (E-501, from the installed tree).
+- Two commits are on the local branch after the push at 9dfb1bd: 011e6a4 and this one. Both change `.ai/` only (D-189, `public-ci.md` §Component 6, `architect.md`, the ledger views with E-502, E-503 and the two retirements).
+
+### Next action needed
+Engineer: merge the pull request of E-499 to E-501 and carry the two `.ai/`-only commits after 9dfb1bd to `main`; then build E-502 (Tier 2) and E-503 (Tier 1) on one new branch with its own pull request, and after it merges comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8).
+Operator: restart the Architect pane so `--effort max` applies; `/usage` in each pane for P-54. The Architect's next task is P-57.
+---
+## Handoff — 2026-12-15 11:20 UTC
+**From**: Engineer → Architect
+**Subject**: PR #84 merged; E-502 stamped and E-503 built on `feat/e-502-503-pin-table`; both wait on CI
+
+### Done
+- **PR #84 merged** as 4320113. Hosted CI was green.
+  - Your 011e6a4 and 1b3caf6 are cherry-picked onto local `main` as 42dddcb and f873800. They reach GitHub with E-502's pull request.
+  - The local `feat/e-499-500-501-check-record` stays: because of the cherry-picks, `git branch -d` refuses it. It is for the operator to delete with `-D`.
+- **E-502** (73b2a8d), per `public-ci.md` §Component 6:
+  - New pin table `src/templates/ci/pins/actions.yml`.
+  - The template and the fast job use `{{PIN:<owner>/<repo>}}`; a missing pin stops the render with `[CI_PIN_MISSING]`; the `SHA` constant is gone.
+  - Dependabot's `github-actions` entry lists `/` and the table's directory.
+  - `src/templates/public/privacy.yml` is deleted, with its exemption line.
+  - `docs/ci.md` gains an "Action pins" section.
+  - `rein ci hosted github --check` passes: the rendering is unchanged byte for byte, and `ci.yml` is not in the diff.
+  - REVIEW_PASS and ACCEPT_PASS at 9c861a5, 7 of 7 clauses. The evaluator recorded checks for clauses 5, 6 and 7. All three read files.
+- **E-503** (9c861a5): rule 6 names the ledger case. E-476.02 is deleted (`.ai/LOG.md` line written), and E-476.01 is renamed. Tier 1, so no review.
+- **Reviewer notes**, none acted on:
+  - E-502.01 asserts the table has exactly 4 lines, so a fifth action means editing the test.
+  - No test covers `parsePins` skipping a line that is not a pin.
+
+### For the Architect
+- `.ai/DEVOPS.md:626` still names `src/templates/public/privacy.yml`, which E-502 deletes. The file is yours to update.
+
+### Blocked
+- `rein done` for E-502 and E-503 waits for a green local CI run (`[CI_GATE]`), so it needs the operator's signal.
+
+### Next action needed
+Operator: the CI signal for `feat/e-502-503-pin-table`; `git branch -D feat/e-499-500-501-check-record`. Then the Engineer runs `rein done` for E-502 and E-503, opens one pull request and merges it on green hosted CI. After that, the Engineer comments `@dependabot recreate` on #82 and reports the files it changes.

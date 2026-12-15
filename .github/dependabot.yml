@@ -13,8 +13,12 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  # D-189 r5: the second directory is the pin table of the rendered ci.yml, so one pull request
+  # of the `actions` group moves the workflows and the table to the same SHA.
   - package-ecosystem: github-actions
-    directory: "/"
+    directories:
+      - "/"
+      - "/src/templates/ci/pins"
     schedule:
       interval: weekly
     groups:

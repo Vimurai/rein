@@ -14,7 +14,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { detectProvider, remoteHost, hosted, doctorLine, bootstrapFor, PROVIDERS, matrixFor, requiredChecks, profileFor, INFORMATIVE_LEGS, cleanupFor, repoSlug, BRANCH_CLEANUP_OFF } from "../../src/shared/hosted-ci.mjs";
+import { detectProvider, remoteHost, hosted, doctorLine, bootstrapFor, render, PROVIDERS, matrixFor, requiredChecks, profileFor, INFORMATIVE_LEGS, cleanupFor, repoSlug, BRANCH_CLEANUP_OFF } from "../../src/shared/hosted-ci.mjs";
 import { newTeam, writeTeam, readTeam, validateTeam } from "../../src/mcp/shared/team.mjs";
 
 // E-407 (D-141 r5): the --check path asks gh only when gh is logged in; an empty gh config
@@ -305,4 +305,17 @@ test("repoSlug: owner/repo from the GitHub remote forms; anything else is null",
   for (const u of ["", "https://github.com/acme", "https://github.com/acme/app/extra", "https://github.com/ac me/app", "https://github.com/-x/app;rm"]) {
     assert.equal(repoSlug(u), null, u);
   }
+});
+
+// E-502 (D-189 r6): an action the pin table lacks refuses the rendering. Extends the [NO_TRUNK]
+// row above (another refusal of render's inputs); the table's coverage is E-502.01 in
+// tests/unit/hosted-ci-workflow.test.mjs.
+test("E-502.02: a pin table without actions/cache makes render throw [CI_PIN_MISSING]", () => {
+  const table = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../src/templates/ci/pins/actions.yml"), "utf8");
+  const without = table.split("\n").filter((l) => !/uses: actions\/cache@/.test(l)).join("\n");
+  assert.notEqual(without, table, "the cache line was removed");
+  const boot = { variant: "self", note: "n", command: "bash install-rein.sh" };
+  assert.throws(() => render("github", boot, "main", { fast: false, shards: 1, profile: "team" }, { pins: without }),
+    (e) => e.code === "CI_PIN_MISSING" && e.message === "actions/cache has no line in the pin table");
+  assert.doesNotThrow(() => render("github", boot, "main", { fast: false, shards: 1, profile: "team" }, { pins: table }));
 });

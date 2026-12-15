@@ -2,7 +2,7 @@
 
 > The top-level description of Rein as it is on `main` from v0.6.0. Decisions are in
 > `.ai/DECISIONS.md`; where this file and a decision differ, the decision wins.
-> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-188, 2026-12-15.
+> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-189, 2026-12-15.
 
 ## 1. What Rein is
 Rein adds four things to Claude Code that the platform does not have (D-170). Everything else
@@ -91,7 +91,7 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
 - **CI runs once per batch, on the operator's word** (D-170 r1). Not between tasks.
 - `rein ci run` is the local run; `--only <name>` runs single suites and certifies nothing.
   Hosted CI on GitHub Actions is the matrix of D-133. The Engineer merges on green hosted CI
-  with the stamps recorded (D-169 r1); Dependabot's `actions` pins by D-188 r9.
+  with the stamps recorded (D-169 r1); Dependabot's `actions` pins by D-188 r9 (table: D-189).
 - **Releases**: a pull request with the bump and the CHANGELOG; the operator creates and pushes
   the tag; `release.yml` builds the tarball, signs it with minisign and publishes; the Engineer
   verifies the assets with `rein release verify` (D-156, D-173). The signature is on the tarball.

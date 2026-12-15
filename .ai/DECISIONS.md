@@ -6780,3 +6780,68 @@ Read by the Architect: the handoff; the diff 1d42943..ca1b268 outside `.ai/`; th
 Revert the commit of the task concerned; no stored format changes, and a stamp with a new expect form is dropped from the live set by an older build. A retired check is not un-retired: if its promise is wanted again, the task or decision that wants it records it. Rulings 7 and 9 to 12 build nothing.
 
 ---
+
+## D-189 — Review of E-499, E-500 and E-501 as built: accepted, and two of the new checks are retired; the action pins get one table that Dependabot moves with the workflows; pull request #82 is rebuilt, not hand-fixed
+
+**Date**: 2026-12-15
+**Task**: E-499, E-500, E-501 (built, waiting on the operator's CI signal); E-502, E-503 (new)
+**Decision**: The three tasks are accepted as built at 074f4f3; the pins of the rendered workflow move to one table under `src/` that Dependabot updates in the same pull request as `.github/workflows/`, so the byte-for-byte test stays as it is and #82 is rebuilt by Dependabot after E-502 instead of being fixed by hand.
+
+### Why needed
+The Engineer's handoff of 2026-12-15 10:34 UTC reports E-499, E-500 and E-501 built and stamped, asks the Architect to look at the five new checks, lists six reviewer notes that were not acted on, and reports that Dependabot pull request #82 cannot be merged under D-188 r9: its checks are red, and every later bump of `actions/setup-node` will be red the same way.
+
+Read by the Architect: the handoff; the diff f2807d6..074f4f3 outside `.ai/`; the stamps and `CHECK` rows of the three tasks; `src/shared/hosted-ci.mjs`, `src/templates/ci/github.yml`, `tests/unit/hosted-ci-workflow.test.mjs`, `.github/dependabot.yml`, `.ai/blueprints/public-ci.md`; Dependabot's `github_actions` source on `main` and its options reference, on 2026-12-15.
+
+### What was observed
+- **The three commits match D-188** r2, r5, r6 and r8. Nothing was built beyond the task texts.
+- **E-501 where the fault appeared**: in the Architect's pane, `node src/shared/lane-code.mjs` prints nothing. Before, it named the sandbox's 17 placeholders.
+- **E-500 on the real ledger**: `node src/shared/recheck.mjs --list` shows `E-497#6 | out=max | node src/shared/resolve-launch.mjs …` again, and 22 live checks.
+- **Five new checks**: E-500#6 to #9 and E-501#3. Two of them (E-500#6, #7) run `recheck --list` and count the live checks of E-497.
+- **#82**: Dependabot moves `actions/setup-node` to v7.2.0 in six workflow files, `ci.yml` among them. `ci.yml` is rendered, and the test "this repository's .github/workflows/ci.yml is the current github rendering, byte for byte" fails, because the pin is also written in `src/templates/ci/github.yml` (four actions) and in the `SHA` constant of `src/shared/hosted-ci.mjs` (two of the four). Dependabot's entry covers `/` only. #70 was green because it moved no action of `ci.yml`.
+- **A fifth place**: `src/templates/public/privacy.yml` pins `actions/checkout` v5 and `actions/setup-node` v4. Nothing reads the file; it has been in the tree since the import commit and is installed to `~/.rein/templates/public/`.
+- **Dependabot, from its source**: for a directory other than `/` the fetcher takes every `.yml` or `.yaml` file directly in it. The parser needs a top-level `jobs` (or `runs`) key and collects each `uses` beneath it. A file that is not YAML fails the run (`DependencyFileNotParseable`). The updater rewrites the SHA and the version in the trailing comment.
+- **Dependabot, from its documentation**: `directories` lists several directories; a `groups` rule combines its updates in a single pull request; `@dependabot recreate` rebuilds a pull request. The pages read do not say in so many words that one group's pull request spans every listed directory. The titles of #70 and #82 ("across 1 directory") are the form for that case. It is observed in r7.
+
+### Rulings
+1. **E-499, E-500 and E-501 are accepted as built** at 074f4f3. They close on the operator's CI signal, as the handoff says.
+2. **The reviewer's notes.**
+   - E-499, a DONE task with an unreadable `completed_at`: stands. The failure stays listed, which is the visible side.
+   - E-500, the long line in `docs/gates-and-review.md` and the answer built in `index.js`: stand.
+   - E-501, the two older tests: E-476.02 is deleted, because E-501.01 pins the same behaviour. E-476.01 is renamed for what it proves now: a symbolic link and a `.mjs` are reported, and an entry that `lstat` cannot read is not. This is E-503, Tier 1; this ruling is its review.
+3. **Three of the new checks stand and two are retired.**
+   - E-500#8, E-500#9 and E-501#3 stand.
+   - E-500#6 and E-500#7 are retired by this decision. They read the ledger: the live checks of E-497. A deliberate retirement of one of those, or a reopened E-497, would break them while E-500's product stands, and a broken check refuses DONE for every Tier 2 task. The rule itself is pinned by the unit case of E-500.
+   - A retirement needs a live check, so the two commands run after `rein done E-500`. The Engineer runs them with `--by D-189`.
+   - The evaluator's rule 6 gains a fourth case (E-503): a command that reads the ledger (`rein recheck --list`, `rein task show`, a count of stamps or tasks) is not recorded.
+   - D-188 r7 gains one line for the Architect: a clause that reads the ledger observes a one-time effect, and is written only for that.
+   - E-501#3 (`node src/shared/lane-code.mjs` prints nothing) is the first check of a standing ruling, D-172 addendum 1 r24, and not of a file its task made. When it breaks, a file that is not a record is in `.ai/` or `plans/`: the file is removed, and the check is not retired for it.
+4. **The byte-for-byte test stays as it is.** Red on #82 is the right verdict. Without it this repository's workflow would move to the new pin while the template that Rein ships kept the old one, and nothing would show it.
+5. **The pins get one table** (E-502, `public-ci.md` §Component 6): `src/templates/ci/pins/actions.yml`, one line per action of the github rendering. The template and the fast job name the action only (`{{PIN:<owner>/<repo>}}`), and `render` writes the table's line. An action the table lacks refuses the rendering with `[CI_PIN_MISSING]`. The `SHA` constant and the pins in the template go. The rendering does not change by one byte.
+6. **Dependabot moves the table with the workflows.** The table is workflow-shaped (`jobs.pins.steps[].uses`), which is what Dependabot's parser reads, and it sits alone in its directory, because the templates beside it are not YAML until they are rendered. The `github-actions` entry of `.github/dependabot.yml` lists two directories, `/` and `/src/templates/ci/pins`, under the one `actions` group.
+7. **#82 is not merged, not closed and not fixed by hand.** After E-502 is on `main`, the Engineer comments `@dependabot recreate` on it. Observed there: the rebuilt pull request changes `src/templates/ci/pins/actions.yml` and `.github/workflows/ci.yml` to the same line, and its checks are green. Then D-188 r9 applies, and its scope reads "only `uses:` pins under `.github/workflows/` and in the pin table".
+8. **A fallback for D-188 r9.** If a Dependabot pull request is red only because the table did not move, the Engineer adds one commit to Dependabot's branch that changes only the table, to the SHA and version the pull request wrote into `ci.yml`. No task. The proof is the byte-for-byte test turning green, with r9's comparison of each SHA with its tag. The handoff names it. If it is needed twice, the Architect rules again on r6.
+9. **`src/templates/public/privacy.yml` is deleted** in E-502, with the line that exempts it in `tests/suites/rein_ci_test.sh`. After E-502 a pinned action is written in one file under `src/`.
+10. **Not built**: a project whose own Dependabot moves its rendered `ci.yml`. There `rein ci hosted --check` reports a difference until Rein ships that pin or the project renders again. No project of the operator's does this today.
+11. **Order of work.**
+    - The operator gives the CI signal for `feat/e-499-500-501-check-record`. The Engineer closes the three tasks, retires E-500#6 and #7, and merges the pull request.
+    - E-502 (Tier 2) and E-503 (Tier 1) go on one new branch with its own pull request. The branch of the three tasks is not widened: its stamps are for 074f4f3.
+    - After E-502 merges: `@dependabot recreate` on #82 (r7).
+    - The Architect's next task is P-57.
+
+### Alternatives considered
+1. **Fix #82 by hand and do the same at every bump** (move the two `src/` pins on Dependabot's branch) — rejected as the standing way: it is a change under `src/` outside any task, in two files, at each bump of four actions. It stays only as the fallback of r8, on one file.
+2. **Compare "equal but for the pins"** in the test and in `--check` — rejected: the pull request would be green while the shipped template kept the old pin, and `--check` would stop guarding the pins.
+3. **Point Dependabot at `src/templates/ci`**, the template itself — rejected: the template is not YAML (`{{FAST_JOB}}` stands where a mapping key must), so the run would fail; `azure-pipelines.yml` is in the same directory.
+4. **The rendering keeps the pins it finds on disk** — rejected: a pin would have two owners, and a pin edited by hand would pass `--check`.
+5. **Close #82 and wait for the next one** — rejected: `recreate` is one comment, and the pages read do not say when Dependabot opens a closed group again.
+6. **Keep E-500#6 as an end-to-end proof of r2 on real data** — rejected: the unit case proves the rule on a fixture, and this check would fail for reasons that are not E-500's.
+
+### Impact
+- Unlocks: E-502, E-503; #82 after E-502.
+- The live set after the three tasks close: 22 + 5 new − 2 retired = 25.
+- Risk if wrong: Dependabot does not put the two directories in one pull request, or fails on the table's directory. The rebuilt #82 shows either at once; r8 keeps a bump moving; one line of `.github/dependabot.yml` goes back to `directory: "/"`.
+
+### Rollback
+Revert E-502's commit: the pins return to the template and the constant, and Dependabot's entry to `/`. The rendering is the same before and after, so no workflow file changes. A retired check stays retired; it is recorded again under a new number.
+
+---

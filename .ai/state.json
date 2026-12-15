@@ -2938,30 +2938,30 @@
     {
       "id": "E-502",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Give the action pins of the rendered GitHub workflow one table, per D-189 r5, r6, r9 and `.ai/blueprints/public-ci.md` §Component 6: (1) add `src/templates/ci/pins/actions.yml`, a workflow-shaped file (`jobs.pins.steps[].uses`) with one line per action: today's four pins, text unchanged; (2) `src/templates/ci/github.yml` and the fast job in `src/shared/hosted-ci.mjs` name an action as `{{PIN:<owner>/<repo>}}`; `render` writes the table's line for it and refuses an action the table lacks with `[CI_PIN_MISSING]`; the `SHA` constant goes; (3) in `.github/dependabot.yml` the `github-actions` entry lists the directories `/` and `/src/templates/ci/pins`, still under the one `actions` group; (4) delete `src/templates/public/privacy.yml` (nothing reads it) and the line that exempts it in `tests/suites/rein_ci_test.sh`; (5) `docs/ci.md` says where the pins live and who moves them. The rendering does not change by one byte. Own branch and pull request; the branch of E-499 to E-501 is not widened. Acceptance: `node --test tests/unit/hosted-ci-workflow.test.mjs tests/unit/hosted-ci.test.mjs` exits 0 with new cases: (a) in both profiles every `uses:` of the github rendering is a line of the table, and the table holds no action the public rendering lacks; (b) a table without `actions/cache` makes `render` throw `[CI_PIN_MISSING]`; `git diff --name-only main...HEAD` does not list `.github/workflows/ci.yml`; `grep -rlE --exclude-dir=node_modules '@[0-9a-f]{40}' src` prints one line, `src/templates/ci/pins/actions.yml`; `grep -c 'src/templates/ci/pins' .github/dependabot.yml` prints 1; `grep -c 'pins/actions.yml' docs/ci.md` prints at least 1.",
       "created_at": "2026-12-15T10:54:11.881Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T11:44:28.358Z",
+      "summary": "One action pin table, src/templates/ci/pins/actions.yml (D-189 r5, r6, r9); template and fast job use {{PIN:...}}, [CI_PIN_MISSING]; Dependabot lists the table's directory; public/privacy.yml deleted;",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:54:11.882Z"
+      "updated_at": "2026-12-15T11:44:28.365Z"
     },
     {
       "id": "E-503",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 1,
       "description": "Name the ledger case in the evaluator's rule 6 and say what two lane tests prove, per D-189 r2 and r3: (1) in `src/claude/agents/critic_acceptance.md` §Checks, rule 6, add a fourth case under \"Not recorded\": a command that reads the ledger (`rein recheck --list`, `rein task show`, a count of stamps or tasks), because the ledger changes with every task; (2) in `tests/unit/lane-code.test.mjs` delete E-476.02, which E-501.01 pins, and rename E-476.01 for what it proves now: a symbolic link and a `.mjs` are reported, and an entry `lstat` cannot read is not; the comments above both say so. No behaviour changes; D-189 r2 is the review. One commit on E-502's branch. Acceptance: `grep -c 'rein recheck --list' src/claude/agents/critic_acceptance.md` prints at least 1; `node --test tests/unit/lane-code.test.mjs` exits 0; `grep -c 'E-476.02' tests/unit/lane-code.test.mjs` prints 0.",
       "created_at": "2026-12-15T10:54:16.165Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T11:44:28.536Z",
+      "summary": "Rule 6 names the ledger case (D-189 r3); E-476.02 deleted (E-501.01 covers it), E-476.01 renamed (D-189 r2). 9c861a5; CI PASS 74a3be6.",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:54:16.166Z"
+      "updated_at": "2026-12-15T11:44:28.542Z"
     }
   ],
   "stamps": [

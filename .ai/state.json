@@ -2882,16 +2882,16 @@
     {
       "id": "E-499",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "List a failing stamp as unresolved in the digest only while it is, per D-188 r8: in `src/shared/digest-build.mjs` (Review health), a `_FAIL` stamp is unresolved when its task has no later `_PASS` stamp of the same family AND the task was not closed after the stamp (status DONE with `completed_at` later than the stamp's timestamp). A failure stamped after the close stays listed, and a failure on a task that is not DONE stays listed. The 30-day PASS/FAIL counts do not change. One commit on E-499's branch, after E-499's commit; review at the tip for both (D-174 r8's shape), one pull request; no CI before the operator's signal. Acceptance: `node --test tests/unit/digest-build.test.mjs` exits 0 with new cases for (a) a FAIL followed by the task's close is not listed, (b) a FAIL stamped after the close is listed, (c) a FAIL on an open task is listed, (d) a FAIL followed by a PASS of the same family is not listed; after `node src/shared/digest-build.mjs build` in this repo, `grep -cE '^- Unresolved .* on (E-374|E-465) ' .ai/DIGEST.md` prints 0.",
       "created_at": "2026-12-15T10:13:55.543Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T10:51:11.907Z",
+      "summary": "Digest lists a FAIL as unresolved only while it is (D-188 r8): not after a same-family PASS or the task's later close; E-374 and E-465 leave the list. 074f4f3; review/acceptance at 074f4f3; CI PASS 16",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:13:55.550Z"
+      "updated_at": "2026-12-15T10:51:11.913Z"
     },
     {
       "id": "P-57",
@@ -2910,30 +2910,30 @@
     {
       "id": "E-500",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Make a recorded check write-once and add two bound forms, per D-188 r2, r5, r6 and `.ai/blueprints/acceptance-replay.md` §Data Model and §API (revised 2026-12-15): (1) `liveSet` in `src/shared/recheck.mjs` keeps the FIRST `CHECK` stamp per id; (2) `src/shared/checks.mjs` gains the expect forms `out<=<n>` and `out>=<n>` and one pure function that compares a new `CHECK` with the task's recorded ones; (3) `add_stamp` in `src/mcp/task-synchronizer-mcp/index.js` calls it: a recorded id with another text is refused with `[CHECK_EXISTS]` (the recorded text and the next free number); a repeat of an id or of a text writes no row and the answer names the recorded id; (4) `src/claude/agents/critic_acceptance.md` §Checks gets rule 6's named cases, the bound rule, the two forms and what to do on `[CHECK_EXISTS]`; (5) the expect table in `docs/gates-and-review.md` gets the two forms. Write or retire no stamp by hand: E-497#6 comes back through (1). One commit on a branch from `main`, shared with E-499 (one pull request, review at the tip for both); no CI before the operator's signal. Acceptance: `node --test tests/unit/checks.test.mjs tests/unit/recheck.test.mjs tests/unit/record-store.test.mjs` exits 0 with new cases for (a) `out<=60` holds for `60` and `7`, is broken for `61` and `abc`; `out>=1` holds for `1`, is broken for `0`; (b) of two stored `CHECK` stamps with one id the live set keeps the first; (c) `add_stamp` refuses a recorded id with another command with `[CHECK_EXISTS]`, naming the next free number; (d) the same id and text again, and the same text under another number, each leave one row; `node src/shared/recheck.mjs --list | grep -c '^E-497#6 | out=max | node src/shared/resolve-launch.mjs'` prints 1; `node src/shared/recheck.mjs --list | grep -c '^E-497#'` prints 2; `grep -n 'CHECK_EXISTS' src/claude/agents/critic_acceptance.md` prints at least one line; `grep -n 'out<=' docs/gates-and-review.md` prints at least one line.",
       "created_at": "2026-12-15T10:15:04.738Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T10:51:11.671Z",
+      "summary": "A recorded check is write-once (D-188 r2): liveSet keeps the first stamp per id; add_stamp refuses a recorded id with another text [CHECK_EXISTS] and writes no row on a repeat; out<=/out>= bounds (r6)",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:15:04.738Z"
+      "updated_at": "2026-12-15T10:51:11.679Z"
     },
     {
       "id": "E-501",
       "owner": "Engineer (claude · opus)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Decide what `[LANE_CODE]` reports by `lstat`, not by the directory entry's type: in `laneCodeFiles` (`src/shared/lane-code.mjs`) a path counts only when `lstat` says it is a regular file or a symbolic link, which is what D-174 r27 ruled. Observed on 2026-12-15 in the Architect's pane on Claude Code 2.1.347: the sandbox binds `/dev/null` over 17 protected names under `.ai/` (`.ai/.bashrc`, `.ai/.claude/agents`, …); `readdir` reports each as a regular file and `lstat` as a character device, so `rein handoff` prints `[LANE_CODE] 17 file(s)` again. The line names ten paths, so a real file that sorts after them is not named, and the F8 report (T-SANDBOXLANE-001) is blunted. E-476's test stubs the entry type as a device, which is not what the platform gives. One commit on the branch of E-499 and E-500; review at the tip with them. Acceptance: `node --test tests/unit/lane-code.test.mjs` exits 0 with a new case in which the directory entry says regular file and `lstat` says it is not (a FIFO behind a stubbed `readdir`) and the path is not reported, while a regular `.mjs` file beside it still is; `node src/shared/lane-code.mjs` in this repo prints nothing.",
       "created_at": "2026-12-15T10:20:48.917Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T10:51:11.418Z",
+      "summary": "laneCodeFiles decides by lstat, not the directory entry's type (D-174 r27); a sandbox placeholder that readdir calls a regular file is not counted; lstat seam; E-501.01. cd2471d; review/acceptance at ",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:20:48.929Z"
+      "updated_at": "2026-12-15T10:51:11.425Z"
     }
   ],
   "stamps": [

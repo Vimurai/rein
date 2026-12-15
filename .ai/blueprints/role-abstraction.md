@@ -32,6 +32,10 @@ Historically, the OS hardcoded Gemini = Architect, Claude = Engineer. To support
   }
 }
 ```
+A role entry may also carry `model` and `effort` (D-187): `effort` is one of `low`, `medium`,
+`high`, `xhigh`, `max` and becomes `--effort <level>` on the role's launch line; any other
+value refuses the launch with `[ROLE_EFFORT_INVALID]`. A claude role is launched from the
+install tree's template, not from the project's `providers.json` (D-169 r3).
 
 **2. `.ai/providers.json` (Provider Adapter Schema):**
 ```json

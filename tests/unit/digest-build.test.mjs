@@ -27,6 +27,8 @@ const git = (dir, ...args) => execFileSync("git", ["-C", dir, "-c", "commit.gpgs
 function makeProject(root, row) {
   const p = { ...base, ...(row.project || {}) };
   const state = structuredClone(base.state);
+  state.tasks.push(...(p.extraTasks || []));
+  state.stamps.push(...(p.extraStamps || []));
   for (let i = 0; i < (p.manyArchitect || 0); i++) {
     state.tasks.push({ id: `P-${100 + i}`, owner: "Architect (Claude)", status: "OPEN", tier: 2, description: `Open fixture task ${i}`, created_at: "2026-01-03T10:00:00Z", completed_at: null, summary: null });
   }

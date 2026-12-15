@@ -8,12 +8,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseCheck, parseRetire, parseExpect, expectText, checkStampSummary, COMMAND_MAX } from "../../src/shared/checks.mjs";
+import { parseCheck, parseRetire, parseExpect, expectText, checkStampSummary, evaluate, compareCheck, COMMAND_MAX } from "../../src/shared/checks.mjs";
 
 test("each expect form parses, and prints back as written", () => {
   for (const [text, kind, value] of [
     ["exit=0", "exit", 0], ["exit=255", "exit", 255], ["empty", "empty", null],
     ["lines=0", "lines", 0], ["lines=3", "lines", 3], ["lines>=1", "lines>=", 1], ["out=ok 2", "out", "ok 2"],
+    ["out<=60", "out<=", 60], ["out>=1", "out>=", 1],
   ]) {
     const e = parseExpect(text);
     assert.deepEqual(e, { kind, value }, text);
@@ -76,4 +77,34 @@ test("a summary with a control, format or bidi character is refused (the --list 
     assert.match(checkStampSummary("CHECK", `E-1#1 | empty | echo a${ch}b`, "E-1") ?? "", /control or format character/, JSON.stringify(ch));
     assert.match(checkStampSummary("CHECK_RETIRED", `E-1#1 | D-1 | why${ch}`, "E-1") ?? "", /control or format character/, JSON.stringify(ch));
   }
+});
+
+// E-500 (D-188 r6): a bound is recorded as a bound. Extends "each expect form parses" above.
+test("E-500.01: out<=<n> and out>=<n> hold for a whole number in bound; other output is broken", () => {
+  const run = (e, stdout) => evaluate(parseExpect(e), { code: 0, stdout }).holds;
+  for (const [e, out, holds] of [
+    ["out<=60", "60\n", true], ["out<=60", "7", true], ["out<=60", "61", false], ["out<=60", "abc", false],
+    ["out<=60", "", false], ["out<=60", "-1", false], ["out<=60", "6 0", false],
+    ["out>=1", "1", true], ["out>=1", "0", false], ["out>=1", "12\n", true],
+  ]) assert.equal(run(e, out), holds, `${e} on ${JSON.stringify(out)}`);
+  assert.equal(parseExpect("out<=x"), null);
+  assert.equal(parseExpect("out<=-1"), null);
+});
+
+// E-500 (D-188 r2, §Data Model *Recorded once*): the answer add_stamp gives a new CHECK. The MCP
+// rows in tests/unit/record-store.test.mjs pin that the tool acts on it.
+test("E-500.02: compareCheck — new is written, a repeat of an id or a text is not, a recorded id with another text is refused", () => {
+  const C = (summary) => ({ type: "CHECK", task_id: "E-9", summary });
+  const stored = [C("E-9#1 | empty | git grep -n A -- src"), C("E-9#2 | exit=0 | test -f x"),
+    C("E-9#2 | empty | true"),   // a later stamp with a recorded id: ignored
+    C("E-9#3 | lines=1 | git ls-files y"),
+    { type: "CHECK_RETIRED", task_id: "E-9", summary: "E-9#3 | D-188 | true once" }];
+  assert.deepEqual(compareCheck("E-9#4 | empty | git grep -n B -- src", "E-9", stored), { write: true });
+  assert.deepEqual(compareCheck("E-9#2 | exit=0 | test -f x", "E-9", stored), { write: false, text: "✓ already recorded as E-9#2" });
+  assert.deepEqual(compareCheck("E-9#7 | empty | git grep -n A -- src", "E-9", stored), { write: false, text: "✓ already recorded as E-9#1" });
+  assert.deepEqual(compareCheck("E-9#5 | lines=1 | git ls-files y", "E-9", stored),
+    { write: false, text: "✓ already recorded as E-9#3 (retired by D-188)" }, "a retired check cannot come back under a new number");
+  assert.deepEqual(compareCheck("E-9#2 | empty | true", "E-9", stored),
+    { refuse: '[CHECK_EXISTS] E-9#2 is recorded as "exit=0 | test -f x": a check is not replaced. Record yours as E-9#4 if it observes something else.' });
+  assert.deepEqual(compareCheck("E-9#1 | out<=3 | wc -l < a", "E-9", []), { write: true });
 });

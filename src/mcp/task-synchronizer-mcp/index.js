@@ -35,7 +35,7 @@ import { buildToolSchemas } from "./tool-schemas.mjs";
 import { getCiStatus } from "../shared/ci-runs.js";
 import { completionGates, checkSupersededBy } from "../../shared/completion-gates.mjs";
 import { checkTaskQuality } from "../../shared/task-quality.mjs";
-import { checkStampSummary, reservedStampType } from "../../shared/checks.mjs";
+import { checkStampSummary, reservedStampType, compareCheck } from "../../shared/checks.mjs";
 import { validateNamed, loadSchemas } from "../../shared/schema-validator.js";
 // E-249: instrument() stamps every CallTool result with the build this process booted.
 import { instrument, rejection } from "../../shared/mcp-result.mjs";
@@ -442,6 +442,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // D-176 addendum 1 r16: CHECKS_PASS, CHECKS_FAIL and CHECK_RETIRED are reserved.
       const _checkErr = reservedStampType(args.type) ?? checkStampSummary(args.type, args.summary, args.task_id);
       if (_checkErr) return rejection(`✗ ${_checkErr}`);
+      // D-188 r2: a CHECK is recorded once per id and once per text; a recorded id is never replaced.
+      if (args.type === "CHECK") {
+        const _stored = db.prepare("SELECT type, summary, task_id FROM stamps WHERE task_id = ? AND type IN ('CHECK', 'CHECK_RETIRED') ORDER BY id").all(args.task_id);
+        const _cmp = compareCheck(args.summary, args.task_id, _stored);
+        if (_cmp.refuse) return rejection(`✗ ${_cmp.refuse}`);
+        if (!_cmp.write) return { content: [{ type: "text", text: _cmp.text }] };
+      }
       _insertStamp(aiDir, db, {
         type: args.type, agent: args.agent ?? null, task_id: args.task_id ?? null,
         timestamp: new Date().toISOString(), summary: args.summary,

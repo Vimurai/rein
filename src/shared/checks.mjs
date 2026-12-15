@@ -10,7 +10,7 @@
 // most COMMAND_MAX characters. <expect> is exactly one of EXPECT_FORMS.
 
 export const COMMAND_MAX = 400;
-export const EXPECT_FORMS = ["exit=<n>", "empty", "lines=<n>", "lines>=<n>", "out=<text>"];
+export const EXPECT_FORMS = ["exit=<n>", "empty", "lines=<n>", "lines>=<n>", "out=<text>", "out<=<n>", "out>=<n>"];
 export const CHECK_ID_RE = /^([A-Z]+-\d+)#([1-9]\d*)$/;
 export const RETIRED_BY_RE = /^[DEP]-\d+$/;
 
@@ -34,6 +34,9 @@ export function parseExpect(s) {
   if (m && Number(m[1]) <= 255) return { kind: "exit", value: Number(m[1]) };
   m = /^lines(>=|=)(\d+)$/.exec(s);
   if (m) return { kind: m[1] === "=" ? "lines" : "lines>=", value: Number(m[2]) };
+  // D-188 r6: a bound is recorded as a bound, never as the value that was seen.
+  m = /^out(<=|>=)(\d+)$/.exec(s);
+  if (m) return { kind: `out${m[1]}`, value: Number(m[2]) };
   m = /^out=(.+)$/.exec(s);
   if (m && m[1].trim() === m[1]) return { kind: "out", value: m[1] };
   return null;
@@ -41,7 +44,8 @@ export function parseExpect(s) {
 
 /** The expect text of a parsed expect, for messages and --list. */
 export function expectText(e) {
-  return e.kind === "empty" ? "empty" : e.kind === "lines>=" ? `lines>=${e.value}` : `${e.kind}=${e.value}`;
+  if (e.kind === "empty") return "empty";
+  return ["lines>=", "out<=", "out>="].includes(e.kind) ? `${e.kind}${e.value}` : `${e.kind}=${e.value}`;
 }
 
 // Split "<a> | <b> | <rest>" at the first two separators. → [a, b, rest] or null.
@@ -131,6 +135,60 @@ export function evaluate(expect, { code, stdout }) {
       const out = String(stdout ?? "").trim();
       return { holds: out === expect.value, got: `out=${out.length > 80 ? `${out.slice(0, 80)}…` : out.replace(/\n/g, "⏎")}` };
     }
+    case "out<=":
+    case "out>=": {
+      // D-188 r6: output that is not a whole number (digits only) is a broken check.
+      const out = String(stdout ?? "").trim();
+      const shown = `out=${out.length > 80 ? `${out.slice(0, 80)}…` : out.replace(/\n/g, "⏎")}`;
+      if (!/^\d+$/.test(out)) return { holds: false, got: shown };
+      const n = Number(out);
+      return { holds: expect.kind === "out<=" ? n <= expect.value : n >= expect.value, got: shown };
+    }
     default: return { holds: false, got: `unknown expect ${expect.kind}` };
   }
+}
+
+/** The text of a check, compared for "recorded once": `<expect> | <command>`. */
+export function checkText(c) {
+  return `${expectText(c.expect)}${SEP}${c.command}`;
+}
+
+/**
+ * D-188 r2 (§Data Model, *Recorded once*): how add_stamp answers a new CHECK, given the stamps
+ * already stored for its task (`{ type, summary, task_id }` rows, oldest first; CHECK and
+ * CHECK_RETIRED). A malformed stored stamp is ignored, as the live set ignores it, and an id's
+ * text is its FIRST stamp's. Pure: the tool reads the rows and acts on the answer.
+ *   → { write: true }                       the stamp is written
+ *   → { write: false, text: "✓ already …" }  a repeat of an id or of a text: no row
+ *   → { refuse: "[CHECK_EXISTS] …" }        a recorded id with another text
+ */
+export function compareCheck(summary, taskId, stored) {
+  const r = parseCheck(summary, taskId);
+  if (!r.ok) return { refuse: `[CHECK_MALFORMED] CHECK: ${r.reason}` };
+  const c = r.check;
+  const first = new Map();     // id → text of its first stamp
+  const retiredBy = new Map(); // id → by
+  let high = 0;
+  for (const s of stored) {
+    if (s.type === "CHECK_RETIRED") {
+      const x = parseRetire(s.summary, s.task_id);
+      if (x.ok && x.retire.task === c.task && !retiredBy.has(x.retire.id)) retiredBy.set(x.retire.id, x.retire.by);
+      continue;
+    }
+    if (s.type !== "CHECK") continue;
+    const x = parseCheck(s.summary, s.task_id);
+    if (!x.ok || x.check.task !== c.task) continue;
+    high = Math.max(high, x.check.n);
+    if (!first.has(x.check.id)) first.set(x.check.id, checkText(x.check));
+  }
+  const text = checkText(c);
+  const repeat = (id) => ({ write: false,
+    text: `✓ already recorded as ${id}${retiredBy.has(id) ? ` (retired by ${retiredBy.get(id)})` : ""}` });
+  if (first.get(c.id) === text) return repeat(c.id);
+  for (const [id, t] of first) if (t === text) return repeat(id);
+  if (first.has(c.id)) {
+    return { refuse: `[CHECK_EXISTS] ${c.id} is recorded as "${first.get(c.id)}": a check is not replaced. ` +
+      `Record yours as ${c.task}#${high + 1} if it observes something else.` };
+  }
+  return { write: true };
 }

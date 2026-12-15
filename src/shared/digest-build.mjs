@@ -163,12 +163,16 @@ function sections(inp) {
     tally.set(k.f, c);
   }
   const counts = [...tally.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([f, c]) => `${f} ${c.PASS}/${c.FAIL}`).join(" · ");
+  // D-188 r8: a FAIL is unresolved only while it is — no later PASS of its family for the task,
+  // and the task was not closed after it (DONE with completed_at later than the stamp).
+  const closedAt = new Map(tasks.filter((t) => t.status === "DONE").map((t) => [t.id, Date.parse(t.completed_at)]));
   const unresolved = [];
   stamps.forEach((s, i) => {
     const k = fam(s.type);
     if (!k || k.v !== "FAIL" || !s.task_id) return;
     const later = stamps.slice(i + 1).some((x) => x.task_id === s.task_id && fam(x.type)?.f === k.f && fam(x.type)?.v === "PASS");
-    if (!later) unresolved.push(`- Unresolved ${s.type} on ${s.task_id} (${day(s.timestamp) || "?"}): ${cut(s.summary, 90)}`);
+    const closedAfter = closedAt.get(s.task_id) > Date.parse(s.timestamp);
+    if (!later && !closedAfter) unresolved.push(`- Unresolved ${s.type} on ${s.task_id} (${day(s.timestamp) || "?"}): ${cut(s.summary, 90)}`);
   });
   const review = { title: "Review health", lines: [`- PASS/FAIL, last 30 days: ${counts || "none"}`],
     items: unresolved, more: "unresolved FAILs" };

@@ -429,6 +429,29 @@ test("add_stamp refuses a malformed CHECK with [CHECK_MALFORMED] and a reserved 
   assert.deepEqual({ ...rows.at(-1) }, { type: "CHECK", summary: "E-1#1 | empty | git grep -n X -- src | head" });
 });
 
+// E-500 (D-188 r2): add_stamp records a check once. Extends the row above; the answers' rule is
+// compareCheck's own row in tests/unit/checks.test.mjs.
+test("E-500.03: add_stamp refuses a recorded id with another command with [CHECK_EXISTS]; a repeat of an id or a text writes no row", async (t) => {
+  const { root, ai } = repo(t, "check-once");
+  seedLegacy(ai); commitAll(root, "seed");
+  const S = (summary) => ["add_stamp", { type: "CHECK", agent: "critic_acceptance", task_id: "E-1", summary }];
+  const res = await callTools(root, tmp(t, "home"), [
+    S("E-1#1 | empty | git grep -n X -- src"),
+    S("E-1#2 | out<=60 | wc -l < README.md"),
+    S("E-1#1 | exit=0 | true"),                         // recorded id, another command
+    S("E-1#1 | empty | git grep -n X -- src"),          // the same id and text again
+    S("E-1#5 | empty | git grep -n X -- src"),          // the same text under another number
+  ]);
+  for (const i of [0, 1, 3, 4]) assert.notEqual(res[i].isError, true, JSON.stringify(res[i]));
+  assert.equal(res[2].isError, true);
+  assert.equal(res[2]._meta?.expected_rejection, true, "an answer, not a malfunction");
+  assert.equal(res[2].content[0].text, '✗ [CHECK_EXISTS] E-1#1 is recorded as "empty | git grep -n X -- src": a check is not replaced. Record yours as E-1#3 if it observes something else.');
+  assert.equal(res[3].content[0].text, "✓ already recorded as E-1#1");
+  assert.equal(res[4].content[0].text, "✓ already recorded as E-1#1");
+  const rows = getDb(ai).prepare("SELECT summary FROM stamps WHERE type = 'CHECK' ORDER BY id").all().map((r) => r.summary);
+  assert.deepEqual(rows, ["E-1#1 | empty | git grep -n X -- src", "E-1#2 | out<=60 | wc -l < README.md"]);
+});
+
 test("REVIEWS.md prints one line per task for its CHECK stamps and every CHECK_RETIRED in full", (t) => {
   const { ai } = repo(t, "checkview");
   const db = seedLegacy(ai);

@@ -9,14 +9,16 @@
 //   whose extension is not a record's is named in one line. Nothing is printed when there are
 //   none. Only regular files and symbolic links count (D-174 r27, E-476): a role sandbox puts
 //   character-device placeholders (`.ai/.bashrc`, `.ai/.claude/settings.json`) in the working
-//   directory, and no test runner loads a device, socket or pipe.
+//   directory, and no test runner loads a device, socket or pipe. The kind is read with
+//   `lstat`, not from the directory entry (E-501): the sandbox binds /dev/null over each name,
+//   and readdir reports such an entry as a regular file while lstat reports the device.
 //
 // Callers (one copy of the rule, two places it is shown):
 //   hooks/session-start.sh  — the Engineer's session brief, as an anomaly line
 //   src/shared/cli-bookkeeping.mjs — `rein handoff`, as a note under the wake line
 //
 // CLI: node lane-code.mjs [--root] [<project root>]   → the line on stdout, or nothing; always exit 0.
-import { readdirSync } from "node:fs";
+import { readdirSync, lstatSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isMainModule } from "../mcp/shared/is-main.mjs";
 
@@ -45,11 +47,12 @@ export function laneAllowed(name) {
 /**
  * Every file under <root>/.ai and <root>/plans whose name is not a record, as paths relative
  * to root (forward slashes), sorted. Symlinks are reported by name and never followed; other
- * non-regular entries (devices, sockets, pipes) are skipped. `readdir` is a test seam: an
- * unprivileged test cannot create a character device.
+ * non-regular entries (devices, sockets, pipes) are skipped, and the kind is `lstat`'s, not the
+ * directory entry's (E-501). `readdir` and `lstat` are test seams: an unprivileged test cannot
+ * create a character device or a bind mount.
  * @returns {{files: string[], partial: boolean}} partial: the walk hit MAX_ENTRIES.
  */
-export function laneCodeFiles(root, { readdir = readdirSync } = {}) {
+export function laneCodeFiles(root, { readdir = readdirSync, lstat = lstatSync } = {}) {
   const files = [];
   let seen = 0;
   let partial = false;
@@ -60,13 +63,17 @@ export function laneCodeFiles(root, { readdir = readdirSync } = {}) {
       if (++seen > MAX_ENTRIES) { partial = true; return; }
       const r = `${rel}/${e.name}`;
       if (e.isDirectory()) walk(join(abs, e.name), r);
-      else if (!(e.isFile() || e.isSymbolicLink())) continue;   // D-174 r27: devices, sockets, pipes
-      else if (!laneAllowed(e.name) && !LANE_EXEMPT_PATHS.includes(r)) files.push(r);
+      else if (!laneAllowed(e.name) && !LANE_EXEMPT_PATHS.includes(r) && regularOrLink(lstat, join(abs, e.name))) files.push(r);
       if (partial) return;
     }
   };
   for (const d of LANE_DIRS) if (!partial) walk(join(resolve(root), d), d);
   return { files: files.sort(), partial };
+}
+
+/** D-174 r27, E-501: lstat says regular file or symbolic link; a path lstat cannot read is not counted. */
+function regularOrLink(lstat, abs) {
+  try { const st = lstat(abs); return st.isFile() || st.isSymbolicLink(); } catch { return false; }
 }
 
 /**

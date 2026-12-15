@@ -6718,3 +6718,65 @@ The operator ordered it on 2026-12-14: the Architect on `fable` runs at effort `
 Remove the `effort` key from `.ai/roles.json`; the launch line is then as before. To remove the feature, revert the E-497 commit.
 
 ---
+
+## D-188 — Review of E-497 and E-498 as built, and of acceptance replay after 20 days: a check is never replaced; two checks are retired; the grammar gains a bound; the next feature waits for a census
+
+**Date**: 2026-12-15
+**Task**: E-497, E-498 (closed); E-499, E-500, P-57 (new); P-54 (finding recorded)
+**Decision**: E-498 is accepted as built; the record of acceptance replay is corrected by rule (the first stamp of a check id stands, and `add_stamp` refuses a replacement), two checks are retired, the grammar gains `out<=<n>` and `out>=<n>`, and the blueprint for D-176 r8 is not written until a census says how many standing rulings a command can observe.
+
+### Why needed
+The Engineer's handoff of 2026-12-15 09:56 UTC reports pull request #83 merged (E-497, E-498), no open E-## task, and asks for the next one. D-176 r8 gives the next feature its blueprint "after acceptance replay has run for a few weeks". It has run for 20 days, so its record was read before anything is built on it.
+
+Read by the Architect: the handoff; the diff 1d42943..ca1b268 outside `.ai/`; the stamps of E-497 and E-498; `src/shared/checks.mjs`, `src/shared/recheck.mjs`, `src/claude/agents/critic_acceptance.md`; every `CHECK`, `CHECKS_PASS` and `CHECKS_FAIL` stamp in the store; the unresolved rows of `src/shared/digest-build.mjs`; the branch list and the diff of the Dependabot branch. Run: `rein recheck --list`, `rein doctor --fitness`, `rein digest check`, and `node src/shared/resolve-launch.mjs architect .ai` from the repository and from the install tree. `rein recheck` itself was not run.
+
+### What the record shows
+- **Runs**: 25 between 2026-11-25 and 2026-12-14. 24 are `CHECKS_PASS`, 1 is `CHECKS_FAIL`. No check was ever retired.
+- **Checks**: 24 live, from 15 of the 18 tasks closed since E-480. 21 read files of the tree (`grep`, `wc`, `ls`, `git diff`), 2 run the product (E-493#1, E-493#3), 1 reads the CI record (E-491#3).
+- **The one failure was not a regression.** E-489#3 (`grep -c "three failed attempts" ENGINEER.md`) broke at 3b3c25d because a re-wrap put the phrase on two lines. The rule was in the file. The answer was to wrap the line again (2b5d814).
+- **A check was replaced.** At c7bf247 the evaluator recorded `E-497#6 | out=max | node src/shared/resolve-launch.mjs architect .ai | grep -x -A1 -- --effort | tail -1`. At b923bed it ran again, numbered its clauses differently and recorded `E-497#6 | out=1 | grep -c '"effort": "max"' src/templates/roles.json`, which is also E-497#7. The live set takes the newest stamp per id. So the only check that ran the launch line is gone, one grep is listed twice, and the handoff of 2026-12-14 15:52 UTC, which ruled that the row stays, was undone at 18:40 UTC with no trace but the stamp history. Of the five ids recorded twice, this is the only one whose text differs.
+- **A check is true once.** E-498#3 expects `git diff --stat c7bf247 -- src` to be empty. It holds until the next change under `src/` and then breaks at the next Tier 2 review.
+- **A check belongs to one machine.** E-491#3 reads `rein ci status 241986d`. The CI record is the `ci_runs` table of `.ai/state.sqlite`, which is not tracked. On another clone the check is broken; on this one it says nothing about HEAD.
+- **A bound was recorded as a value.** D-182 r5 caps the `release-manager` skill at 60 lines; E-490#1 expects `out=60`, and E-490#2 expects exactly 5 mentions. The grammar has no form for "at most".
+
+### Rulings
+1. **E-498 is accepted as built** (E-497 was accepted on 2026-12-14). The merged tree matches D-187 r1 to r6. From the repository the Architect's launch line carries `--effort` and `max`; from the install tree it does not yet. The level takes effect after the operator's install, sync and pane restart.
+2. **A check is never replaced.** It holds, is broken or is retired (`acceptance-replay.md` §Core Concept); "overwritten" is not a state. Within one task, an id and a text (expect and command) are each recorded once:
+   - the live set keeps the **first** `CHECK` stamp per id, however a later one reached the store;
+   - `add_stamp` refuses a `CHECK` whose id is recorded for the task with another text: `[CHECK_EXISTS]`, with the recorded text and the next free number;
+   - the same id with the same text is accepted and writes no row;
+   - the same text under another number of the task is accepted and writes no row, live or retired, so a later run cannot bring a retired check back.
+   The number in an id is a name, not a clause number: a later run may number its table differently. To change a check, retire it by name and record the new one under a new number.
+3. **E-497#6 returns by rule 2, not by hand.** With the first stamp per id the live set shows the launch-line check again, and the grep once, as E-497#7. No stamp is written for it now, and E-500's Acceptance observes it on this ledger. The ruling of 2026-12-14 stands: the row stays while this project's Architect runs at `max` (D-187 r5).
+4. **E-498#3 and E-491#3 are retired** by this decision, with `rein recheck --retire`: the first is true once, the second reads one machine's record.
+5. **The evaluator's rule 6 names the cases.** Not recorded: a command that names a commit (`git diff <sha>`, `git log <sha>..`); a command that reads the record of one run (`rein ci status <sha>`, `rein ci list`). A bound in a clause ("at most", "at least") is recorded as a bound, never as the value that was seen.
+6. **Two expect forms are added**: `out<=<n>` and `out>=<n>`. stdout, trimmed, is a whole number that is at most, or at least, `<n>`; any other output is broken. E-490#1 and E-490#2 stay while they hold. When one breaks it is retired, and the cap returns as a check of D-182 r5 if rulings come to carry checks (r11).
+7. **How the Architect writes Acceptance from now on.**
+   - A clause about behaviour names a command that runs the product, with its exit or output. A `grep` of the source for the string the change added proves that the string is there.
+   - A clause that reads prose (`ENGINEER.md`, a skill, a doc) greps for one token that cannot wrap, a `[BRACKET_CODE]` or a name in code font, not a phrase of several words.
+   - A clause that is true once (a diff against a named commit, a CI verdict for a sha) is good acceptance. The evaluator does not record it (r5).
+8. **The digest lists a failure as unresolved only while it is.** A `_FAIL` stamp is unresolved when the task has no later `_PASS` of the same family and was not closed after the stamp. Two rows are listed for good today: `TESTS_FAIL` on E-374 (2026-10-28; nothing writes that family since E-489) and `ACCEPT_FAIL` on E-465 (closed an hour later as superseded by D-170). A list that always shows two rows that mean nothing is not read. A failure stamped after the close stays listed.
+9. **Dependabot's `actions` group is merged on green CI, after one check.** A Dependabot pull request that changes only `uses:` pins under `.github/workflows/` is merged by the Engineer on green hosted CI, with no task and no stamps. Before the merge each new SHA is compared with the tag its comment names, read from the action's own repository (`gh api repos/<owner>/<repo>/git/ref/tags/<tag>`; an annotated tag is followed to its commit). A mismatch, or any other change in a workflow, comes to the Architect. The check is there because `actions/setup-node` runs in the `release` job, in the environment that holds `REIN_RELEASE_KEY`. D-174 r9 ruled this once, for #70; it is now the rule. The open pull request on `dependabot/github_actions/actions-0b8952b962` (2026-12-10: `actions/setup-node` 7.2.0, `github/codeql-action` 4.39.5) is merged under it.
+10. **P-54: what the ledger already says.** 41 E-## tasks were registered since the lean-core batch began (E-458 to E-498). 40 were built: 26 Tier 2, 13 Tier 3, and 1 Tier 1 (E-486, a measurement). D-171 r2's first step, a cheaper model for Tier 1, would have routed that one task. If there is a saving, it is in Tier 2 work, in the two review agents, or in the effort level per role that E-497 added. P-54 stays open and still needs numbers, and they are now these: usage per pane over one Tier 2 task, read with `/usage` in each pane before the task starts and after it closes. D-182 r7 named only the Engineer's pane, and only after. Any Tier 2 task serves; E-499 and E-500 are the next ones.
+11. **What is built next.**
+   - **Now**: E-500 (rules 2, 5 and 6) and E-499 (rule 8), on one branch from `main`, one commit each, review at the tip, one pull request (D-174 r8's shape). CI on the operator's word (D-170 r1). E-499 was registered first and its text says "on E-499's branch, after E-499's commit"; it means the branch it shares with E-500, and the order of the two commits is free.
+   - **Then, for the Architect (P-57)**: a census before any blueprint for D-176 r8. For each ruling of D-159 to D-188 that still stands: can a command observe it, does that command run the product, and does a test already pin it. If about ten or more rulings would carry a check that runs the product and that no test repeats, r8 gets its blueprint. If fewer, r8 is not built as a feature of its own, and its record is designed with r9 (the brief by relevance), so that one index of standing rulings serves both. No E-## task for r8 is registered before the census.
+   - **A release is the operator's order** (D-173). `main` is 23 closed tasks ahead of v0.6.0 (E-476 to E-498: acceptance replay, the sandbox profile, `rein ci run --only`, the effort level), and CHANGELOG `[Unreleased]` names three of them. Recommended: v0.7.0 once E-499 and E-500 are merged. The release task fills the CHANGELOG from the ledger, as the skill's section 3 says.
+12. **`architect.md` and `BRIEF.md` are brought up to `main`** with this decision. `architect.md` §6 still listed four agents and five skills, and `BRIEF.md` still described the Triad with a headless Tester, the MCP servers and the Docker sandbox. Its first paragraph is the first line of every session's digest.
+
+### Alternatives considered
+1. **Restore E-497#6 by hand** (retire the duplicate, record the launch-line check as #8 with `add_stamp`) — rejected: the first-stamp rule restores it without a stamp written by the Architect, and E-500 proves the rule on a real row.
+2. **The newest run replaces the task's whole set** — rejected: it removes the duplicate, but the later run recorded only the grep, so the launch-line check would still be lost.
+3. **Write the blueprint for D-176 r8 now** — rejected: one alarm in 20 days, and that one false, does not show that more checks of the same kind add proof. The census costs one Architect session and decides the size of the feature.
+4. **A `security_engineer` round for the Dependabot bump** — rejected: there is nothing to probe. The one fact that matters is that the SHA is the tag, and that is one API call.
+5. **Mark a true-once clause in the task text for the evaluator** — rejected: text that tells the evaluator what to record is what its rule 1 refuses. It decides from the command (r5).
+
+### Impact
+- Unlocks: E-499, E-500, P-57.
+- The live set goes from 24 to 22 today, and E-497#6 changes back when E-500 is merged.
+- Risk if wrong: the evaluator is refused when it wants to correct a check it recorded wrongly. The refusal names the way: retire it, then record under the next number.
+
+### Rollback
+Revert the commit of the task concerned; no stored format changes, and a stamp with a new expect form is dropped from the live set by an older build. A retired check is not un-retired: if its promise is wanted again, the task or decision that wants it records it. Rulings 7 and 9 to 12 build nothing.
+
+---

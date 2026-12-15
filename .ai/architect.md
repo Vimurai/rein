@@ -2,7 +2,7 @@
 
 > The top-level description of Rein as it is on `main` from v0.6.0. Decisions are in
 > `.ai/DECISIONS.md`; where this file and a decision differ, the decision wins.
-> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174).
+> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-188, 2026-12-15.
 
 ## 1. What Rein is
 Rein adds four things to Claude Code that the platform does not have (D-170). Everything else
@@ -11,7 +11,8 @@ was removed; tag `v0.5.0` holds what left.
 1. **A durable task ledger.** Tasks, tiers, acceptance text and stamps live in `.ai/state.sqlite`
    and survive sessions. `TASKS.md`, `REVIEWS.md` and `DIGEST.md` are generated views.
 2. **DONE by observed acceptance.** A Tier 2 or Tier 3 task closes only after a fresh agent has
-   observed each clause of its Acceptance text.
+   observed each clause of its Acceptance text. Clauses that a command can repeat are recorded
+   as checks and replayed at every later close (D-176).
 3. **A decision record.** `DECISIONS.md`, `COMM.md` and the blueprints say why the code is as it is.
 4. **Two roles with enforced lanes.** An Architect who plans and an Engineer who builds, each in
    its own pane, kept apart by the sandbox and not by instructions.
@@ -21,9 +22,12 @@ was removed; tag `v0.5.0` holds what left.
   sandbox makes nothing else writable (D-172 r2a). It has no network domain and does not push.
 - **Engineer**: writes the project, not the Architect's blueprints, `architect.md` or
   `DECISIONS.md`. It cannot write `~/.rein`; the install is the operator's act (D-172 r8).
+- **Only the operator widens the Engineer's sandbox**: named entries per project or for all
+  projects (`rein sandbox allow`, D-179, D-184). `rein ci run` leaves it with one keypress.
 - **The boundary is the role settings file** that `rein pane <role>` passes to `claude --settings`:
   sandbox on, no unsandboxed retry, the write list, the `Edit` deny rules, no bypass mode
-  (D-169 r3). Models and providers per role are in `.ai/roles.json` and `.ai/providers.json`.
+  (D-169 r3). A role's provider, model and effort level are in `.ai/roles.json` (D-187); a
+  claude role is launched from the install tree's template, not from `.ai/providers.json`.
 - **The lane ledger** (`src/shared/lane-ledger.mjs`): the post-commit hook records every commit
   made outside the Architect's lane, and the pre-push hook refuses a pushed commit that changes
   a path outside `.ai/` and `plans/` unless the ledger names it.
@@ -33,16 +37,19 @@ was removed; tag `v0.5.0` holds what left.
   records (D-172 r24). The test runner's guard reports a write under the real `~/.rein`
   (D-174 r16).
 - **Proof**: `tests/suites/sandbox_escape_test.sh`, run on the operator's machine at every
-  release with 0 FAIL and 0 UNKNOWN (D-172 r6, D-173 r4). Measured on Linux and WSL2 only.
+  release with 0 FAIL and 0 UNKNOWN (D-172 r6, D-183 r1). Measured on Linux and WSL2 only.
 - Pane mode is the only mode (D-171 r1). Details: `docs/role-sandbox.md`.
 
 ## 3. The ledger and the DONE gates
 - One MCP server: `task-synchronizer-mcp`. Tasks are added with `add_task`, which refuses a task
   without a verb, a tier and an observable Acceptance clause.
 - `src/shared/completion-gates.mjs` is the one gate list for DONE:
-  - a green `rein ci run` for HEAD, or for an ancestor that differs only in `.ai/`;
-  - Tier 2: `[REVIEW_PASS]` and `[ACCEPT_PASS]` for HEAD by the same rule;
+  - a green `rein ci run` for HEAD, or for an ancestor that differs only in `.ai/`; an ERROR
+    run is not a verdict (D-177);
+  - Tier 2: `[REVIEW_PASS]`, `[ACCEPT_PASS]` and `[CHECKS_PASS]` for HEAD by the same rule;
   - Tier 3: those and `[SEC_CLEARED]`.
+- **Acceptance replay** (`rein recheck`, `acceptance-replay.md`): a check holds, is broken or is
+  retired by a named decision or task. It is recorded once and never replaced (D-188 r2).
 - A task overtaken by a decision closes with `superseded_by: D-###`.
 - **A branch holds `origin/main` before its last stamps are taken**, so the merge commit differs
   from the stamped tip in `.ai/` only (D-174 r25). Only the Architect carries a stamp to another
@@ -68,22 +75,23 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
 - Blueprints are written with the `blueprint-writer` skill. Their state is listed in section 9.
 
 ## 6. What ships
-- **CLI**: `init`, `start`, `pane`, `sync`, `doctor` (with `--fitness`), `done`, `handoff`,
-  `decide`, `review`, `ci run`, `state import`, `digest build`, `archive`, plus the release
-  commands and `clean`.
-- **Agents (4)**: `reviewer`, `critic_acceptance`, `security_engineer`, `test_engineer`.
-- **Skills (5)**: `blueprint-writer`, `rein-review`, `rein-test`, `rein-debug`, `release-manager`.
+- **CLI**: `init`, `start`, `pane`, `sync`, `doctor` (with `--fitness`), `add-task`, `done`,
+  `handoff`, `decide`, `review`, `recheck`, `ci run` (with `--only`), `ci status`, `sandbox`,
+  `state import`, `digest build`, `archive`, plus the release commands and `clean`.
+- **Agents (3)**: `reviewer`, `critic_acceptance`, `security_engineer`.
+- **Skills (3)**: `blueprint-writer`, `rein-review`, `release-manager` (D-182 cut the rest).
 - **Hooks (7)**: session start, waiting signal, state import, pre-commit, post-commit, pre-push,
   pre-tool-use.
 - **Packaging**: the agents, skills and hooks ship as one Claude Code plugin; `rein init` writes
   the role settings files, which a plugin cannot carry (E-469).
 - **For rein-app**: the waiting signal (`@rein_waiting`, D-160) and `docs/app-contract.md`.
-  Whether rein-app is still needed is P-55.
+  Neither is ruled: both wait for the operator's answer to the question of D-182 r8.
 
 ## 7. CI and releases
 - **CI runs once per batch, on the operator's word** (D-170 r1). Not between tasks.
-- `rein ci run` is the local run. Hosted CI on GitHub Actions is the matrix of D-133. The
-  Engineer merges on green hosted CI with the stamps recorded (D-169 r1).
+- `rein ci run` is the local run; `--only <name>` runs single suites and certifies nothing.
+  Hosted CI on GitHub Actions is the matrix of D-133. The Engineer merges on green hosted CI
+  with the stamps recorded (D-169 r1); Dependabot's `actions` pins by D-188 r9.
 - **Releases**: a pull request with the bump and the CHANGELOG; the operator creates and pushes
   the tag; `release.yml` builds the tarball, signs it with minisign and publishes; the Engineer
   verifies the assets with `rein release verify` (D-156, D-173). The signature is on the tarball.
@@ -98,19 +106,21 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
 - **Left as it is, not ruled**: team mode (`team.json`, claims, the shared log). See
   `team-collaboration.md` and `docs/team-mode.md`.
 - **Direction (D-176)**: Rein is the proof layer on top of Claude Code. No feature the platform
-  has is rebuilt; a part the platform can replace is reused. First new feature: acceptance
-  replay (`acceptance-replay.md`, E-478 to E-480). After it: rulings that are checked, then a
-  brief by relevance; neither is ordered yet.
-- **Open**: the reuse review of every part that may overlap with the platform, rein-app
-  included (P-56); model routing by tier (P-54), which waits for that review.
+  has is rebuilt; a part the platform can replace is reused (the reuse review is ruled, D-182).
+  Built first: acceptance replay (E-478 to E-480; revised by D-188 after 20 days). Next: a
+  census of the standing rulings (P-57) decides whether rulings that are checked are built
+  alone or together with the brief by relevance.
+- **Open**: model routing (P-54) is configuration (D-182 r7) and waits for usage numbers; of
+  the 40 tasks built since E-458 one was Tier 1 (D-188 r10). rein-app is not ruled (D-182 r8).
 
 ## 9. Blueprints
 All are in `.ai/blueprints/`. None is moved or deleted: decisions cite them by path, and git
 holds them either way (D-174 r13).
 
 **Current** (describe what is on `main`; a section about a removed part is dead text):
-`lean-core`, `acceptance-replay` (ordered, not built yet), `harness-fitness` (the digest and the acceptance evaluator; its control ledger was
-not built), `release-artifact`, `accounts`, `role-abstraction`, `team-collaboration`, `local-ci`,
+`lean-core`, `acceptance-replay` (built; revised 2026-12-15), `sandbox-profile`,
+`harness-fitness` (the digest and the acceptance evaluator; its control ledger was not built),
+`release-artifact`, `accounts`, `role-abstraction`, `team-collaboration`, `local-ci`,
 `public-ci`, `ci-throughput`, `test-economics` (D-088 stands; the line budget is retired),
 `test-harness-isolation`, `engineering-standards`, `open-source-release`, `version-lifecycle`,
 `readme`, `demo-video`, `rein-rename`, `mcp` (a generated view).

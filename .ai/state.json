@@ -2878,6 +2878,48 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-14T18:39:15.454Z"
+    },
+    {
+      "id": "E-499",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "List a failing stamp as unresolved in the digest only while it is, per D-188 r8: in `src/shared/digest-build.mjs` (Review health), a `_FAIL` stamp is unresolved when its task has no later `_PASS` stamp of the same family AND the task was not closed after the stamp (status DONE with `completed_at` later than the stamp's timestamp). A failure stamped after the close stays listed, and a failure on a task that is not DONE stays listed. The 30-day PASS/FAIL counts do not change. One commit on E-499's branch, after E-499's commit; review at the tip for both (D-174 r8's shape), one pull request; no CI before the operator's signal. Acceptance: `node --test tests/unit/digest-build.test.mjs` exits 0 with new cases for (a) a FAIL followed by the task's close is not listed, (b) a FAIL stamped after the close is listed, (c) a FAIL on an open task is listed, (d) a FAIL followed by a PASS of the same family is not listed; after `node src/shared/digest-build.mjs build` in this repo, `grep -cE '^- Unresolved .* on (E-374|E-465) ' .ai/DIGEST.md` prints 0.",
+      "created_at": "2026-12-15T10:13:55.543Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T10:13:55.550Z"
+    },
+    {
+      "id": "P-57",
+      "owner": "Architect (Claude)",
+      "status": "OPEN",
+      "tier": 1,
+      "description": "Count the standing rulings that a command can observe, then rule what is built for D-176 r8, per D-188 r11: write `plans/ruling-census.md` with one row for each ruling of D-159 to D-188 that still stands (the decision and ruling number; the ruling in one line; the paths it governs; the command that would observe it, or `none`; whether that command runs the product or only reads text; the test that already pins it, or `none`), with three counts at the top (rulings that stand; rows whose command runs the product and that no test repeats; rows with no command). Then file the decision: if about ten or more rows carry a command that runs the product and that no test repeats, write `.ai/blueprints/checked-rulings.md` with the blueprint-writer skill and register its E-## tasks; if fewer, rule that r8 is not built as a feature of its own and design its record together with r9 (one index of standing rulings for the check and for the brief). Register no E-## task for r8 before the census. Acceptance: `plans/ruling-census.md` exists and `grep -c '^| D-1' plans/ruling-census.md` prints at least 30; a D-ruling in `.ai/DECISIONS.md` quotes the three counts and names what is built next.",
+      "created_at": "2026-12-15T10:13:59.270Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T10:13:59.270Z"
+    },
+    {
+      "id": "E-500",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Make a recorded check write-once and add two bound forms, per D-188 r2, r5, r6 and `.ai/blueprints/acceptance-replay.md` §Data Model and §API (revised 2026-12-15): (1) `liveSet` in `src/shared/recheck.mjs` keeps the FIRST `CHECK` stamp per id; (2) `src/shared/checks.mjs` gains the expect forms `out<=<n>` and `out>=<n>` and one pure function that compares a new `CHECK` with the task's recorded ones; (3) `add_stamp` in `src/mcp/task-synchronizer-mcp/index.js` calls it: a recorded id with another text is refused with `[CHECK_EXISTS]` (the recorded text and the next free number); a repeat of an id or of a text writes no row and the answer names the recorded id; (4) `src/claude/agents/critic_acceptance.md` §Checks gets rule 6's named cases, the bound rule, the two forms and what to do on `[CHECK_EXISTS]`; (5) the expect table in `docs/gates-and-review.md` gets the two forms. Write or retire no stamp by hand: E-497#6 comes back through (1). One commit on a branch from `main`, shared with E-499 (one pull request, review at the tip for both); no CI before the operator's signal. Acceptance: `node --test tests/unit/checks.test.mjs tests/unit/recheck.test.mjs tests/unit/record-store.test.mjs` exits 0 with new cases for (a) `out<=60` holds for `60` and `7`, is broken for `61` and `abc`; `out>=1` holds for `1`, is broken for `0`; (b) of two stored `CHECK` stamps with one id the live set keeps the first; (c) `add_stamp` refuses a recorded id with another command with `[CHECK_EXISTS]`, naming the next free number; (d) the same id and text again, and the same text under another number, each leave one row; `node src/shared/recheck.mjs --list | grep -c '^E-497#6 | out=max | node src/shared/resolve-launch.mjs'` prints 1; `node src/shared/recheck.mjs --list | grep -c '^E-497#'` prints 2; `grep -n 'CHECK_EXISTS' src/claude/agents/critic_acceptance.md` prints at least one line; `grep -n 'out<=' docs/gates-and-review.md` prints at least one line.",
+      "created_at": "2026-12-15T10:15:04.738Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T10:15:04.738Z"
     }
   ],
   "stamps": [
@@ -10254,6 +10296,24 @@
       "timestamp": "2026-12-14T18:40:56.660Z",
       "summary": "[CHECKS_PASS] at b923bed — 22 hold, 0 retired",
       "sha": "b923bed9d1f3bc08dbf59fb556cdcf5bff79cc8f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-498",
+      "timestamp": "2026-12-15T10:11:46.880Z",
+      "summary": "E-498#3 | D-188 | true once: a diff against the named commit c7bf247 is empty only until the next change under src/ (D-188 r4)",
+      "sha": "366ef8f4bc86e5bb8860ec0a7a13a0ca61fadf31",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-491",
+      "timestamp": "2026-12-15T10:11:47.016Z",
+      "summary": "E-491#3 | D-188 | one machine's record: rein ci status reads the untracked ci_runs table and says nothing about HEAD (D-188 r4)",
+      "sha": "366ef8f4bc86e5bb8860ec0a7a13a0ca61fadf31",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

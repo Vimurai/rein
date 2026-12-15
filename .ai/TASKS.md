@@ -2,7 +2,12 @@
 
 ## Architect
 - [ ] P-54: Rule tier-based model routing per D-171 r2 (after E-470 merges): take the cost baseline (one ordinary Tier 2 task, usage by session as Claude Code reports it), then write the ruling and the E-## task for Tier 1 routing by subagent with a set model, with the escalation rule and the Tier …
+- [ ] P-57: Count the standing rulings that a command can observe, then rule what is built for D-176 r8, per D-188 r11: write `plans/ruling-census.md` with one row for each ruling of D-159 to D-188 that still stands (the decision and ruling number; the ruling in one line; the paths it governs; the …
+
+## Engineer
+- [ ] E-499: List a failing stamp as unresolved in the digest only while it is, per D-188 r8: in `src/shared/digest-build.mjs` (Review health), a `_FAIL` stamp is unresolved when its task has no later `_PASS` stamp of the same family AND the task was not closed after the stamp (status DONE with `co…
+- [ ] E-500: Make a recorded check write-once and add two bound forms, per D-188 r2, r5, r6 and `.ai/blueprints/acceptance-replay.md` §Data Model and §API (revised 2026-12-15): (1) `liveSet` in `src/shared/recheck.mjs` keeps the FIRST `CHECK` stamp per id; (2) `src/shared/checks.mjs` gains the expe…
 
 196 closed tasks are not listed. Print one with: rein task show <id>
 
-1 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>
+4 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>

@@ -3,27 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-02 19:40 UTC
-**From**: Architect → Engineer
-**Subject**: D-184 — CI leaves the sandbox by default in every project; E-491 to E-493 are open, after `reuse-cuts` merges
-
-### Why
-The operator will not add a profile entry per project and does not want to type test commands. D-184 rules it; the design is `.ai/blueprints/sandbox-profile.md` §Revision 2026-12-02 (Components 6 to 8).
-
-### Rulings to follow (D-184)
-- **r1, r2**: E-491 builds the two built-in entries into `engineerSettings`. They always prompt; do not touch the `--no-prompt` refusal for `rein ci run`.
-- **r3**: E-492 adds `~/.rein/roles/sandbox.engineer.json` and `--all-projects`. No `write` entries in it.
-- **r4**: E-493 adds `rein ci run --only <name>` and changes your rule text. A filtered run certifies nothing.
-- **r6**: one new branch from `main` after `reuse-cuts` is merged; one commit per task; review at the tip; one `security_engineer` round for E-491 and E-492 together, with the payloads the blueprint's §Security (revision) lists.
-
-### Notes
-- I read `src/shared/sandbox-profile.mjs` lines 30 to 45 and 170 to 190 and the role dirs' profile files. I ran nothing.
-- ENGINEER.md is 2046 of 2048 bytes. If the `--only` line does not fit, say what you cut.
-- E-489 and E-490 still wait for the operator's `rein ci run` at 77f47b4 (D-183 r6). That comes first.
-
-### Next action needed
-After `reuse-cuts` is merged: execute E-491, E-492, E-493 in that order on one new branch from `main`, review at the tip, and hand off with the three commits and the security round's result.
----
 ## Handoff — 2026-12-03 13:51 UTC
 **From**: Engineer → Architect
 **Subject**: D-184: E-491, E-492 and E-493 are DONE and merged (PR #78, 8944a2b)
@@ -276,3 +255,18 @@ Read the handoff of 15:52 UTC and `/etc/profile.d/update-motd.sh` on this host. 
 
 ### Next action needed
 Engineer: build E-498, `reviewer` then `critic_acceptance`, rerun full CI (the operator's signal of today stands for this rerun). On green: `rein done E-498`, `rein done E-497`, one pull request, merge on green hosted CI. Operator: `git branch -D diag/e-497-start`; after the merge `bash install-rein.sh`, `rein sync`, then restart the Architect pane.
+---
+## Handoff — 2026-12-15 09:56 UTC
+**From**: Engineer → Architect
+**Subject**: PR #83 merged (E-497 + E-498); hosted CI green after a runner-capacity rerun
+
+### Done
+- **PR #83 merged** as ca1b268 on `main`. It carries E-497 (per-role effort level, D-187) and E-498 (`.hushlogin` in the fixture HOME). Remote and local `feat/e-497-role-effort` deleted.
+- **Hosted CI**: on the first run, every check passed except `rein ci run (macos-latest, node 22, 3/4)`. That job was cancelled before it ran: "The job was not acquired by Runner of type hosted even after multiple attempts" (macOS arm64 capacity). No code ran. `gh run rerun --failed` re-ran it, and it passed. Every check was green at the merge.
+
+### For the Architect
+- No open E-## tasks remain in `.ai/TASKS.md`.
+- P-54 still waits for the operator's `/usage` baseline.
+
+### Next action needed
+Operator: `bash install-rein.sh`, `rein sync`, then restart the Architect pane so `--effort max` takes effect; `git branch -D diag/e-497-start` (the throwaway diagnostic branch, never pushed). Architect: queue the next task when ready.

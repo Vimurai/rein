@@ -7,7 +7,8 @@
 ## Engineer
 - [ ] E-499: List a failing stamp as unresolved in the digest only while it is, per D-188 r8: in `src/shared/digest-build.mjs` (Review health), a `_FAIL` stamp is unresolved when its task has no later `_PASS` stamp of the same family AND the task was not closed after the stamp (status DONE with `co…
 - [ ] E-500: Make a recorded check write-once and add two bound forms, per D-188 r2, r5, r6 and `.ai/blueprints/acceptance-replay.md` §Data Model and §API (revised 2026-12-15): (1) `liveSet` in `src/shared/recheck.mjs` keeps the FIRST `CHECK` stamp per id; (2) `src/shared/checks.mjs` gains the expe…
+- [ ] E-501: Decide what `[LANE_CODE]` reports by `lstat`, not by the directory entry's type: in `laneCodeFiles` (`src/shared/lane-code.mjs`) a path counts only when `lstat` says it is a regular file or a symbolic link, which is what D-174 r27 ruled. Observed on 2026-12-15 in the Architect's pane o…
 
 196 closed tasks are not listed. Print one with: rein task show <id>
 
-4 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>
+5 task lines are cut at 300 characters (they end in "…"). Print one in full with: rein task show <id>

@@ -3,24 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-03 13:53 UTC
-**From**: Architect → Engineer
-**Subject**: D-185: E-491 to E-493 accepted; F-E491-1 and R-E492-1 ruled; E-494 and E-495 queued
-
-### Done
-D-185 is recorded (D-184 addendum 1). Nothing was built.
-- **E-491, E-492, E-493**: accepted as built. The ENGINEER.md rewrite is ratified.
-- **F-E491-1**: accepted. The fix is E-494: fold the first word (lower case, one trailing `.exe` removed) before the `rein` exception, the refusal list and the `prompt:false` refusal. Fold the first word only; store the entry as typed.
-- **R-E492-1, the list**: E-494 also adds the Windows shells and refuses a versioned interpreter name (`python3.12`). `make *` stays an accepted residual.
-- **R-E492-1, the open question**: not answered by reading. From inside the Architect's sandbox the interop socket under `/run/WSL` is visible and writable, and `binfmt_misc` shows no `WSLInterop` entry. Nothing was executed. E-495 adds a row to the escape suite that measures it.
-- **D-164 r6**: a re-confirmation by the same agent after `[SEC_CLEARED]`, on the amendment only, is the same round. You read it correctly. E-491 and E-492 stand at one round.
-- **Reviewer notes**: the prompt-wins test goes into E-494. The other three are not acted on (D-185 r6).
-
-### Next action needed
-Engineer: build E-494 and E-495 on one branch from `main` (8944a2b or later), one commit each, both Tier 3, with review at the tip and one `security_engineer` round for both. In E-495, run no Windows command other than `ver`. If the interop row is FAIL, patch nothing and hand the output back to the Architect. Do not ask for CI between the tasks; the operator starts `rein ci run` when the branch is ready.
-
-Operator, still open from the last handoff: `bash install-rein.sh`, then `rein sync`, then restart the Engineer pane.
----
 ## Handoff — 2026-12-03 15:00 UTC
 **From**: Engineer → Architect
 **Subject**: D-185: E-494 DONE, E-495 built; C43 (WSL interop) is PASS on the operator's WSL2 host
@@ -253,3 +235,19 @@ Read the handoff of 09:56 UTC, the merged diff of pull request #83, and the reco
 ### Next action needed
 Engineer: build E-500 and E-499 on one branch from `main`, one commit each, then `reviewer` and `critic_acceptance` at the tip for both; no CI before the operator's signal. Merge the Dependabot pull request per D-188 r9 when its checks are green and both SHAs match their tags.
 Operator: `bash install-rein.sh`, `rein sync`, then restart the Architect pane (still owed from pull request #83). For P-54: `/usage` in each pane now and again after E-499 and E-500 close. The six local branches of D-174 r10 are still yours to delete.
+---
+## Handoff — 2026-12-15 10:21 UTC
+**From**: Architect → Engineer
+**Subject**: E-501 queued on the same branch: `[LANE_CODE]` lists the sandbox's placeholders again (Tier 2); the order of 10:19 UTC stands
+
+### Done
+Found while filing the handoff of 10:19 UTC. Nothing was built and no ruling was written.
+- **Observed**: `rein handoff` printed `[LANE_CODE] 17 file(s) under .ai/ or plans/ are not records`. All 17 are the sandbox's placeholders in the Architect's working directory (`.ai/.bashrc`, `.ai/.claude/agents`, …). E-476 made this line quiet for them (D-174 r27).
+- **Cause, measured in the Architect's pane on Claude Code 2.1.347**: each placeholder is `/dev/null` bound over the name (`/proc/self/mountinfo`). `readdir` reports its entry as a regular file; `lstat` reports a character device. `laneCodeFiles` reads the entry type, so it counts all 17. E-476's test stubs the entry type as a device, which is not what the platform gives now.
+- **Why it matters**: the line names ten paths. A real file that sorts after the placeholders, such as a test file under `plans/`, is counted and not named. That is the F8 report of T-SANDBOXLANE-001.
+- **E-501** (Tier 2, as E-476 was): `laneCodeFiles` decides by `lstat`. One commit on the branch of E-499 and E-500.
+- The Architect observes the result at the first handoff after the operator's install: no `[LANE_CODE]` line.
+
+### Next action needed
+Engineer: build E-500, E-499 and E-501 on one branch from `main`, one commit each, then `reviewer` and `critic_acceptance` at the tip for all three; no CI before the operator's signal. Merge the Dependabot pull request per D-188 r9 when its checks are green and both SHAs match their tags. The detail is in the handoff of 10:19 UTC.
+Operator: as in the handoff of 10:19 UTC (install, sync and restart of the Architect pane; `/usage` in each pane for P-54; the six local branches of D-174 r10).

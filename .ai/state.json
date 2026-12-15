@@ -2920,6 +2920,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-15T10:15:04.738Z"
+    },
+    {
+      "id": "E-501",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Decide what `[LANE_CODE]` reports by `lstat`, not by the directory entry's type: in `laneCodeFiles` (`src/shared/lane-code.mjs`) a path counts only when `lstat` says it is a regular file or a symbolic link, which is what D-174 r27 ruled. Observed on 2026-12-15 in the Architect's pane on Claude Code 2.1.347: the sandbox binds `/dev/null` over 17 protected names under `.ai/` (`.ai/.bashrc`, `.ai/.claude/agents`, …); `readdir` reports each as a regular file and `lstat` as a character device, so `rein handoff` prints `[LANE_CODE] 17 file(s)` again. The line names ten paths, so a real file that sorts after them is not named, and the F8 report (T-SANDBOXLANE-001) is blunted. E-476's test stubs the entry type as a device, which is not what the platform gives. One commit on the branch of E-499 and E-500; review at the tip with them. Acceptance: `node --test tests/unit/lane-code.test.mjs` exits 0 with a new case in which the directory entry says regular file and `lstat` says it is not (a FIFO behind a stubbed `readdir`) and the path is not reported, while a regular `.mjs` file beside it still is; `node src/shared/lane-code.mjs` in this repo prints nothing.",
+      "created_at": "2026-12-15T10:20:48.917Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T10:20:48.929Z"
     }
   ],
   "stamps": [

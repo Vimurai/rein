@@ -45,10 +45,21 @@ const PUBLIC_LEGS = [["ubuntu-latest", "22"], ["ubuntu-latest", "24"], ["macos-l
 export const INFORMATIVE_LEGS = [];
 const _informative = (os, node) => INFORMATIVE_LEGS.some(([o, n]) => o === os && n === node);
 const TEAM_LEGS = [["ubuntu-latest", "22"]];
-const SHA = {
-  checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1",
-  setupNode: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0",
-};
+// D-189 r5, r6 (public-ci.md §Component 6): an action's commit SHA is written in one place, the
+// pin table. The template and the fast job name an action as {{PIN:<owner>/<repo>}}; render
+// writes the table's text for it, from the action's name to the end of the line.
+const PIN_TABLE = join(TEMPLATES, "pins", "actions.yml");
+const PIN_LINE_RE = /^\s*-\s+uses:\s+(([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@[0-9a-f]{40}(?:\s.*)?)$/;
+
+/** The pin table's text → Map(<owner>/<repo> → its pinned text). A line not of the pinned form is not a pin. */
+export function parsePins(text) {
+  const pins = new Map();
+  for (const line of String(text).split("\n")) {
+    const m = PIN_LINE_RE.exec(line);
+    if (m && !pins.has(m[2])) pins.set(m[2], m[1].trimEnd());
+  }
+  return pins;
+}
 
 // D-103 r5: the check guards MERGES; pushes stay open to the team (claims ride on the trunk,
 // and the pre-push gate keeps those pushes to .ai/**). One line per provider, printed after
@@ -130,13 +141,13 @@ function _fastJob(m) {
     "    timeout-minutes: 10",
     "    steps:",
     "      - name: Checkout",
-    `        uses: ${SHA.checkout}`,
+    "        uses: {{PIN:actions/checkout}}",
     "        with:",
     "          fetch-depth: 0",
     "          persist-credentials: false",
     "",
     "      - name: Set up Node.js",
-    `        uses: ${SHA.setupNode}`,
+    "        uses: {{PIN:actions/setup-node}}",
     "        with:",
     "          node-version: '22'",
     "",
@@ -278,14 +289,24 @@ export class HostedCiError extends Error {
 /**
  * The wrapper text for <provider> with a bootstrap from bootstrapFor(), a trunk from trunkFor()
  * and (github) a matrix from matrixFor() — default: one leg, no fast job, the team profile.
+ * `pins` (a test seam) is the pin table's text; by default the installed table is read. An
+ * action the table lacks throws [CI_PIN_MISSING] (D-189 r6).
  */
-export function render(provider, boot, trunk, matrix = { fast: false, shards: 1, profile: "team" }) {
+export function render(provider, boot, trunk, matrix = { fast: false, shards: 1, profile: "team" }, { pins } = {}) {
   const p = PROVIDERS[provider];
   if (!renderable(provider)) throw new HostedCiError("CI_PROVIDER_PLANNED", `${provider} has no wrapper yet`);
+  let table = null;
+  const pin = (_, name) => {
+    table ??= parsePins(pins ?? readFileSync(PIN_TABLE, "utf8"));
+    if (!table.has(name)) throw new HostedCiError("CI_PIN_MISSING", `${name} has no line in the pin table`);
+    return table.get(name);
+  };
   return readFileSync(join(TEMPLATES, p.template), "utf8")
     // Replacer functions: a string replacement reads $&, $' and $` specially (critic_security P3).
     .replaceAll("{{FAST_JOB}}", () => _fastJob(matrix))
     .replaceAll("{{MATRIX}}", () => _matrixYaml(matrix))
+    // Before the bootstrap and the trunk, so no value they carry is read as a pin.
+    .replace(/\{\{PIN:([^{}\s]+)\}\}/g, pin)
     .replaceAll("{{BOOTSTRAP_NOTE}}", () => boot.note)
     .replaceAll("{{BOOTSTRAP}}", () => boot.command)
     .replaceAll("{{TRUNK}}", () => trunk);

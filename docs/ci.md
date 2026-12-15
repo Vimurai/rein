@@ -108,6 +108,18 @@ It runs the unit layer without the installer, so a broken change fails in about 
 full run is then split into shards (`--shard i/N`; four by default, `ci.shards` in
 `.ai/team.json`).
 
+### Action pins
+
+Every action in the rendered workflow is pinned to a full commit SHA, with its version in a
+trailing comment. Rein writes those pins in one file, `src/templates/ci/pins/actions.yml`, one
+line per action, and the renderer copies each line into the workflow. If the template names an
+action the table lacks, `rein ci hosted` stops with `[CI_PIN_MISSING]` and writes nothing.
+
+Dependabot moves the pins. Rein's `.github/dependabot.yml` lists the table's directory beside
+`/`, so one pull request moves the workflows and the table to the same SHA. A test requires
+Rein's own `ci.yml` to be the current rendering, byte for byte: a pull request that moves one
+and not the other fails it.
+
 ### Merged branches are deleted
 
 A feature branch ends at its merge. `rein ci hosted` prints the provider's setting for that

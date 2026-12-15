@@ -202,7 +202,9 @@ test("the recipe command list is what this test thinks it is", () => {
 
 test("every template file belongs to a renderable provider — no wrapper ships unseen", () => {
   const ready = Object.keys(PROVIDERS).filter(renderable).map((k) => PROVIDERS[k].template).sort();
-  assert.deepEqual(readdirSync(TEMPLATE_DIR).sort(), ready);
+  // E-502: the pin table lives in its own directory (pins/), which is not a wrapper.
+  const files = readdirSync(TEMPLATE_DIR, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
+  assert.deepEqual(files.sort(), ready);
   assert.ok(ready.length >= 1);
 });
 
@@ -298,6 +300,22 @@ test("github public profile: the PR legs are ubuntu × 22, 24 and macOS × 22 in
   const team = render("github", bootstrapFor(REPO), "main", MATRICES.team);
   assert.match(team, /^        os: \[ubuntu-latest\]\n        node: \['22'\]\n    steps:/m, "team, one shard: a single leg");
   assert.doesNotMatch(team, /^  fast:/m, "no --tier in the runner, no fast job");
+});
+
+// E-502 (D-189 r6, public-ci.md §Component 6): the pins come from one table. Extends the profile
+// rows above; the refusal of a missing pin is in tests/unit/hosted-ci.test.mjs.
+test("E-502.01: in both profiles every uses: of the github rendering is a line of the pin table, and the table holds no action the public rendering lacks", () => {
+  const table = readFileSync(join(TEMPLATE_DIR, "pins", "actions.yml"), "utf8");
+  const pinned = table.split("\n").map((l) => /^\s*- uses: (.+)$/.exec(l)?.[1]).filter(Boolean);
+  assert.equal(pinned.length, 4, "the table's four actions");
+  const usesOf = (yml) => [...yml.matchAll(/^\s*(?:- )?uses: (.+)$/gm)].map((m) => m[1]);
+  for (const [label, m] of Object.entries(MATRICES)) {
+    const uses = usesOf(render("github", bootstrapFor(REPO), "main", m));
+    assert.ok(uses.length >= 4, label);
+    for (const u of uses) assert.ok(pinned.includes(u), `${label}: ${u} is not a line of the table`);
+  }
+  const pub = new Set(usesOf(render("github", bootstrapFor(REPO), "main", MATRICES.public)));
+  for (const p of pinned) assert.ok(pub.has(p), `the table holds ${p}, which the public rendering does not use`);
 });
 
 test("this repository's .github/workflows/ci.yml is the current github rendering, byte for byte", () => {

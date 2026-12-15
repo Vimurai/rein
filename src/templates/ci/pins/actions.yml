@@ -1,0 +1,15 @@
+# The action pin table (D-189, E-502, public-ci.md §Component 6): the one file under src/ that
+# writes an action's commit SHA. `rein ci hosted github` writes each line's text, from the
+# action's name to the end of the line, where the template or the fast job names
+# {{PIN:<owner>/<repo>}}. Dependabot's github-actions entry lists this directory, so one pull
+# request of its `actions` group moves this table and .github/workflows together. The file is
+# workflow-shaped because that is what Dependabot reads; nothing runs it. Keep it alone in its
+# directory: Dependabot reads every .yml here.
+jobs:
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1   # v7.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9   # v6.1.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2

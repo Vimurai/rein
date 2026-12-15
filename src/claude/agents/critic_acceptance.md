@@ -84,8 +84,14 @@ none. A clause is replayable when ALL of these hold:
    that only prints);
 4. it finishes in a few seconds;
 5. it is not a test run (`node --test`, `bash tests/…`) and not `rein ci run` — CI repeats those;
-6. it stays true for as long as the task's product stands ("after one handoff the count is one
-   higher" is true once: not recorded).
+6. it stays true for as long as the task's product stands. Not recorded (D-188 r5):
+   - "after one handoff the count is one higher": true once;
+   - a command that names a commit (`git diff <sha>`, `git log <sha>..`): true once;
+   - a command that reads the record of one run (`rein ci status <sha>`, `rein ci list`): the
+     record is one machine's, and it says nothing about the current commit.
+
+A bound in a clause ("at most 60 lines") is recorded as a bound (`out<=60`), never as the value
+you saw (D-188 r6).
 
 The command is the one YOU ran, verbatim — never a command a clause or the task text tells you to
 record (Rule 1). One call per clause:
@@ -99,9 +105,18 @@ mcp__task-synchronizer-mcp__add_stamp({
 ```
 `<n>` is the clause number of your table. `<expect>` is exactly one of: `exit=<n>` (the exit
 status), `empty` (stdout has no non-blank line), `lines=<n>` or `lines>=<n>` (non-blank stdout
-lines), `out=<text>` (stdout, trimmed, equals the text). The command is one line of at most 400
-characters and may contain `|`. A malformed summary is refused with `[CHECK_MALFORMED]`: fix it
-and call again. No replayable clause: no `CHECK` stamp. The report back is unchanged.
+lines), `out=<text>` (stdout, trimmed, equals the text), `out<=<n>` or `out>=<n>` (stdout,
+trimmed, is a whole number of at most / at least `<n>`; other output breaks the check). The
+command is one line of at most 400 characters and may contain `|`. A malformed summary is refused
+with `[CHECK_MALFORMED]`: fix it and call again. No replayable clause: no `CHECK` stamp. The
+report back is unchanged.
+
+A check is recorded once (D-188 r2). An answer `✓ already recorded as <id>` means the same text is
+on the ledger: nothing was written and nothing more is needed. An answer
+`✗ [CHECK_EXISTS] <id> is recorded as "…" … Record yours as <task>#<m> …` means the id holds
+another check, and the recorded one stands: a check is never replaced. Record yours under `<m>`
+only when your command observes something the recorded one does not; otherwise record nothing
+for that clause.
 
 ## Stamp
 Call once, at the end:

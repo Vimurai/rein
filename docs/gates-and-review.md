@@ -84,6 +84,7 @@ are not recorded: CI repeats them.
 | `empty` | stdout has no non-blank line |
 | `lines=<n>` / `lines>=<n>` | stdout has exactly / at least `<n>` non-blank lines |
 | `out=<text>` | stdout, trimmed, equals `<text>` |
+| `out<=<n>` / `out>=<n>` | stdout, trimmed, is a whole number of at most / at least `<n>`; other output breaks it |
 
 A check is in one of three states:
 
@@ -91,8 +92,8 @@ A check is in one of three states:
 - **broken**: it does not (a 30-second limit and 64 KB of output also break it);
 - **retired**: a later decision or task ended it on purpose, and a `CHECK_RETIRED` stamp names which.
 
-`rein recheck` runs every live check (the newest per clause of each DONE task, less the retired
-ones) and records one `CHECKS_PASS` or `CHECKS_FAIL` stamp for HEAD. A Tier 2 or 3 task closes
+`rein recheck` runs every live check (the first recorded per id of each DONE task, less the
+retired ones; a check is recorded once and never replaced, `[CHECK_EXISTS]`) and records one `CHECKS_PASS` or `CHECKS_FAIL` stamp for HEAD. A Tier 2 or 3 task closes
 only with a `CHECKS_PASS` for HEAD (`[CHECK_GATE]`). `rein review 2` and `rein review 3` run it
 for you.
 

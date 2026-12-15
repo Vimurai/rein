@@ -31,14 +31,15 @@ const USAGE = `usage: rein recheck [--list] [--json]
        rein recheck --retire <task>#<n> --by <D-###|E-###|P-##> --reason <text>`;
 
 /**
- * The live set (§Data Model): for each DONE task, the newest CHECK per clause, minus every id
+ * The live set (§Data Model): for each DONE task, the FIRST CHECK per id (D-188 r2: a check is
+ * never replaced, however a later stamp reached the store), minus every id
  * with a CHECK_RETIRED stamp. → { live: [check], retired: [id] } — `retired` lists the ids of
  * DONE tasks' checks that a retirement ended.
  */
 export function liveSet(db) {
   const done = new Set(db.prepare("SELECT id FROM tasks WHERE status = 'DONE'").all().map((r) => r.id));
   const stamps = db.prepare("SELECT type, task_id, summary FROM stamps WHERE type IN ('CHECK', 'CHECK_RETIRED') ORDER BY id").all();
-  const newest = new Map();
+  const first = new Map();
   const ended = new Set();
   for (const s of stamps) {
     if (s.type === "CHECK_RETIRED") {
@@ -47,9 +48,9 @@ export function liveSet(db) {
       continue;
     }
     const c = parseCheck(s.summary, s.task_id);
-    if (c.ok && done.has(c.check.task)) newest.set(c.check.id, c.check);   // a later stamp replaces
+    if (c.ok && done.has(c.check.task) && !first.has(c.check.id)) first.set(c.check.id, c.check);
   }
-  const all = [...newest.values()];
+  const all = [...first.values()];
   return { live: all.filter((c) => !ended.has(c.id)), retired: all.filter((c) => ended.has(c.id)).map((c) => c.id) };
 }
 

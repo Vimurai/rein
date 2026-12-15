@@ -103,10 +103,12 @@ test("a stored CHECK with an ESC sequence is not live: not listed, not run", asy
   assert.equal(existsSync(join(f.repo, "PWNED")), false);
 });
 
-test("the live set: the newest stamp per clause, a retirement ends one, a reopened task leaves until DONE again", (t) => {
+// E-500 (D-188 r2) changed the first row: the live set keeps the FIRST stamp per id; a later one,
+// however it reached the store, is ignored (it once replaced the command the gate replays).
+test("the live set: the first stamp per id, a retirement ends one, a reopened task leaves until DONE again", (t) => {
   const f = fixture(t);
-  f.check("E-10", "E-10#1 | empty | echo old");
   f.check("E-10", "E-10#1 | empty | true");
+  f.check("E-10", "E-10#1 | empty | echo later");
   f.check("E-12", "E-12#1 | exit=0 | true");
   assert.deepEqual(liveSet(f.db).live.map((c) => [c.id, c.command]), [["E-10#1", "true"], ["E-12#1", "true"]]);
   assert.equal(runRetire(f.ai, "E-12#1", "D-176", "the file was renamed").out, "✓ E-12#1 retired by D-176");

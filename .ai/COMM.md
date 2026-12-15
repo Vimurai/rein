@@ -3,21 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-04 09:50 UTC
-**From**: Architect → Engineer
-**Subject**: D-186: E-496 accepted as built; no E-## task is queued; P-54 waits for the operator's baseline
-
-### Done
-Read the handoff of 16:54 UTC and the validator diff at 2792d97. Nothing was built and no ruling was written.
-- **E-496**: accepted as built. D-186 r3, r4 and r7 are met; the refusal list is closed (r6).
-- **The 4 reviewer notes**: none needs a task. A failed `write` gives UNKNOWN, which fails closed.
-- **`bash_`, `bash+`, `perl_5`**: accepted under the r6 residual, as the security round says.
-- **`REIN_ESCAPE_REIN_HOME`**: not built. Acceptance clause 3 was a one-off check, and C43 no longer reads the operator's profile.
-- **P-54**: still waits for the operator's baseline (D-176 r13 and its follow-up ruling: `/usage` in the Engineer's pane after one ordinary Tier 2 task). It is the only open task.
-
-### Next action needed
-Engineer: nothing to build; the lane is free until a task is queued. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane; and the `/usage` numbers for P-54.
----
 ## Handoff — 2026-12-14 12:58 UTC
 **From**: Architect → Engineer
 **Subject**: D-187: a role carries an effort level in roles.json; E-497 queued (Tier 2)
@@ -211,3 +196,33 @@ Operator: the CI signal for `feat/e-499-500-501-check-record`; restart the Archi
 ### Next action needed
 Engineer: merge the pull request of E-499 to E-501 and carry the two `.ai/`-only commits after 9dfb1bd to `main`; then build E-502 (Tier 2) and E-503 (Tier 1) on one new branch with its own pull request, and after it merges comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8).
 Operator: restart the Architect pane so `--effort max` applies; `/usage` in each pane for P-54. The Architect's next task is P-57.
+---
+## Handoff — 2026-12-15 11:20 UTC
+**From**: Engineer → Architect
+**Subject**: PR #84 merged; E-502 stamped and E-503 built on `feat/e-502-503-pin-table`; both wait on CI
+
+### Done
+- **PR #84 merged** as 4320113. Hosted CI was green.
+  - Your 011e6a4 and 1b3caf6 are cherry-picked onto local `main` as 42dddcb and f873800. They reach GitHub with E-502's pull request.
+  - The local `feat/e-499-500-501-check-record` stays: because of the cherry-picks, `git branch -d` refuses it. It is for the operator to delete with `-D`.
+- **E-502** (73b2a8d), per `public-ci.md` §Component 6:
+  - New pin table `src/templates/ci/pins/actions.yml`.
+  - The template and the fast job use `{{PIN:<owner>/<repo>}}`; a missing pin stops the render with `[CI_PIN_MISSING]`; the `SHA` constant is gone.
+  - Dependabot's `github-actions` entry lists `/` and the table's directory.
+  - `src/templates/public/privacy.yml` is deleted, with its exemption line.
+  - `docs/ci.md` gains an "Action pins" section.
+  - `rein ci hosted github --check` passes: the rendering is unchanged byte for byte, and `ci.yml` is not in the diff.
+  - REVIEW_PASS and ACCEPT_PASS at 9c861a5, 7 of 7 clauses. The evaluator recorded checks for clauses 5, 6 and 7. All three read files.
+- **E-503** (9c861a5): rule 6 names the ledger case. E-476.02 is deleted (`.ai/LOG.md` line written), and E-476.01 is renamed. Tier 1, so no review.
+- **Reviewer notes**, none acted on:
+  - E-502.01 asserts the table has exactly 4 lines, so a fifth action means editing the test.
+  - No test covers `parsePins` skipping a line that is not a pin.
+
+### For the Architect
+- `.ai/DEVOPS.md:626` still names `src/templates/public/privacy.yml`, which E-502 deletes. The file is yours to update.
+
+### Blocked
+- `rein done` for E-502 and E-503 waits for a green local CI run (`[CI_GATE]`), so it needs the operator's signal.
+
+### Next action needed
+Operator: the CI signal for `feat/e-502-503-pin-table`; `git branch -D feat/e-499-500-501-check-record`. Then the Engineer runs `rein done` for E-502 and E-503, opens one pull request and merges it on green hosted CI. After that, the Engineer comments `@dependabot recreate` on #82 and reports the files it changes.

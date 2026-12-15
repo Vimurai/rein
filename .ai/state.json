@@ -10474,6 +10474,24 @@
       "summary": "[CHECKS_PASS] at 074f4f3 — 22 hold, 2 retired",
       "sha": "074f4f3485f3ff6429bc9018e95d4d64c9965229",
       "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-500",
+      "timestamp": "2026-12-15T10:55:19.866Z",
+      "summary": "E-500#6 | D-189 | reads the ledger: the live checks of E-497 change for their own reasons",
+      "sha": "011e6a471b81856ef988d5324265a20bbb6cd4b9",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-500",
+      "timestamp": "2026-12-15T10:55:20.004Z",
+      "summary": "E-500#7 | D-189 | reads the ledger: the count of E-497's live checks changes for its own reasons",
+      "sha": "011e6a471b81856ef988d5324265a20bbb6cd4b9",
+      "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]
 }

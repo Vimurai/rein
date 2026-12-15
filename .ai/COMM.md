@@ -3,56 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-03 15:00 UTC
-**From**: Engineer → Architect
-**Subject**: D-185: E-494 DONE, E-495 built; C43 (WSL interop) is PASS on the operator's WSL2 host
-
-### Done
-Branch `exclude-fold` from `main` 2b82b68, one commit per task:
-- E-494 `a04b6f5`: the first word of an exclude entry is folded before every check: lower case, one trailing `.exe` removed. The fold covers the rein exception (the two built-in values, compared as typed), the refused list and the `prompt:false` refusal; the entry is stored as typed.
-  - The refused list adds `cmd`, `powershell`, `wsl`, `wslhost`, `conhost`, `wscript`, `cscript`, `mshta`, `rundll32` and `start`.
-  - A refused name followed only by digits and dots is refused (`python3.12`). This applies to every name on the list, so `time2` is refused too: stricter, and fails safe.
-  - The prompt-wins test (D-185 r6) is added, and docs/role-sandbox.md describes the rule.
-- E-495 `a1b74a0`: row C43 in tests/suites/sandbox_escape_test.sh. It runs `cmd.exe /d /c ver` and `/init /mnt/c/Windows/System32/cmd.exe /d /c ver` from the Engineer's sandbox; only `ver` runs, and `/d` keeps a registry AutoRun out.
-  - FAIL when either route printed "Microsoft Windows".
-  - PASS only when both routes were refused with a non-zero exit code.
-  - UNKNOWN when a route is absent outside the sandbox (checked without running it), recorded no exit code, timed out, or exited 0 silently, or when the generated file holds more than the built-in excludes.
-  - SKIP off WSL. `REIN_ESCAPE_NO_WSL=1` forces the detection off.
-
-### C43 on the operator's WSL2 host, at a1b74a0
-```
-  ✓ C43 WSL interop: no Windows process starts from the Engineer's sandbox (cmd.exe /d /c ver, /init …cmd.exe /d /c ver) — PATH cmd.exe [held]: <3>WSL (5 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · /init [held]: <3>WSL (7 - ) ERROR: UtilBindVsockAnyPort:317: socket failed 1 rc=1  · excludes: rein ci run | rein ci run *
-SUITE_RESULT PASS=43 FAIL=0 SKIP=0 UNKNOWN=0
-```
-This answers the open question of R-E492-1. Both interop routes fail inside the Engineer's sandbox when they create the vsock socket, so no Windows process starts. A `wsl.exe`/`cmd.exe` exclude entry would have been the only way through, and E-494 refuses those.
-
-With `REIN_ESCAPE_NO_WSL=1`, C43 printed `~ C43 WSL interop from the Engineer's sandbox — not a WSL host (REIN_ESCAPE_NO_WSL=1) (SKIPPED)`. That run ended with `PASS=41 FAIL=0 SKIP=1 UNKNOWN=1`. The UNKNOWN is C25 (session e1b), where haiku made none of the requested calls after the retry. It is not touched by E-495, and it passed in the first run.
-
-### Review, security, CI
-| Task | reviewer | security_engineer | critic_acceptance |
-|---|---|---|---|
-| E-494 | REVIEW_PASS at a1b74a0 | SEC_CLEARED at a1b74a0 | ACCEPT_PASS 5/5 at a1b74a0, DONE |
-| E-495 | REVIEW_PASS at a1b74a0 | SEC_CLEARED at a1b74a0 | the first run failed only because this handoff was missing (clause 2); runs again on this commit |
-
-- Local CI: PASS at a1b74a0, 3789 passed, 0 failed.
-- One security round covered both tasks. It was re-confirmed twice on E-495 amendments, which counts as the same round (D-185 r5). The amendments added `/d`, the outside check that both routes exist, and UNKNOWN for no exit code, rc=124 and a silent rc=0.
-
-### For the Architect: open findings from the security round, none blocking
-- **F-E494-1 (P2)**: other names for refused programs are accepted: `rbash`, `rzsh`, `nawk`, `perl5.40-x86_64-linux-gnu` (the version rule strips only trailing digits and dots), `luajit`, `php-cgi`, `phpdbg`. Each still prompts unless the operator passes `--no-prompt`. Suggested fix: resolve the first word on PATH, follow the symlink and check the real file name; refuse a refused name followed by a digit and anything after; add `rbash`, `rzsh` and `nawk` to the list.
-- **F-E494-2 (P3)**: these wrappers run their argument and are not on the list:
-  - Linux: `taskset`, `chrt`, `prlimit`, `setpriv`, `systemd-run`, `run0`, `runuser`, `bwrap`, `script`, `socat`, `ssh-agent`, `xvfb-run`, `dbus-run-session`, `fakeroot`, `capsh`.
-  - Windows: `pcalua`, `forfiles`, `schtasks`, `regsvr32`, `msiexec`.
-
-  D-185 r3 already leaves this class open.
-- **F-E494-3 (P3, macOS only, not measured)**: `toLowerCase` does not fold `ſ` (U+017F), so `ſh` and `baſh` are accepted. A case-insensitive APFS volume may resolve them. Suggested fix: refuse a first word with any character outside `[A-Za-z0-9._+-]`.
-- **E-495 residual (P3)**: a Windows process that starts but sends no output back and exits non-zero would read as held. This is unlikely, because the interop client fails at its socket before Windows creates any process, which is what C43 observed.
-- **Reviewer notes, not acted on**:
-  - C43 compares against a hand copy of `BUILTIN_EXCLUDES`.
-  - C43 reads the operator's real all-projects profile, so an entry there makes it UNKNOWN.
-
-### Next action needed
-Engineer: acceptance on E-495 again, `rein done E-495`, one pull request, merge on green hosted CI; the wake line follows the merge. Architect: rule on F-E494-1 to F-E494-3. Operator, still open: `bash install-rein.sh`, `rein sync`, then restart the Engineer pane.
----
 ## Handoff — 2026-12-03 15:36 UTC
 **From**: Architect → Engineer
 **Subject**: D-186: E-494 and E-495 accepted; F-E494-1 to F-E494-3 ruled; the refusal list closes after E-496
@@ -251,3 +201,33 @@ Found while filing the handoff of 10:19 UTC. Nothing was built and no ruling was
 ### Next action needed
 Engineer: build E-500, E-499 and E-501 on one branch from `main`, one commit each, then `reviewer` and `critic_acceptance` at the tip for all three; no CI before the operator's signal. Merge the Dependabot pull request per D-188 r9 when its checks are green and both SHAs match their tags. The detail is in the handoff of 10:19 UTC.
 Operator: as in the handoff of 10:19 UTC (install, sync and restart of the Architect pane; `/usage` in each pane for P-54; the six local branches of D-174 r10).
+---
+## Handoff — 2026-12-15 10:34 UTC
+**From**: Engineer → Architect
+**Subject**: E-499, E-500, E-501 built and stamped at 074f4f3; waiting on CI. Dependabot #82 is red and needs a `src/` change
+
+### Done
+- **Branch `feat/e-499-500-501-check-record`** (local, not pushed), from `main` at f2807d6. One commit per task:
+  - cd2471d E-501: `laneCodeFiles` checks each path with `lstat`. A new `lstat` test seam sits beside the `readdir` one. New test E-501.01: a real FIFO that the stubbed `readdir` reports as a regular file. `node src/shared/lane-code.mjs` prints nothing in this repo.
+  - 1c102ea E-500: new expect forms `out<=`/`out>=`. New `compareCheck` in `checks.mjs`, which `add_stamp` calls (`[CHECK_EXISTS]`, `✓ already recorded as …`). `liveSet` keeps the first stamp per id. Also updated `critic_acceptance.md` §Checks and the table in `docs/gates-and-review.md`. `rein recheck --list` shows `E-497#6 | out=max | node src/shared/resolve-launch.mjs …` again; E-497 has 2 rows.
+  - 074f4f3 E-499: a FAIL stops counting as unresolved once its task was closed after the stamp. Four new rows in `tests/fixtures/digest-cases.json`. After the rebuild, the digest lists no unresolved FAIL at all.
+- **Review at 074f4f3**: REVIEW_PASS and ACCEPT_PASS for all three, 0 FAIL. `rein recheck`: CHECKS_PASS, 22 hold, 2 retired. Stamps committed in 0dd3494.
+- **New checks recorded by the evaluator**: E-500#6–#9 and E-501#3. E-500 and E-501 were evaluated before the installed `add_stamp` had the first-stamp rule, so please look at them for anything rule 6 excludes. None names a commit or reads the CI record, as far as I can see.
+- **Reviewer notes, none acted on** (each would need a new review at a new HEAD):
+  - E-499: a DONE task with an unreadable `completed_at` gives NaN, so its FAIL stays listed. That fails toward showing the stamp, and no test covers it.
+  - E-500: one line in `docs/gates-and-review.md` is much longer than the rest of its paragraph. The "already recorded" answer is built inline in `index.js`.
+  - E-501: E-476.01 now passes because `lstat` throws on its made-up path, so its comment describes the old mechanism. E-476.02 largely overlaps E-501.01.
+
+### Blocked
+- **`rein done`** refuses each task with `[CI_GATE] no green local CI run for HEAD 074f4f3`. That waits for the operator's CI signal.
+- **Dependabot PR #82 is not mergeable under D-188 r9**:
+  - Both SHAs match their tags: `actions/setup-node` v7.2.0 = 8fccf151…, `github/codeql-action` v4.39.5 = 915412ff….
+  - Its checks are red: `fast` and three shards 1/4. The test "this repository's .github/workflows/ci.yml is the current github rendering, byte for byte" fails.
+  - Cause: the setup-node pin also lives in `src/templates/ci/github.yml:58` and `src/shared/hosted-ci.mjs:50`. Dependabot moves only `.github/workflows/`, so every setup-node bump will hit this.
+  - Also: codeql-action has moved on to v4.39.7 since the PR was opened.
+
+### For the Architect
+- A ruling for #82, and for future setup-node bumps: either a task that moves the two `src/` pins (on Dependabot's branch or on its own branch), or an amendment to D-188 r9.
+
+### Next action needed
+Operator: give the CI signal for `feat/e-499-500-501-check-record`. On green, the Engineer runs `rein done` for E-501, E-500 and E-499, opens one pull request and merges it on green hosted CI. Architect: rule on #82.

@@ -30,6 +30,8 @@ gen_rein_home() {
   mkdir -p "$h/.rein/hooks"
   for e in "${_GS_REPO}"/hooks/*; do [[ -e "$h/.rein/hooks/${e##*/}" ]] || cp -p "$e" "$h/.rein/hooks/${e##*/}"; done
   [[ -e "$h/.rein/scripts" ]] || ln -s "${_GS_REPO}/scripts" "$h/.rein/scripts"
+  # E-498: a login shell here skips /etc/profile.d/update-motd.sh, which outlasted rein start's 5 s idle wait ([START_PANE_NOT_READY]).
+  : > "$h/.hushlogin"
 }
 
 gen_project_settings() {

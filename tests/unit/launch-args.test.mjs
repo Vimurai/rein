@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { roleModel, roleLabel, RoleConfigError } from "../../src/shared/provider-adapter.mjs";
+import { roleModel, roleEffort, roleLabel, RoleConfigError } from "../../src/shared/provider-adapter.mjs";
 
 const RESOLVE = fileURLToPath(new URL("../../src/shared/resolve-launch.mjs", import.meta.url));
 const INJECT = "haiku\n--mcp-config\n/tmp/m.json";
@@ -73,6 +73,39 @@ test("resolve-launch: a valid model gives exactly one --model operand", () => {
     assert.equal(argv[argv.indexOf("--model") + 1], "haiku");
     assert.ok(!argv.includes("--mcp-config"), "the Engineer has no --mcp-config");
   } finally { p.done(); }
+});
+
+// D-187 (E-497): roles.<role>.effort becomes `--effort <level>`; extends the model cases above.
+test("resolve-launch: effort max gives --effort followed by max; no key gives no --effort", () => {
+  const p = project({ architect: { provider: "claude", effort: " max " }, engineer: { provider: "claude" } });
+  try {
+    const a = resolve(p, "architect");
+    assert.equal(a.status, 0, a.stderr);
+    const argv = a.stdout.split("\n").slice(1);
+    assert.equal(argv.filter((x) => x === "--effort").length, 1);
+    assert.equal(argv[argv.indexOf("--effort") + 1], "max");
+    const e = resolve(p, "engineer");
+    assert.equal(e.status, 0, e.stderr);
+    assert.ok(!e.stdout.split("\n").includes("--effort"), "an unset level drops the pair");
+    assert.equal(roleEffort(p.ai, "engineer"), "");
+  } finally { p.done(); }
+});
+
+test("roleEffort / resolve-launch: a value outside low|medium|high|xhigh|max is refused (exit 4), never defaulted", () => {
+  for (const ok of ["low", "medium", "high", "xhigh", "max", "", null]) {
+    const q = project({ engineer: { provider: "claude", effort: ok } });
+    try { assert.equal(roleEffort(q.ai, "engineer"), ok ?? ""); } finally { q.done(); }
+  }
+  for (const bad of ["max\n--mcp-config", "MAX ", "ultra", "--dangerously-skip-permissions", 5]) {
+    const q = project({ engineer: { provider: "claude", effort: bad } });
+    try {
+      assert.throws(() => roleEffort(q.ai, "engineer"), (e) => e instanceof RoleConfigError && /ROLE_EFFORT_INVALID/.test(e.message), JSON.stringify(bad));
+      const r = resolve(q, "engineer");
+      assert.equal(r.status, 4, JSON.stringify(bad));
+      assert.equal(r.stdout, "");
+      assert.match(r.stderr, /ROLE_EFFORT_INVALID/);
+    } finally { q.done(); }
+  }
 });
 
 // D-172 r2a: the Architect's session runs in <project>/.ai and reads no project settings, so the

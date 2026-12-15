@@ -6686,3 +6686,35 @@ The handoff reports both D-185 tasks merged (PR #79), the interop row C43 PASS o
 Revert the E-496 commit. No stored format changes.
 
 ---
+
+## D-187 — A role carries an effort level in roles.json; the Architect's default is `max`
+
+**Date**: 2026-12-14
+**Task**: E-497 (new)
+**Decision**: `roles.<role>.effort` in `.ai/roles.json` is forwarded to the role's launch line as `--effort <level>`, and the default Architect binding carries `max`.
+
+### Why needed
+The operator ordered it on 2026-12-14: the Architect on `fable` runs at effort `max`. Today the level is whatever the pane was last set to with `/effort`, so it is lost at each restart and differs between projects. Read by the Architect: `src/shared/provider-adapter.mjs`, `src/shared/resolve-launch.mjs`, `_write_roles_json` in `src/bin/rein`, and `claude --help`, which lists `--effort <level>` with `low, medium, high, xhigh, max`. Nothing was run beyond that.
+
+### Rulings
+1. **The key.** `roles.<role>.effort` is optional. Unset, null or empty: no `--effort` on the launch line, and the session keeps the CLI's own level. It works for any role, so the Engineer can be given a level later by editing the file.
+2. **A closed set.** The value is one of `low`, `medium`, `high`, `xhigh`, `max`, compared exactly after a trim. Anything else refuses the launch with `[ROLE_EFFORT_INVALID]` and exit 4, as `[ROLE_MODEL_INVALID]` does. There is no fallback: `roles.json` is in the Architect's lane and the value reaches the operator's argv (T-SANDBOXLANE-001).
+3. **Where the flag comes from.** The pair `"--effort", "{effort}"` joins `DEFAULT_ADAPTERS.claude.launch` and `src/templates/providers.json`, and `{effort}` joins the placeholders, so an unset level drops the pair as an unset model does. A claude role is launched from the install tree's template (D-169 r3), so no project's `providers.json` needs an edit.
+4. **The default.** `src/templates/roles.json` and `_write_roles_json` write `"effort": "max"` for a claude Architect. The Engineer gets no key. There is no fallback in code when the key is absent, as there is none for the model.
+5. **This project.** The Architect added `"effort": "max"` to `.ai/roles.json` with this decision. It takes effect once E-497 is installed and the Architect pane is restarted; until then the key is ignored.
+6. **Out of scope.** Print mode (`ask_architect`) keeps its argv. The role label does not show the level. Projects that already exist get the key by hand; `rein sync` does not rewrite `roles.json`.
+7. **Tier.** E-497 is Tier 2. The value is matched against five literal strings, so there is no pattern for a security round to probe; the reviewer checks the refusal test.
+
+### Alternatives considered
+1. **`effortLevel` in the generated role settings** — rejected: the level would sit in a file under `~/.rein/roles/` built by `role-settings.mjs`, away from the model it belongs with, and changing it would need a regeneration.
+2. **A fallback in code (`DEFAULT_ROLE_EFFORTS`)** — rejected: an operator who removes the key to get the CLI's own level would still get `max`.
+3. **Hard-code `--effort max` for the Architect** — rejected: `max` is the costliest level and P-54 may want it lowered per project.
+
+### Impact
+- Unlocks: E-497.
+- Risk if wrong: `max` costs more tokens per Architect turn. A model that does not support the level is the CLI's to report.
+
+### Rollback
+Remove the `effort` key from `.ai/roles.json`; the launch line is then as before. To remove the feature, revert the E-497 commit.
+
+---

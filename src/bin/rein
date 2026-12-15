@@ -480,6 +480,9 @@ _write_roles_json() {
   local aline="" eline=""
   [[ -n "$amod" ]] && aline=",
       \"model\": \"${amod}\""
+  # D-187 r4: a claude Architect runs at effort max; the Engineer gets no key.
+  [[ "$apr" == "claude" ]] && aline="${aline},
+      \"effort\": \"max\""
   [[ -n "$emod" ]] && eline=",
       \"model\": \"${emod}\""
   cat > ".ai/roles.json" <<EOF

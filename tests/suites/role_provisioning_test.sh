@@ -317,6 +317,9 @@ tmp_def="$(mktemp -d)"
 ( cd "$tmp_def" && mkdir -p .ai && bash -c "source '$AI_BIN'; _write_roles_json" >/dev/null )
 def=$(node -e "const r=require('${tmp_def}/.ai/roles.json').roles; process.stdout.write([r.architect.provider,r.architect.pane_identifier,r.engineer.provider,r.engineer.pane_identifier].join(','))")
 assert_contains "T-5: default architect=claude:1 engineer=claude:0 (D-066)" "claude,1,claude,0" "$def"
+# D-187 r4 (E-497): the writer gives a claude Architect effort max and the Engineer no key.
+eff=$(node -e "const r=require('${tmp_def}/.ai/roles.json').roles; process.stdout.write([r.architect.effort,'effort' in r.engineer].join(','))")
+assert_contains "T-5b: default architect effort=max, engineer has no effort key (D-187)" "max,false" "$eff"
 
 # T-6: _write_roles_json is a silent no-op outside a project (.ai/ absent)
 tmp_noai="$(mktemp -d)"

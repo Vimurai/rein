@@ -75,6 +75,50 @@
       "label": "E-429.09 state.json that is not JSON: build fails and check exits 2",
       "project": { "stateRaw": "{ not json" },
       "steps": [["build", "[DIGEST_BUILD_FAILED]", 1], ["check", "[DIGEST_UNREADABLE]", 2]]
+    },
+    {
+      "label": "E-499.01 (D-188 r8) a FAIL followed by the task's close is not listed",
+      "project": {
+        "extraTasks": [{ "id": "E-3", "owner": "Engineer (Claude)", "status": "DONE", "tier": 2, "description": "Fixture task E-3", "created_at": "2026-01-02T10:00:00Z", "completed_at": "2026-01-08T10:00:00Z", "summary": "closed" }],
+        "extraStamps": [
+          { "type": "REVIEW_FAIL", "agent": "critic", "task_id": "E-3", "timestamp": "2026-01-07T10:00:00Z", "summary": "fixed before close" }
+        ]
+      },
+      "steps": [["build", "[DIGEST_BUILT]", 0]],
+      "expect": { "absent": ["Unresolved REVIEW_FAIL on E-3"] }
+    },
+    {
+      "label": "E-499.02 (D-188 r8) a FAIL stamped after the task's close is listed",
+      "project": {
+        "extraTasks": [{ "id": "E-4", "owner": "Engineer (Claude)", "status": "DONE", "tier": 2, "description": "Fixture task E-4", "created_at": "2026-01-02T10:00:00Z", "completed_at": "2026-01-08T10:00:00Z", "summary": "closed" }],
+        "extraStamps": [
+          { "type": "REVIEW_FAIL", "agent": "critic", "task_id": "E-4", "timestamp": "2026-01-09T10:00:00Z", "summary": "found after close" }
+        ]
+      },
+      "steps": [["build", "[DIGEST_BUILT]", 0]],
+      "expect": { "contains": ["- Unresolved REVIEW_FAIL on E-4 (2026-01-09): found after close"] }
+    },
+    {
+      "label": "E-499.03 (D-188 r8) a FAIL on a task that is not DONE is listed",
+      "project": {
+        "extraTasks": [{ "id": "E-5", "owner": "Engineer (Claude)", "status": "BLOCKED", "tier": 2, "description": "Fixture task E-5", "created_at": "2026-01-02T10:00:00Z", "completed_at": null, "summary": null }],
+        "extraStamps": [
+          { "type": "REVIEW_FAIL", "agent": "critic", "task_id": "E-5", "timestamp": "2026-01-07T10:00:00Z", "summary": "still open" }
+        ]
+      },
+      "steps": [["build", "[DIGEST_BUILT]", 0]],
+      "expect": { "contains": ["- Unresolved REVIEW_FAIL on E-5 (2026-01-07): still open"] }
+    },
+    {
+      "label": "E-499.04 (D-188 r8) a FAIL followed by a PASS of the same family on an open task is not listed",
+      "project": {
+        "extraStamps": [
+          { "type": "REVIEW_FAIL", "agent": "critic", "task_id": "E-2", "timestamp": "2026-01-07T10:00:00Z", "summary": "bad" },
+          { "type": "REVIEW_PASS", "agent": "critic", "task_id": "E-2", "timestamp": "2026-01-07T12:00:00Z", "summary": "good" }
+        ]
+      },
+      "steps": [["build", "[DIGEST_BUILT]", 0]],
+      "expect": { "absent": ["Unresolved REVIEW_FAIL on E-2"], "contains": ["- Unresolved SEC_FAIL on E-2 (2026-01-06): unquoted path"] }
     }
   ]
 }

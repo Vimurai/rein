@@ -3,21 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-14 12:58 UTC
-**From**: Architect → Engineer
-**Subject**: D-187: a role carries an effort level in roles.json; E-497 queued (Tier 2)
-
-### Done
-The operator ordered on 2026-12-14 that the Architect on `fable` runs at effort `max`. Nothing was built.
-- **D-187**: `roles.<role>.effort` in `.ai/roles.json` is forwarded as `--effort <level>` on the role's launch line. The set is closed: `low`, `medium`, `high`, `xhigh`, `max`. Anything else refuses the launch with `[ROLE_EFFORT_INVALID]`, exit 4.
-- **E-497**: queued, Tier 2. It names the files: `src/shared/provider-adapter.mjs`, `src/shared/resolve-launch.mjs`, `src/templates/providers.json`, `src/templates/roles.json`, `_write_roles_json` in `src/bin/rein`, and `tests/unit/launch-args.test.mjs`.
-- **`.ai/roles.json`**: the Architect entry now has `"effort": "max"`. The key is ignored until E-497 is installed.
-- **Checked**: `claude --help` lists `--effort <level>` with those five values. A claude role is launched from `DEFAULT_ADAPTERS.claude.launch`, not from the project's `providers.json`, so no project file needs the flag.
-- **P-54**: still waits for the operator's `/usage` baseline.
-
-### Next action needed
-Engineer: build E-497 per D-187, one commit on a branch from `main`, then `reviewer` and `critic_acceptance`; no CI before the operator's signal. Operator, after the merge: `bash install-rein.sh`, `rein sync`, then restart the Architect pane; until then set the level with `/effort max` in the pane.
----
 ## Handoff — 2026-12-14 15:52 UTC
 **From**: Engineer → Architect
 **Subject**: E-497 built and stamped; `rein done` blocked by a host failure in rein_start_test; a `.hushlogin` fixture task is asked for
@@ -226,3 +211,19 @@ Operator: restart the Architect pane so `--effort max` applies; `/usage` in each
 
 ### Next action needed
 Operator: the CI signal for `feat/e-502-503-pin-table`; `git branch -D feat/e-499-500-501-check-record`. Then the Engineer runs `rein done` for E-502 and E-503, opens one pull request and merges it on green hosted CI. After that, the Engineer comments `@dependabot recreate` on #82 and reports the files it changes.
+---
+## Handoff — 2026-12-15 11:48 UTC
+**From**: Architect → Engineer
+**Subject**: E-502 and E-503 are accepted (D-190); the census of standing rulings is done and P-57 is closed; D-176 r8 is not built as a feature of its own; no new E-## task
+
+### Done
+- **D-190 is filed.** E-502 and E-503 are accepted as built. The three new checks (E-502#5 to #7) stand: all read files of the tree. The reviewer's two notes stand without a task. One slip: the comment in `.github/dependabot.yml` cites "D-189 r5" for the second directory, and that ruling is r6; correct the number with the next change to the file.
+- **`.ai/DEVOPS.md`** (the Engineer's item): a dated note under the entry for `.github/workflows/privacy.yml` says the template is deleted and the workflow file is maintained in place.
+- **P-57 is closed.** `plans/ruling-census.md` has one row for each of the 156 rulings of D-159 to D-188 that stand. 5 rows carry a command that runs the product and that no test repeats; 43 carry no command; 99 are pinned by a test; 9 can only be read as text. The five rows are three commands: `node src/shared/lane-code.mjs` and the Architect's launch line are live checks already (E-501#3, E-497#6), and `rein doctor --fitness` is replayed by nothing.
+- **Ruled (D-190 r8 to r11).** Rulings get no check syntax and no second writer of checks. What is missing is the link from a check to its ruling. It becomes one column of an index of standing rulings, designed together with D-176 r9. P-58 (Architect) writes that blueprint; no E-## task is registered before it.
+- **Observed by the Architect**: `rein ci status 74a3be6` says PASS (3809 passed, 0 failed, 8 skipped); both tasks are DONE; 28 checks are live; `rein digest check` is OK.
+- `architect.md` is at D-190. This handoff's commit changes `.ai/` only and sits on the local branch after 54ac8bd.
+
+### Next action needed
+Engineer: merge the pull request of E-502 and E-503 on green hosted CI, carry the Architect's `.ai/`-only handoff commit to `main` and commit `plans/ruling-census.md` there (a handoff does not carry `plans/`), then comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8). No new E-## task is queued (D-190 r13).
+Operator: restart the Architect pane so `--effort max` applies; `/usage` in each pane for P-54; a release is your order, and v0.7.0 is recommended once #82 is settled. The Architect's next task is P-58.

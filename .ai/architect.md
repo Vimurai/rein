@@ -2,7 +2,7 @@
 
 > The top-level description of Rein as it is on `main` from v0.6.0. Decisions are in
 > `.ai/DECISIONS.md`; where this file and a decision differ, the decision wins.
-> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-189, 2026-12-15.
+> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-190, 2026-12-15.
 
 ## 1. What Rein is
 Rein adds four things to Claude Code that the platform does not have (D-170). Everything else
@@ -107,15 +107,15 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
   `team-collaboration.md` and `docs/team-mode.md`.
 - **Direction (D-176)**: Rein is the proof layer on top of Claude Code. No feature the platform
   has is rebuilt; a part the platform can replace is reused (the reuse review is ruled, D-182).
-  Built first: acceptance replay (E-478 to E-480; revised by D-188 after 20 days). Next: a
-  census of the standing rulings (P-57) decides whether rulings that are checked are built
-  alone or together with the brief by relevance.
+  Built first: acceptance replay (E-478 to E-480; revised by D-188 after 20 days). Rulings that
+  are checked (D-176 r8) are not a feature of their own: of 156 standing rulings five need such
+  a check (`plans/ruling-census.md`, D-190). Next: one index of standing rulings (P-58).
 - **Open**: model routing (P-54) is configuration (D-182 r7) and waits for usage numbers; of
   the 40 tasks built since E-458 one was Tier 1 (D-188 r10). rein-app is not ruled (D-182 r8).
 
 ## 9. Blueprints
 All are in `.ai/blueprints/`. None is moved or deleted: decisions cite them by path, and git
-holds them either way (D-174 r13).
+holds them either way (D-174 r29).
 
 **Current** (describe what is on `main`; a section about a removed part is dead text):
 `lean-core`, `acceptance-replay` (built; revised 2026-12-15), `sandbox-profile`,

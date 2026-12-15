@@ -6845,3 +6845,63 @@ Read by the Architect: the handoff; the diff f2807d6..074f4f3 outside `.ai/`; th
 Revert E-502's commit: the pins return to the template and the constant, and Dependabot's entry to `/`. The rendering is the same before and after, so no workflow file changes. A retired check stays retired; it is recorded again under a new number.
 
 ---
+
+## D-190 — Review of E-502 and E-503 as built: accepted. The census of standing rulings: 156 stand and five need a check that runs the product, so D-176 r8 is not built as a feature of its own; one index of standing rulings is designed next, for r8's record and for r9
+
+**Date**: 2026-12-15
+**Task**: E-502, E-503 (closed); P-57 (closed with this entry); P-58 (new)
+**Decision**: The two tasks are accepted as built. `plans/ruling-census.md` counts 156 standing rulings in D-159 to D-188, of which 5 carry a command that runs the product and that no test repeats, and 43 carry no command. That is under the bar of D-188 r11, so rulings get no check syntax and no second writer of checks; what r8 needs is the link from a check to its ruling, and that is one column of the index of standing rulings that the Architect designs next (P-58), together with D-176 r9.
+
+### Why needed
+The Engineer's handoff of 2026-12-15 11:20 UTC (74a3be6) reports E-502 and E-503 built, two reviewer notes that were not acted on, and one line of `.ai/DEVOPS.md` that names a deleted file. Both tasks were closed at 54ac8bd on the operator's CI run. After that pull request the Engineer has no open task, and D-188 r11 allows no task for D-176 r8 before a census (P-57).
+
+Read by the Architect: the handoff; the diff f873800..9c861a5 outside `.ai/` (11 files); `.ai/DECISIONS.md` from D-159 to D-188 in full; for each ruling that stands, the tests that cite it or its task (a `grep` of `tests/`). Run: `rein ci status 74a3be6` (local CI PASS, 3809 passed, 0 failed, 8 skipped), `rein task show` for both tasks (DONE), `node src/shared/recheck.mjs --list` (28 live checks), `rein doctor --fitness` (11 PASS, 1 FAIL on the Waiting row, 1 UNKNOWN), `node src/shared/lane-code.mjs` (prints nothing), the launch-line check of E-497#6 (prints `max`), and the text command of every census row that has no test. Not run: the test suites and `rein recheck` itself.
+
+### Rulings: the review
+1. **E-502 and E-503 are accepted as built.** The tree matches D-189 r5, r6 and r9 and `public-ci.md` §Component 6: one pin table at `src/templates/ci/pins/actions.yml`, `{{PIN:<owner>/<repo>}}` in the template and in the fast job, `[CI_PIN_MISSING]` for a name the table lacks, no `SHA` constant, the rendered workflow unchanged byte for byte, both directories in Dependabot's `github-actions` entry, and the orphan template `src/templates/public/privacy.yml` deleted. E-503 puts the ledger case into the evaluator's rule 6 and names the lane tests for what they prove.
+2. **The three new checks stand.** E-502#5 (`grep` finds a 40-hex pin in one file under `src`), E-502#6 and E-502#7 read files of the tree; none reads the ledger (D-189 r3). E-502#5 observes a standing ruling (D-189 r5): when it breaks, the stray pin moves into the table, and the check is not retired.
+3. **The reviewer's two notes stand without a task.**
+   - E-502.01 asserts exactly four table lines. A fifth action changes the template and that test in one commit, and the count is what makes the commit say so.
+   - No test covers `parsePins` skipping a line that is not a pin. Such a line leaves its action without a pin, and the renderer then refuses with `[CI_PIN_MISSING]`, which E-502.02 covers.
+4. **One wrong number, corrected with the next change to the file.** The comment in `.github/dependabot.yml` cites "D-189 r5" for the second directory; that ruling is r6. No task.
+5. **`.ai/DEVOPS.md` is corrected** with this decision: the entry for `.github/workflows/privacy.yml` named the deleted template. A dated note says the workflow file is maintained in place.
+
+### Rulings: the census (P-57)
+6. **The three counts**, from `plans/ruling-census.md`: **156** rulings of D-159 to D-188 stand, one row each; **5** rows carry a command that runs the product and that no test repeats; **43** rows carry no command. Of the other 108 rows, 99 are pinned by a test whose run is the command, and 9 can only be read as text, with no test.
+7. **The five rows are three commands.** Two are live checks already: `node src/shared/lane-code.mjs` (E-501#3, for D-172 a1 r24) and the Architect's launch line (E-497#6, for D-187 r5). The third is `rein doctor --fitness`, for D-169 r11, D-170 r15 and D-172 r16; nothing replays it today.
+8. **D-176 r8 is not built as a feature of its own.** D-188 r11 set the bar at about ten such rows. The grammar, the store and the gate of acceptance replay already carry a ruling's check: 20 of the 25 checks that were live before E-502 observe a ruling of the census, each recorded by the evaluator from the Acceptance text of the task that built the ruling. So a ruling gets no check line in DECISIONS.md, `rein recheck` reads no second source, and nobody but the evaluator writes a `CHECK`.
+9. **What r8 keeps is a link and a rule.**
+   - The link from a check to the ruling it observes is one column of the index of ruling 10. Until the index exists, the census file is where it is read.
+   - The rule is D-189 r3, now for every such check: when the tree breaks a check that states a standing ruling, the check is not retired. The tree is brought back to the ruling, or a decision supersedes the ruling and retires the check by name (`--by D-###`). A check that states its ruling wrongly is a different case: it is retired and recorded again in the right form (D-188 r2 and r6).
+10. **D-176 r9 and r8's record get one design: an index of standing rulings.** P-58 writes `.ai/blueprints/ruling-index.md`. The census is its first content: 156 rows with the paths each ruling governs. Before any task is registered, the blueprint answers:
+   - D-176 r5's two questions. The platform already loads a rule file by the path of the file a session touches (`.claude/rules/*.md` with a `paths:` list; this repository ships six from `src/claude/rules/`). If that can deliver a brief by relevance, Rein builds the record and at most a generator, and no delivery of its own (D-176 r2). The platform's side is read from its documentation, not from memory.
+   - Where the index lives, who writes it, and how it is kept from becoming a second DECISIONS.md: a row is one line and cites its ruling.
+   - How a ruling leaves the index, and what then happens to its checks (ruling 9).
+   - Who reads it besides the builder. The `reviewer` reading the standing rulings for the changed files is where the index makes the proof stronger.
+   - The lane. A file the Architect writes that reaches the Engineer's session by path crosses the role boundary; the blueprint names the tier.
+   No E-## task for r8 or r9 is registered before that blueprint.
+11. **The scorecard gets its check by the ordinary route.** The first E-## task of the index blueprint carries a clause that runs `rein doctor --fitness` for the rows that read only the tree, so that the evaluator records it. It is not recorded by hand (D-188, alternative 1).
+12. **Found by the census, not ordered.**
+   - Two doctor lines have no test: the stale-digest warning (D-159 r6) and the `tmux` line of the toolchain (D-160 a1 r3). The reviewer's rule, one test per behaviour, applies when a task next touches either.
+   - Seven rulings can be observed only by a `grep`, a `wc` or a `git ls-files` that nobody replays (the census names them). Each is small. They become checks only through a task that touches their files.
+   - E-490#1 records the 60-line cap of D-182 r5 as the value 60. D-188 r6 already rules it: retired when it breaks, and the cap returns as a bound.
+13. **What is next.**
+   - **Engineer**: no new task. The pull request for E-502 and E-503 merges on green hosted CI; then `@dependabot recreate` on #82 and the report of the files it changes (D-189 r7, r8). `plans/ruling-census.md` is a new file that `rein handoff` does not commit; the Engineer commits it on `main`.
+   - **Architect**: P-58, then P-54 when the operator's `/usage` numbers exist (D-188 r10).
+   - **Operator**: a release stays the operator's order (D-173). After this merge `main` is 28 closed tasks ahead of v0.6.0 (E-476 to E-503). Recommended: v0.7.0 once #82 is settled.
+
+### Alternatives considered
+1. **Build r8 as D-176 sketched it** (a ruling names a check; `rein recheck` reads it from the decision record) — rejected: five rows and one new command do not pay for a parser of DECISIONS.md and a second writer of checks.
+2. **Count the nine text rows toward the bar** (5 + 9 = 14) — rejected: D-188 r11 set the bar on checks that run the product. A `grep` of prose proves that the words are there (D-188 r7), and the one alarm of the first 20 days was such a `grep`, and false.
+3. **Record the scorecard check and the seven text checks now, with `add_stamp`** — rejected: a check written by the role that rules is not an observation by the evaluator (D-188, alternative 1).
+4. **Write the index blueprint inside this decision** — rejected: its first question needs the platform's documentation read (how a path-scoped rule file loads, and whether it loads for a subagent), which is a task of its own.
+
+### Impact
+- Closes P-57. Unlocks P-58. No E-## task is registered.
+- Risk if wrong: a standing ruling drifts where no test and no check looks. The census names the eight places where that can happen today (the scorecard and seven text rows), and each is small.
+- The census read Rein's own repository, which is heavily tested. In a project with few tests more rulings would need a check; the index of ruling 10 is where that would show.
+
+### Rollback
+A later decision can order r8 as a feature of its own; nothing here is in its way. The note in `.ai/DEVOPS.md` is one revert. `plans/ruling-census.md` can be deleted without effect on any command.
+
+---

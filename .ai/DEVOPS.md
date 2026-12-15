@@ -627,6 +627,10 @@ gates keep the operator's personal data out of it:
    bootstrap): `node src/shared/publish-scan.mjs scan-tree .` on every push and pull request.
    The hosted master check (`ci.yml`, D-103) is unchanged; it is re-rendered for `main` after
    the first push (`ai ci hosted github --force`).
+   *Note of 2026-12-15 (D-189 r9, E-502): the template `src/templates/public/privacy.yml` is
+   deleted; no command read it after the bootstrap. `.github/workflows/privacy.yml` is
+   maintained in place. Its two actions are pinned by commit SHA, and Dependabot moves the
+   pins (D-188 r9).*
 
 **Security implications.** No secrets, no new tokens: `permissions: contents: read`,
 `persist-credentials: false`, actions limited to `actions/checkout@v5` and

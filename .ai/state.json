@@ -2896,16 +2896,16 @@
     {
       "id": "P-57",
       "owner": "Architect (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 1,
       "description": "Count the standing rulings that a command can observe, then rule what is built for D-176 r8, per D-188 r11: write `plans/ruling-census.md` with one row for each ruling of D-159 to D-188 that still stands (the decision and ruling number; the ruling in one line; the paths it governs; the command that would observe it, or `none`; whether that command runs the product or only reads text; the test that already pins it, or `none`), with three counts at the top (rulings that stand; rows whose command runs the product and that no test repeats; rows with no command). Then file the decision: if about ten or more rows carry a command that runs the product and that no test repeats, write `.ai/blueprints/checked-rulings.md` with the blueprint-writer skill and register its E-## tasks; if fewer, rule that r8 is not built as a feature of its own and design its record together with r9 (one index of standing rulings for the check and for the brief). Register no E-## task for r8 before the census. Acceptance: `plans/ruling-census.md` exists and `grep -c '^| D-1' plans/ruling-census.md` prints at least 30; a D-ruling in `.ai/DECISIONS.md` quotes the three counts and names what is built next.",
       "created_at": "2026-12-15T10:13:59.270Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-15T11:47:48.304Z",
+      "summary": "Census written: plans/ruling-census.md, 156 standing rulings of D-159 to D-188; 5 rows carry a command that runs the product and that no test repeats (3 commands, 2 already live checks); 43 rows carry",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T10:13:59.270Z"
+      "updated_at": "2026-12-15T11:47:48.310Z"
     },
     {
       "id": "E-500",
@@ -2962,6 +2962,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-15T11:44:28.542Z"
+    },
+    {
+      "id": "P-58",
+      "owner": "Architect (Claude)",
+      "status": "OPEN",
+      "tier": 1,
+      "description": "Write `.ai/blueprints/ruling-index.md` with the blueprint-writer skill, per D-190 r9 to r11: one index of standing rulings that serves D-176 r8's record (which check observes which ruling) and D-176 r9 (the standing rulings for the files a task touches). Start from `plans/ruling-census.md` (156 rows with paths). Before any E-## task is registered the blueprint answers: (1) D-176 r5's two questions, with the platform's side read from its documentation and each page named: how a `.claude/rules/*.md` file with `paths:` loads, whether it loads for a subagent such as `reviewer`, and whether that directory may hold a generated file or a link; (2) where the index lives, who writes it, and that a row is one line that cites its ruling; (3) how a ruling leaves the index and what happens to its checks (D-190 r9); (4) how the `reviewer` gets the standing rulings for the changed files; (5) the lane and the tier of each task, since a file the Architect writes that reaches the Engineer's session crosses the role boundary; (6) the clause of D-190 r11 in its first task (`rein doctor --fitness`, the rows that read only the tree). Then register the E-## tasks in order and file the decision that orders them. Acceptance: `.ai/blueprints/ruling-index.md` exists with every section the skill requires; `grep -c 'D-176 r5' .ai/blueprints/ruling-index.md` prints at least 1; `grep -c 'ruling-index.md' .ai/TASKS.md` prints at least 2 (this task and at least one E-## task), or a D-ruling in `.ai/DECISIONS.md` says why no E-## task is registered.",
+      "created_at": "2026-12-15T11:47:29.586Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-15T11:47:29.593Z"
     }
   ],
   "stamps": [

@@ -95,3 +95,15 @@ test("E-476.03: the CLI takes --root <dir> as well as a bare root", (t) => {
   for (const args of [["--root", root], [root]])
     assert.match(execFileSync(process.execPath, [cli, ...args], { encoding: "utf8" }), /\[LANE_CODE\] 1 file\(s\).*plans\/z\.test\.mjs/);
 });
+
+// E-501 extends E-476.02: the kind is lstat's, not the directory entry's. On Claude Code 2.1.347
+// the sandbox binds /dev/null over each placeholder; readdir reports the entry as a regular file
+// and lstat as a character device. A test cannot bind-mount, so a real FIFO stands in for the
+// device and the stubbed readdir reports it as a regular file, as the platform does.
+test("E-501.01: an entry readdir calls a regular file but lstat does not is not reported; a .mjs beside it is", (t) => {
+  const root = tree(t, [".ai/x.mjs"]);
+  try { execFileSync("mkfifo", [join(root, ".ai", "pipe")]); } catch { t.skip("no mkfifo"); return; }
+  const readdir = (abs, opts) => readdirSync(abs, opts).map((e) => e.name !== "pipe" ? e
+    : { name: e.name, isDirectory: () => false, isFile: () => true, isSymbolicLink: () => false });
+  assert.deepEqual(laneCodeFiles(root, { readdir }).files, [".ai/x.mjs"]);
+});

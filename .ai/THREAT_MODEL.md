@@ -1291,6 +1291,14 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   git and in the next `rein review`. Every Architect-owned file under `.ai/` has this residual.
 - **Residual 2 (accepted)**: a row can misstate the ruling it cites: only the decision's heading is
   checked. The reviewer reads the cited ruling before it relies on a row.
+- **PoC (E-507 round, HEAD f347777, F-E507-1, P2)**: the character control above does not hold in
+  full. A rule with a sentence in tag characters (U+E0000 block) passes build and check, and the
+  view and `rein rulings for` carry it unseen; U+061C and U+00AD pass too. Cause: the list in
+  `src/shared/checks.mjs:21`. Residual 1 rests on a visible line, so this is to be fixed.
+- **Residual 1, wider than written (F-E507-2, P3)**: no index edit is needed. An untracked file in
+  `.ai/rulings/` is readable through the link until the next check or build; `git diff` does not
+  show it, and once removed it leaves no trace. An uncommitted root `CLAUDE.md` has the same reach.
+- **Status**: open (E-507 SEC_BLOCKED, 2026-12-16), until F-E507-1 is fixed and re-probed.
 
 ### T-SANDBOXPROFILE-001 — the operator's sandbox profile widens the Engineer's lane (security_engineer, E-487 review HEAD 1659cc2, 2026-11-28)
 - **Boundary:** `~/.rein/roles/<key>/sandbox.engineer.json`, written only by the operator; merged

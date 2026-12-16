@@ -10630,6 +10630,114 @@
       "summary": "[ACCEPT_PASS] E-502 at 9c861a5 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | `node --test tests/unit/hosted-ci-workflow.test.mjs tests/unit/hosted-ci.test.mjs` exit 0, 39 pass 0 fail ‖ 2 | PASS | new case E-502.01 (added in main...HEAD) passes: every github uses: over all MATRICES in table; table subset of public ‖ 3 | PASS | new case E-502.02 passes: table without actions/cache -> render throws code CI_PIN_MISSING ‖ 4 | PASS | `git diff --name-only main...HEAD` lists 11 files, no .github/workflows/ci.yml ‖ 5 | PASS | grep -rlE '@[0-9a-f]{40}' src printed one line: src/templates/ci/pins/actions.yml ‖ 6 | PASS | `grep -c 'src/templates/ci/pins' .github/dependabot.yml` printed 1 ‖ 7 | PASS | `grep -c 'pins/actions.yml' docs/ci.md` printed 1",
       "sha": "9c861a57806af5f436a1dfbb31f602177cc84937",
       "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-16T11:50:20.719Z",
+      "summary": "[CHECKS_PASS] at 9193250 — 28 hold, 4 retired",
+      "sha": "9193250e5fdef81960df36d4753f9fc820dfd20f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-16T11:50:21.234Z",
+      "summary": "[CHECKS_PASS] at 9193250 — 28 hold, 4 retired",
+      "sha": "9193250e5fdef81960df36d4753f9fc820dfd20f",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_BLOCKED",
+      "agent": "security_engineer",
+      "task_id": "E-507",
+      "timestamp": "2026-12-16T11:54:37.045Z",
+      "summary": "f347777: the five blueprint payloads RESISTED; one EXPLOITED row, F-E507-1 (P2): invisible tag characters (U+E0000 block), U+061C and U+00AD pass UNSAFE_CHAR_RE (src/shared/checks.mjs:21), so a rule delivers hidden text to a view and to rein rulings for. No P0/P1.",
+      "sha": "f347777bbb0e9bd8692f93871667c6182889c400",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-504",
+      "timestamp": "2026-12-16T11:54:43.977Z",
+      "summary": "[REVIEW_PASS] E-504 at f347777 — 0 FAIL, 0 notes ‖ record-store.test.mjs passes with both new cases; net and view writer share reviewsViewText",
+      "sha": "f347777bbb0e9bd8692f93871667c6182889c400",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-505",
+      "timestamp": "2026-12-16T11:54:45.445Z",
+      "summary": "[REVIEW_PASS] E-505 at f347777 — 0 FAIL, 1 notes ‖ src/shared/rulings.mjs:1 the module is 240 lines; the blueprint's Execution Constraints target at most 200",
+      "sha": "f347777bbb0e9bd8692f93871667c6182889c400",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-506",
+      "timestamp": "2026-12-16T11:54:47.133Z",
+      "summary": "[REVIEW_PASS] E-506 at f347777 — 0 FAIL, 1 notes ‖ src/shared/recheck.mjs:151 --json returns before the index is read: no ruling, CHECK_LINK or RULINGS_INVALID there; the blueprint does not say",
+      "sha": "f347777bbb0e9bd8692f93871667c6182889c400",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_FAIL",
+      "agent": "reviewer",
+      "task_id": "E-507",
+      "timestamp": "2026-12-16T11:54:49.870Z",
+      "summary": "[REVIEW_FAIL] E-507 at f347777 — 1 FAIL, 3 notes ‖ src/bin/rein:2396 FAIL init --check gains a link row that no test covers and no task item asks for; with a foreign entry it exits 1 forever and says \"Run: rein init\", which keeps the entry ‖ src/shared/legacy-registry.mjs:251 note: rein clean removes the link only without an index; accepted, the blueprint sentence needs the condition ‖ src/bin/rein:3802 note: doctor wiring has no test, only the helper has; observed working ‖ src/templates/ENGINEER.md:40 note: terse line, does not say stop or name the Architect",
+      "sha": "f347777bbb0e9bd8692f93871667c6182889c400",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-16T11:56:41.057Z",
+      "summary": "[CHECKS_PASS] at 7fc921d — 28 hold, 4 retired",
+      "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-504",
+      "timestamp": "2026-12-16T11:58:08.694Z",
+      "summary": "[REVIEW_PASS] E-504 at 7fc921d — 0 FAIL, 0 notes ‖ no source change since f347777; record-store.test.mjs passes at this HEAD",
+      "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-505",
+      "timestamp": "2026-12-16T11:58:10.801Z",
+      "summary": "[REVIEW_PASS] E-505 at 7fc921d — 0 FAIL, 2 notes ‖ src/shared/checks.mjs:23 the property class also refuses U+FE0F, so a CHECK whose command holds an emoji with a variation selector cannot be recorded; fails closed, 0 of 37 stored CHECKs hit ‖ src/shared/rulings.mjs:1 240 lines against the blueprint's target of 200",
+      "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-506",
+      "timestamp": "2026-12-16T11:58:12.375Z",
+      "summary": "[REVIEW_PASS] E-506 at 7fc921d — 0 FAIL, 1 notes ‖ src/shared/recheck.mjs:151 --json still carries no ruling, CHECK_LINK or RULINGS_INVALID; the blueprint does not say",
+      "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-507",
+      "timestamp": "2026-12-16T11:58:14.906Z",
+      "summary": "[REVIEW_PASS] E-507 at 7fc921d — 0 FAIL, 3 notes ‖ src/bin/rein:2396 the init --check FAIL is fixed and tested: foreign entry exits 0, missing and removal exit 1 ‖ src/shared/rulings-link.mjs:30 note: when .claude/rules is itself a link, sync and doctor say to move .claude/rules/rulings, which may not exist ‖ src/shared/legacy-registry.mjs:251 note: rein clean removes the link only without an index; accepted, blueprint to state it ‖ src/bin/rein:3803 note: doctor wiring has no test",
+      "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
+      "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]
 }

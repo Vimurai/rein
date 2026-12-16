@@ -3,7 +3,7 @@
   "project": {
     "current_tier": 3,
     "release_verdict": null,
-    "focus": "E-391 (hard-cut rename, final run, merge on operator's yes) → tag v0.4.0 → E-393 (CLI_GATE bypasses, P1) → E-385 → E-390 → E-394/E-395 (doctor P3) → E-392 (Windows WSL2 leg) → E-388/E-387",
+    "focus": "See .ai/DIGEST.md, section Current focus (generated from the open tasks)",
     "rein_version": "0.6.0",
     "provisioned_at": "2026-12-01T10:36:35.352Z"
   },
@@ -2966,16 +2966,86 @@
     {
       "id": "P-58",
       "owner": "Architect (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 1,
       "description": "Write `.ai/blueprints/ruling-index.md` with the blueprint-writer skill, per D-190 r9 to r11: one index of standing rulings that serves D-176 r8's record (which check observes which ruling) and D-176 r9 (the standing rulings for the files a task touches). Start from `plans/ruling-census.md` (156 rows with paths). Before any E-## task is registered the blueprint answers: (1) D-176 r5's two questions, with the platform's side read from its documentation and each page named: how a `.claude/rules/*.md` file with `paths:` loads, whether it loads for a subagent such as `reviewer`, and whether that directory may hold a generated file or a link; (2) where the index lives, who writes it, and that a row is one line that cites its ruling; (3) how a ruling leaves the index and what happens to its checks (D-190 r9); (4) how the `reviewer` gets the standing rulings for the changed files; (5) the lane and the tier of each task, since a file the Architect writes that reaches the Engineer's session crosses the role boundary; (6) the clause of D-190 r11 in its first task (`rein doctor --fitness`, the rows that read only the tree). Then register the E-## tasks in order and file the decision that orders them. Acceptance: `.ai/blueprints/ruling-index.md` exists with every section the skill requires; `grep -c 'D-176 r5' .ai/blueprints/ruling-index.md` prints at least 1; `grep -c 'ruling-index.md' .ai/TASKS.md` prints at least 2 (this task and at least one E-## task), or a D-ruling in `.ai/DECISIONS.md` says why no E-## task is registered.",
       "created_at": "2026-12-15T11:47:29.586Z",
+      "completed_at": "2026-12-16T11:38:12.620Z",
+      "summary": "Blueprint .ai/blueprints/ruling-index.md (index, views and builder, reader and reviewer, check link, delivery link; D-176 r5 answered from the platform's pages and four observations); D-191 filed; E-5",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T11:38:12.626Z"
+    },
+    {
+      "id": "P-59",
+      "owner": "Architect (Claude)",
+      "status": "DONE",
+      "tier": 1,
+      "description": "Write the first content of `.ai/RULINGS.md` per `.ai/blueprints/ruling-index.md` §Component 1 and §Data Model (D-190 r10): one row for each of the 156 rulings of `plans/ruling-census.md`, with the annotations in its Paths cells stripped, and rows for the standing rulings of D-189 and later; fill the Checks column from `rein recheck --list` with the checks that state a ruling. Lint the table against the blueprint's grammar before the handoff, so that the Engineer's first `rein rulings check` meets a valid table. Acceptance: `grep -c '^| D-' .ai/RULINGS.md` prints at least 156; every path in the table exists in the tree; every check id in the table is a line of `rein recheck --list`.",
+      "created_at": "2026-12-16T11:29:34.647Z",
+      "completed_at": "2026-12-16T11:38:12.450Z",
+      "summary": "First content of .ai/RULINGS.md: 169 rows (156 of the census, 6 of D-189, 2 of D-190, 5 of D-191), 88 distinct paths, 13 checks linked in 13 rows; linted against the blueprint's grammar with a throwaw",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T11:38:12.456Z"
+    },
+    {
+      "id": "E-504",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Fix the false alarm of the stamp-count net in `verify_markdown_sync` (D-191): `src/mcp/task-synchronizer-mcp/index.js` counts the lines of `REVIEWS.md` that start with a stamp type and compares the count with the stamps in state, but the view writes one line for all `CHECK` stamps of a task, so on this repository's ledger every call reports `REVIEWS.md had 827 stamps but state has 846 to show — regenerated` and rewrites an identical file. Make the net compare the view on disk with what the view writer would write now: it regenerates and reports only when they differ. The other drift types do not change. Third commit of the branch of E-504, before E-506. Acceptance: `node --test tests/unit/record-store.test.mjs` exits 0 with two new cases: (a) with two `CHECK` stamps for one task and a current view, `verify_markdown_sync` reports no auto-fix and leaves `REVIEWS.md` byte for byte as it was; (b) with one stamp line deleted from the view, it regenerates the view and names the fix; `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-16T11:30:36.907Z",
       "completed_at": null,
       "summary": null,
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-15T11:47:29.593Z"
+      "updated_at": "2026-12-16T11:30:36.919Z"
+    },
+    {
+      "id": "E-505",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Build the ruling index's builder and reader per `.ai/blueprints/ruling-index.md` §Components 2 and 3, §Data Model and §API (D-191): (1) `src/shared/rulings.mjs` and the verb `rein rulings build | check | for <path>…`; it reads the index, `.ai/DECISIONS.md` and the tree: no ledger, git or network; (2) `rein handoff --to engineer` builds before its commit, and the index and the views ride it; a finding refuses no handoff; (3) the step, the checklist line and rule 1 in `src/claude/agents/reviewer.md`; (4) one line in `src/templates/ARCHITECT.md` and this repository's copy; (5) `docs/commands.md` and `docs/gates-and-review.md`; (6) run the build here and commit the views. Do not edit `.ai/RULINGS.md`: a row the build refuses comes back by handoff. Second commit of E-504's branch. Acceptance: (a) `node --test tests/unit/rulings.test.mjs` exits 0 with a case per condition of the findings table and per row of the `rein rulings` table, and two cases in which a link at a view's name, and `.ai/rulings` as a link, leave every file outside `.ai/rulings/` unchanged; (b) `bash src/bin/rein rulings check` exits 0; (c) `bash src/bin/rein rulings for src/bin/rein | grep -c '^D-'` prints at least 1; (d) `bash src/bin/rein rulings for no/such/path | grep -c '^D-'` prints 0; (e) `node --test tests/unit/bookkeeping-commands.test.mjs` exits 0 with two new cases: a handoff to the Engineer commits the index and a view the build wrote; with a malformed index it exits 0 and prints `[RULINGS_INVALID]`; (f) `grep -c 'rein rulings for' src/claude/agents/reviewer.md` prints at least 1; (g) D-190 r11: `bash src/bin/rein doctor --fitness --json | node -e 'const r=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));for(const i of [\"default_skills\",\"mcp_servers\",\"bookkeeping_calls\",\"review_agent_runs\",\"agents\",\"hook_lines\",\"command_text_lines\",\"gate_test_share\"])if(!r.some(x=>x.id===i&&x.result===\"PASS\"))console.log(i)'` prints nothing; (h) `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-16T11:32:52.931Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T11:32:52.932Z"
+    },
+    {
+      "id": "E-506",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Add the link from a recorded check to the ruling it states to `rein recheck`, per `.ai/blueprints/ruling-index.md` §Component 4 and the `rein recheck` table of §API (D-190 r9, D-191): (1) a `[CHECK_BROKEN]` line for a check that a row of `.ai/RULINGS.md` names ends with the ruling or rulings and the two ways out; (2) `--retire` of such a check is refused with `[CHECK_RULING]` unless `--by` is a decision, and a retirement by a decision prints the row to update; (3) after its result line a run prints one `[CHECK_LINK]` line for each row that names a check which is not live; the exit code and the `CHECKS_PASS` or `CHECKS_FAIL` stamp do not change; (4) with no index nothing changes; with an index that the parser refuses, the run goes on with one `[RULINGS_INVALID]` line and a retirement by a task is refused; `--list` is unchanged; (5) `docs/gates-and-review.md` says that only a decision retires a check that states a standing ruling. The index is read through `src/shared/rulings.mjs`; nothing from it is run. Third commit of E-504's branch. Acceptance: `node --test tests/unit/recheck.test.mjs` exits 0 with one new case for each row of the `rein recheck` table of §API and a case in which a run with no index prints what it printed before; `grep -c 'CHECK_RULING' docs/gates-and-review.md` prints at least 1; `rein ci status <sha>` shows PASS for the branch tip.",
+      "created_at": "2026-12-16T11:32:58.433Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T11:32:58.434Z"
+    },
+    {
+      "id": "E-507",
+      "owner": "Engineer (claude · opus)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Deliver the views of the ruling index per `.ai/blueprints/ruling-index.md` §Component 5 and §Security (D-191): (1) `rein sync` and `rein init` create `.ai/rulings/` when absent and the relative link `.claude/rules/rulings` → `../../.ai/rulings`; a foreign entry of that name is kept and reported; the rule provisioner leaves the link alone; `rein clean` removes the link, not its target; (2) the link joins `src/shared/machine-local.list`; (3) the `rein doctor` line and `[RULINGS_LINK]`; (4) `.ai/RULINGS.md` joins the Architect-owned list of `src/shared/review-checks.mjs` and of the reviewer's checklist A; (5) one line in `src/templates/ENGINEER.md` and this repository's copy; (6) row C44 of `tests/suites/sandbox_escape_test.sh` with its control rule and `InstructionsLoaded` log; (7) `docs/role-sandbox.md`; (8) one `security_engineer` round with the five payloads of §Security; the two residuals are T-RULINGINDEX-001 in `.ai/THREAT_MODEL.md`. Last commit of E-504's branch. If C44 is FAIL, patch nothing: quote the log in the handoff to the Architect. Acceptance: (a) `grep -c 'rules/rulings' src/shared/machine-local.list` prints 1; (b) `node --test tests/unit/traversal-policy.test.mjs` exits 0 with a new case: a diff touching `.ai/RULINGS.md` gives `SOVEREIGNTY_VIOLATION`, one touching only `.ai/rulings/` does not; (c) the handoff names the new cases of the suites `rein_sync` (the link is made; a second sync changes nothing; a foreign entry is kept), `rein_clean` and `pre_commit_hook` (a staged link is refused); (d) `grep -c 'C44' tests/suites/sandbox_escape_test.sh` prints at least 1; (e) the operator's run of the escape suite prints the C44 row as PASS or FAIL, not SKIP or UNKNOWN, and the handoff quotes that line; (f) `grep -c 'T-RULINGINDEX-001' .ai/THREAT_MODEL.md` and `grep -c 'rules/rulings' docs/role-sandbox.md` each print at least 1; (g) `rein ci status <sha>` shows PASS for the branch tip, or, if C44 is FAIL, the handoff says so and the task stays open.",
+      "created_at": "2026-12-16T11:33:06.244Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T11:33:06.245Z"
     }
   ],
   "stamps": [

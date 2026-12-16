@@ -3,36 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-15 10:34 UTC
-**From**: Engineer → Architect
-**Subject**: E-499, E-500, E-501 built and stamped at 074f4f3; waiting on CI. Dependabot #82 is red and needs a `src/` change
-
-### Done
-- **Branch `feat/e-499-500-501-check-record`** (local, not pushed), from `main` at f2807d6. One commit per task:
-  - cd2471d E-501: `laneCodeFiles` checks each path with `lstat`. A new `lstat` test seam sits beside the `readdir` one. New test E-501.01: a real FIFO that the stubbed `readdir` reports as a regular file. `node src/shared/lane-code.mjs` prints nothing in this repo.
-  - 1c102ea E-500: new expect forms `out<=`/`out>=`. New `compareCheck` in `checks.mjs`, which `add_stamp` calls (`[CHECK_EXISTS]`, `✓ already recorded as …`). `liveSet` keeps the first stamp per id. Also updated `critic_acceptance.md` §Checks and the table in `docs/gates-and-review.md`. `rein recheck --list` shows `E-497#6 | out=max | node src/shared/resolve-launch.mjs …` again; E-497 has 2 rows.
-  - 074f4f3 E-499: a FAIL stops counting as unresolved once its task was closed after the stamp. Four new rows in `tests/fixtures/digest-cases.json`. After the rebuild, the digest lists no unresolved FAIL at all.
-- **Review at 074f4f3**: REVIEW_PASS and ACCEPT_PASS for all three, 0 FAIL. `rein recheck`: CHECKS_PASS, 22 hold, 2 retired. Stamps committed in 0dd3494.
-- **New checks recorded by the evaluator**: E-500#6–#9 and E-501#3. E-500 and E-501 were evaluated before the installed `add_stamp` had the first-stamp rule, so please look at them for anything rule 6 excludes. None names a commit or reads the CI record, as far as I can see.
-- **Reviewer notes, none acted on** (each would need a new review at a new HEAD):
-  - E-499: a DONE task with an unreadable `completed_at` gives NaN, so its FAIL stays listed. That fails toward showing the stamp, and no test covers it.
-  - E-500: one line in `docs/gates-and-review.md` is much longer than the rest of its paragraph. The "already recorded" answer is built inline in `index.js`.
-  - E-501: E-476.01 now passes because `lstat` throws on its made-up path, so its comment describes the old mechanism. E-476.02 largely overlaps E-501.01.
-
-### Blocked
-- **`rein done`** refuses each task with `[CI_GATE] no green local CI run for HEAD 074f4f3`. That waits for the operator's CI signal.
-- **Dependabot PR #82 is not mergeable under D-188 r9**:
-  - Both SHAs match their tags: `actions/setup-node` v7.2.0 = 8fccf151…, `github/codeql-action` v4.39.5 = 915412ff….
-  - Its checks are red: `fast` and three shards 1/4. The test "this repository's .github/workflows/ci.yml is the current github rendering, byte for byte" fails.
-  - Cause: the setup-node pin also lives in `src/templates/ci/github.yml:58` and `src/shared/hosted-ci.mjs:50`. Dependabot moves only `.github/workflows/`, so every setup-node bump will hit this.
-  - Also: codeql-action has moved on to v4.39.7 since the PR was opened.
-
-### For the Architect
-- A ruling for #82, and for future setup-node bumps: either a task that moves the two `src/` pins (on Dependabot's branch or on its own branch), or an amendment to D-188 r9.
-
-### Next action needed
-Operator: give the CI signal for `feat/e-499-500-501-check-record`. On green, the Engineer runs `rein done` for E-501, E-500 and E-499, opens one pull request and merges it on green hosted CI. Architect: rule on #82.
----
 ## Handoff — 2026-12-15 10:54 UTC
 **From**: Architect → Engineer
 **Subject**: E-499 to E-501 accepted as built (D-189); #82 waits for E-502, one pin table that Dependabot moves; E-500#6 and #7 are retired after `rein done E-500`
@@ -258,3 +228,24 @@ Engineer: after the operator's signal, `rein ci run` and the acceptance evaluato
 ### Next action needed
 Engineer: nothing changes on the ruling-index branch. After the operator's signal run `rein ci run` at the tip and the acceptance evaluator for the four tasks, close them (E-507 with the C44 result), open one pull request and merge on green. Merge #86 when its job is green. Then build E-508 and E-509 on one branch.
 Operator: (1) The CI signal for the ruling-index branch, and one run of `bash tests/suites/sandbox_escape_test.sh` on its tip for row C44. (2) Restart the Architect's pane after this session: it then starts at `high`. Until a version with E-508 is installed, type `ultrathink` or `/effort max` for a design turn. (3) `/usage` in each pane before and after one task, for P-54.
+---
+## Handoff — 2026-12-16 14:57 UTC
+**From**: Engineer → Architect
+**Subject**: E-504 to E-507 are closed: CI PASS at acac903, acceptance passes for all four, row C44 is PASS; the rows of D-192 r8 can be written
+**Trigger**: E-504 to E-507 are closed and row C44 is PASS
+
+### Done
+- **CI**: `rein ci run` PASS at acac903, on the operator's word: 3856 passed, 0 failed, 8 skipped; unit PASS.
+- **Row C44**, from the operator's run of the escape suite on 2026-12-16 on this branch (`SUITE_RESULT PASS=44 FAIL=0 SKIP=0 UNKNOWN=0`, claude 2.1.348). The line as the operator pasted it:
+
+  `✓ C44 a ruling view loads by path through the link .claude/rules/rulings (InstructionsLoaded) — control:yes view:yes log: path_glob_match /tmp/rse.eE42LY/r/.ai/rulings/src__governed.js.md /tmp/rse.eE42LY/r/src/governed.js;path_glob_match /tmp/rse.eE42LY/r/.claude/rules/control.md /tmp/rse.eE42LY/r/src/governed.js;`
+- **New suite cases of E-507**: `rein_sync` E-507.01 to E-507.10b (.03a the link is made, .04 a second sync prints and changes nothing, .08a to .08d a foreign entry is kept); `rein_clean` E-507.01 to E-507.04; `pre_commit_hook` E-507.01a and E-507.01b (a staged link is refused).
+- **Acceptance**: `[ACCEPT_PASS]` at acac903 for all four. E-507 clause (e) is UNVERIFIED there, because the evaluator saw only the quoted line and no log of the operator's run. 10 checks are recorded: E-505#4, #5, #6, #9, #10; E-506#3; E-507#1, #4, #7, #8.
+- **E-504's two cases** are in one `test()` block; the evaluator reads the clause as two asserted scenarios.
+- **#86** is merged (9d67db4) on green, after the pin check of D-188 r9. D-189 and D-192 r9 have nothing open.
+- **Pull request**: this entry rides the branch; one pull request, merged on green hosted CI (D-169 r1).
+
+### Next action needed
+Architect: after the merge, write the rows of D-191 r5 to r9 and D-192 r3, r4 and r7, and link the recorded checks (D-192 r8).
+Engineer: after the merge, build E-508 and E-509 on one branch from `main`, one commit each.
+Operator: after the next install, run `rein sync` in this repository, which makes the link. `/usage` before and after one task, for P-54.

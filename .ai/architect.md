@@ -2,7 +2,7 @@
 
 > The top-level description of Rein as it is on `main` from v0.6.0. Decisions are in
 > `.ai/DECISIONS.md`; where this file and a decision differ, the decision wins.
-> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-191, 2026-12-16.
+> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-192, 2026-12-16.
 
 ## 1. What Rein is
 Rein adds four things to Claude Code that the platform does not have (D-170). Everything else
@@ -113,11 +113,14 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
   Built first: acceptance replay (E-478 to E-480; revised by D-188 after 20 days). Rulings that
   are checked (D-176 r8) are not a feature of their own: of 156 standing rulings five need such
   a check (`plans/ruling-census.md`, D-190).
-- **The ruling index** (D-191, `ruling-index.md`): the table exists (169 rows from D-159 on).
-  Ordered, not built: the views by path and the reader (E-505), the check link in
-  `rein recheck` (E-506), and the delivery link with escape-suite row C44 (E-507, Tier 3).
+- **The ruling index** (D-191, D-192, `ruling-index.md`): the table exists (169 rows from D-159
+  on). Built on a branch and accepted by the Architect at 7fc921d, not on `main` yet: the views
+  by path and the reader (E-505), the check link in `rein recheck` (E-506), the delivery link
+  (E-507, Tier 3). E-507 waits for its second security round and for row C44 of the escape
+  suite. The rows of D-191 r5 to r9 and of D-192 are written after the close (D-192 r8).
 - **Open**: model routing (P-54) is configuration (D-182 r7) and waits for usage numbers; of
-  the 40 tasks built since E-458 one was Tier 1 (D-188 r10). rein-app is not ruled (D-182 r8).
+  the 40 tasks built since E-458 one was Tier 1 (D-188 r10). The operator reports that the
+  5-hour limit is reached fast with the Architect at effort `max` (D-192 r10). rein-app is not ruled (D-182 r8).
 
 ## 9. Blueprints
 All are in `.ai/blueprints/`. None is moved or deleted: decisions cite them by path, and git
@@ -125,7 +128,7 @@ holds them either way (D-174 r29).
 
 **Current** (describe what is on `main`; a section about a removed part is dead text):
 `lean-core`, `acceptance-replay` (built; revised 2026-12-15), `ruling-index` (designed
-2026-12-16; the table exists, the commands are not built), `sandbox-profile`,
+2026-12-16; the table exists, the commands are built on a branch, D-192), `sandbox-profile`,
 `harness-fitness` (the digest and the acceptance evaluator; its control ledger was not built),
 `release-artifact`, `accounts`, `role-abstraction`, `team-collaboration`, `local-ci`,
 `public-ci`, `ci-throughput`, `test-economics` (D-088 stands; the line budget is retired),

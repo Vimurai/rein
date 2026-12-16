@@ -6982,3 +6982,80 @@ Not run: the test suites, `rein recheck` itself, and any session in the Engineer
 Each task is one commit and reverts alone; the blueprint's §Rollback Plan gives the order. Removing the link `.claude/rules/rulings` stops the delivery at once and changes nothing else. `.ai/RULINGS.md` and the blueprint can stay as records that no command reads. A decision that orders the revert of E-505 retires the checks E-505 recorded, by name.
 
 ---
+
+## D-192 — E-504 to E-507 as built: accepted at 7fc921d with no source change; the second security round for E-507 is ordered; one character rule for rule text and checks; `rein clean` takes the ruling link only when it is unused; a planted view is a recorded residual
+
+**Date**: 2026-12-16
+
+**Task**: E-504, E-505, E-506, E-507 (reviewed, not closed)
+**Decision**: The Architect read the branch `feat/e-504-507-ruling-index` at 7fc921d against `.ai/blueprints/ruling-index.md` and accepts it as built. No source change is ordered. E-507 gets its second `security_engineer` round, scoped to the two fix commits. The four points of the handoff of 2026-12-16 13:48 UTC are ruled, and the blueprint is corrected in the same commit.
+
+### Why needed
+The first security round of E-507 ended `[SEC_BLOCKED]` at f347777 on F-E507-1. The Engineer fixed the finding and stopped, because a second round needs the Architect (`lean-core.md`, D-164 r6). The handoff also brings a reading of the blueprint that differs from its text (`rein clean`), a finding that is not built (F-E507-2), a wrong sentence in the blueprint's §Security, and the report on the Dependabot pull request that D-189 r7 asked for.
+
+Read by the Architect: the handoff; `src/shared/rulings.mjs` and `src/shared/rulings-link.mjs` in full; the diff 670d041..7fc921d of `src/bin/rein`, `checks.mjs`, `cli-bookkeeping.mjs`, `recheck.mjs`, `review-checks.mjs`, `legacy-registry.mjs`, `rein-clean.mjs`, `record-store.mjs`, `task-synchronizer-mcp/index.js`, `reviewer.md`, both rulefiles and row C44 of the escape suite; `.ai/SECURITY.md` §"E-507 round"; T-RULINGINDEX-001; the stamps of the four tasks; the deny lists of `role-settings.mjs`.
+Run at 70e01bf: `bash src/bin/rein rulings check` (`[RULINGS_OK] 169 rows, 88 views`); `rulings for src/bin/rein` (24 rows) and `rulings for no/such/path` (0 rows); `node --test` on the unit files `rulings`, `recheck`, `record-store`, `bookkeeping-commands` and `traversal-policy` (150 pass, 0 fail); the scorecard clause of E-505 (prints nothing); `rein doctor --fitness` (11 PASS, 1 FAIL on the Waiting row, 1 UNKNOWN); `rein doctor` (it prints the `[RULINGS_LINK]` line, since this checkout has the index and no link); a probe of `UNSAFE_CHAR_RE` with 19 characters.
+Not run: the shell suites, `rein recheck`, `rein ci run`, any session for row C44. Not seen: GitHub, which this pane cannot reach.
+
+### Rulings
+1. **Accepted as built at 7fc921d.** The four tasks match the blueprint and D-191. Because no source change is ordered, the `[REVIEW_PASS]` stamps at 7fc921d stand. Still open: r2, the operator's CI run, the acceptance evaluator and row C44. Two things the build does that the blueprint did not say are ratified: `rein handoff` lists the changed `.ai/` paths with `--no-renames` (with rename detection a removed view beside a similar new one stayed out of the commit), and a build that throws inside the handoff is one `[RULINGS_FAILED]` note.
+
+2. **The second security round for E-507 is ordered.** One dispatch at the tip of the branch, ending with one stamp. Its scope is what changed after f347777, which is b0bef56 and 7fc921d, and nothing else.
+   - F-E507-1: no rule of the index and no `CHECK` summary carries text that a reader does not see. To observe on `rein rulings build`, `check` and `for`, and where a check is recorded.
+   - F-E507-3: with `.claude` or `.claude/rules` linked out of the project, `rein sync`, `rein init` and `rein clean` make and remove nothing behind the link.
+   - `rein init --check` gained a line at 7fc921d that no round has read: it writes nothing, in every state of the link.
+   - The round writes F-E507-2 into T-RULINGINDEX-001 as residual 3, as r5 rules it, and the edge of r3 beside it.
+   - A third round is not dispatched. A new gating finding comes to the Architect's pane by handoff (D-164 r6).
+
+3. **One character rule for rule text and for checks, by Unicode property.** `UNSAFE_CHAR_RE` refuses the classes Cc, Cf, Zl and Zp and every Default_Ignorable_Code_Point. It replaces the hand-written list of D-176 addendum 1 r18, which let tag characters and five other invisible characters pass. It is one constant, and it guards the rule cell of a row and the summary of a `CHECK` stamp. A check whose command holds such a character, for example an emoji with U+FE0F, is refused when it is recorded; no stored check holds one. Observed by the Architect: the six characters of the finding and U+FE0F, U+3164, U+034F, ESC, U+202E and U+2028 are refused; no row of the index is.
+   - **The edge, recorded.** A blank character that has a width (U+2800, U+00A0, U+3000) and a private-use character pass. A reader sees the gap, and neither spells a sentence. This is not a finding of the round, unless the round shows a session reading text from one.
+
+4. **`rein clean` takes the link only when it is unused.** Unused means: it is the link Rein makes, and the project has no `.ai/RULINGS.md`. The blueprint's "`rein clean` removes it" was too short. A link in use would be a finding in every `rein doctor`, and the next `rein sync` would make it again. As built: the registry entry `unused-rulings-link` of kind `link` with the rule `unused-link`. The link is moved to the trash and its target is never touched. An entry of that name with another target is the operator's.
+
+5. **F-E507-2 is a residual, and nothing is built for it.** An untracked file in `.ai/rulings/` is read through the link at once and is in no diff. Two things stand against it. `rein rulings check` reports any file the index does not produce, and E-505 records that command, so every later Tier 2 and Tier 3 close replays it. The Architect's handoff runs the build, which removes the file. A file that is taken away before the next close leaves no trace. The reviewer's step does not gain `rein rulings check`, for three reasons:
+   - the reader the reviewer relies on, `rein rulings for`, reads the index and no view;
+   - the Engineer's session has the same reach through an untracked `CLAUDE.md` in any directory of its lane, and no check reads that file, so the extra command would close one of two doors;
+   - a stamp is as independent as the session that dispatches its agent (D-159 addendum 2 r7), and that trust is not changed here.
+
+6. **Who can write `.claude/`: the blueprint's sentence is corrected.** The Engineer's Bash cannot write `<project>/.claude`, because the sandbox denies it. Of its file tool, the generated settings refuse only `.claude/settings.json` and `.claude/settings.local.json`. The sentence "the Engineer can already edit `.claude/rules/*.md`", in the blueprint and under "What was observed" in D-191, was read from those settings and never tried in a session: whether the platform itself asks before a file tool writes under `.claude/` is not known. The conclusion stands on the ground the security engineer named: a `CLAUDE.md` at the root or in a directory of the Engineer's lane reaches the same sessions with the same weight.
+
+7. **The notes of the review.**
+   - `rulings.mjs` is 240 lines against a target of 200, and the link is a second module of 86. Accepted: the number was a target, and nothing in either module is outside the blueprint.
+   - `rein recheck --json` carries no ruling and no line about the index, like `--list`. That is the rule from now on. The DONE gate reads the stamp, and the stamp is unchanged.
+   - Where `.claude/rules` is itself a link, `rein sync` and `rein doctor` name the entry `.claude/rules/rulings` and not the linked directory. Not fixed: on the operator's machines `.claude/rules` is the directory that `rein sync` fills. It stays a note.
+   - The call of the doctor line in `src/bin/rein` has no test of its own; its helper has. Accepted. The Architect saw the line in `rein doctor` on this checkout.
+   - The ENGINEER.md line reads "`.claude/rules/` and standing rulings load by file. Against one: stop, ask the Architect." Ratified at 2044 of 2048 bytes. "Ask" means a handoff, and each view says so in full.
+   - `rein init --check` lists the link only when `rein init` would make or remove it. Ratified.
+
+8. **No row is written with this entry.** r3, r4 and the second note of r7 are standing rules, and each is about a part whose task is not closed. D-191 r4 gives such a ruling its row at the review that follows the close. That review changes the index once and writes:
+   - the rows of D-191 r5 to r9, and the rows of r3, r4 and r7 of this entry;
+   - the link of E-505's `rein rulings check` clause to D-191 r5;
+   - the link of the scorecard clause to D-169 r11, D-170 r15 and D-172 r16 (D-191 r13).
+   If C44 is FAIL, the rows of D-191 r8 and r9 and of r4 are not written. This entry ends no ruling: D-176 addendum 1 r18 still holds, and r3 refuses more than it did.
+
+9. **The Dependabot pull request** (D-189 r7). Reported by the Engineer, not seen by the Architect: #82 was closed by Dependabot and superseded by #86, so no `recreate` comment was needed. #86 changes the six workflow files and `src/templates/ci/pins/actions.yml`, and `ci.yml` and the table get the same `actions/setup-node` line. That is D-189 r6 at work on a real pull request, and D-189 r7 is done. One job of #86 is CANCELLED (`macos-latest, node 22, 1/4`), so it is not green. The Engineer re-runs that one job: the pull request's own run is what D-188 r9 waits for, and a cancelled job is not a result. On green, D-188 r9 applies as written. A second cancel or a failure comes to the Architect.
+
+10. **The effort level stays the operator's order** (D-187 r5). During this review the operator wrote that the 5-hour limit was reached, and that it is reached fast at `max`. That is the first observation for P-54; it is not a number yet. The Architect changes nothing, because the operator ordered the level on 2026-12-14.
+    - Recommended: `high` as this project's level for the Architect, and `max` set with `/effort` in the pane for a design session. A review like this one does not need `max`.
+    - On the operator's word the Architect files the decision that ends D-187 r5, takes its row out of the index, retires E-497#6 by that decision and sets the key in `.ai/roles.json`. It takes effect at the next start of the pane.
+
+11. **What is next.**
+    - **Engineer**: the round of r2. Then, on the operator's signal, `rein ci run` at the tip and the acceptance evaluator for the four tasks. E-504, E-505 and E-506 close on `[ACCEPT_PASS]`. E-507 closes after the operator's escape-suite run shows C44 as PASS or FAIL (D-191 r12). If C44 is FAIL, f347777 and 7fc921d are reverted on the branch and b0bef56 stays: the character rule guards the index on either route. #86 as in r9.
+    - **Operator**: after the round of r2, the CI signal and one run of the escape suite on the final tip. `/usage` in each pane for P-54. The word on r10.
+    - **Architect**: after the close, the rows of r8. The other route, if C44 is FAIL (D-191 r9). P-54.
+
+### Alternatives considered
+1. **Build the reviewer's `rein rulings check`**, the security engineer's option for F-E507-2 — rejected in r5.
+2. **Fix the message for a linked `.claude/rules` now** — rejected: a source change after the review moves the tip, and all four tasks would need their review again, for a wording in a setup the operator does not have.
+3. **Write the rows of D-191 r5 to r9 now** — rejected: D-191 r4 puts them after the close, when the checks they name are recorded, and the rows of r8 and r9 depend on C44.
+4. **Lower the Architect's effort level now** — rejected: it is the operator's order (D-187), and ending it is a decision of its own.
+
+### Impact
+- Unlocks: the second security round; after it the operator's CI run and escape-suite run.
+- The blueprint `ruling-index.md` is corrected in this commit; its header names the points.
+- Risk if wrong: r5 leaves a planted view unseen between two closes. That is reach the Engineer's session already has, and the replayed check bounds how long such a file can stay.
+
+### Rollback
+None for the review record. r2: a round that is not wanted is not dispatched, and E-507 then cannot close. r4: change the rule of the registry entry. The blueprint edits revert with this commit.
+
+---

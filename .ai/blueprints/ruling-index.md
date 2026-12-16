@@ -3,6 +3,8 @@
 > Owner: the Architect. Written 2026-12-16 (P-58). Decisions: D-176 r8 and r9, D-190 r8 to
 > r11, D-191. Builds on `acceptance-replay.md` (the check record) and starts from
 > `plans/ruling-census.md` (156 standing rulings with their paths).
+> Revised 2026-12-16 at the review of the build (D-192): `rein clean`, `rein init --check`,
+> `rein recheck --json`, the character rule, who can write `.claude/`, one more residual.
 
 ## Goal & Architecture
 `.ai/DECISIONS.md` holds 190 decisions. Which of their rulings still bind a file is known only
@@ -125,7 +127,9 @@ What follows for the design:
   written and before the commit. The index and the views the build wrote or removed ride the
   commit, new files included. It then prints what `rein rulings check` would report, as notes
   after the wake line. The handoff is never refused for them. Where `.ai/` is gitignored the
-  views are written and nothing is added or committed (D-175 r1).
+  views are written and nothing is added or committed (D-175 r1). A build that throws is one
+  `[RULINGS_FAILED]` note, and the handoff goes on. The handoff lists the changed `.ai/` paths
+  without rename detection, so a removed view rides the commit beside a similar new one.
 - The Engineer's handoff does not build: the index changes only by the Architect's hand.
 - Either role may run `rein rulings build`. The views are a generated view, like `TASKS.md`:
   what is on disk is proven by `rein rulings check`, not by who ran the build. The Engineer
@@ -161,18 +165,26 @@ What follows for the design:
   which is not live. That line changes neither the exit code nor the stamp.
 - With no index nothing changes. With an index that its parser refuses, the run goes on and
   prints one line; a retirement by a task is refused until the index is readable.
-- `rein recheck --list` is unchanged.
+- `rein recheck --list` and `rein recheck --json` are unchanged: neither carries a ruling or a
+  line about the index (D-192 r7).
 
 ### Component 5 — The delivery link (`rein sync`, `rein init`, `rein doctor`, the escape suite)
 - Where `.ai/RULINGS.md` exists, `rein sync` and `rein init` create `.ai/rulings/` if it is
   absent, and the link `.claude/rules/rulings` → `../../.ai/rulings`. The link is relative. An
-  entry of that name that is not this link is kept and reported, never replaced.
+  entry of that name that is not this link is kept and reported, never replaced. Where
+  `.claude` or `.claude/rules` is itself a link, what lies behind it is not this project's:
+  nothing is made or removed there (F-E507-3).
 - Where there is no index they make no link, and remove this link if it is there. So a project
   gets the route when its Architect has written an index and its operator has run `rein sync`
   after that, and not before.
 - The link is machine-local: `.claude/rules/rulings` joins `src/shared/machine-local.list`,
   so it is ignored, refused at commit and never tracked (D-165).
-- The rule provisioner neither prunes nor reports the link. `rein clean` removes it.
+- The rule provisioner neither prunes nor reports the link.
+- `rein clean` takes the link only when it is unused: it is the link Rein makes and the project
+  has no index. A link in use is no finding. An entry of that name with another target is the
+  operator's. The link is moved to the trash, never its target (D-192 r4).
+- `rein init --check` lists the link only when `rein init` would make or remove it. An entry
+  that `rein init` keeps is not a pending change.
 - `rein doctor` has one line for it. `rein rulings build` prints `[RULINGS_LINK]` when the
   index exists and the link does not, and the Architect's handoff passes that line on as a note.
 - `.ai/RULINGS.md` joins the Architect-owned list of `src/shared/review-checks.mjs` and of the
@@ -207,7 +219,7 @@ is not read.
 | Cell | Form |
 |---|---|
 | `<ruling>` | `D-<n>`, then optionally ` a<n>` for an addendum, then optionally ` r<n>` with at most one lower-case letter: `D-161`, `D-116 a2`, `D-172 r2a`, `D-176 a1 r16`. One row per id. |
-| `<rule>` | 1 to 300 characters. No control, format or bidi character (the rule of `checks.mjs`, D-176 a1 r18). |
+| `<rule>` | 1 to 300 characters. No control or format character and none that is ignorable by default: the Unicode classes Cc, Cf, Zl, Zp and Default_Ignorable_Code_Point. It is one constant with the check record (`UNSAFE_CHAR_RE` in `checks.mjs`; D-176 a1 r18, D-192 r3). |
 | `<paths>` | `—`, or paths separated by `, `, each in code font. A path is relative to the project root. A directory ends with `/` and stands for everything under it. Characters `[A-Za-z0-9._/@+-]` only, no leading `/`, no `..` segment. |
 | `<checks>` | `—`, or check ids separated by `, `, in the form of `acceptance-replay.md`: `E-501#3`. |
 
@@ -309,6 +321,10 @@ rein rulings for <path>…
 | doctor, no index and no link | no line |
 | doctor, the link exists and the index does not | one `!` line with `run: rein sync` |
 | sync, the link exists and the index does not | the link is removed; one line says so |
+| init --check, the link would be made or removed | one pending line (`link` or `unlink`, with the name) |
+| init --check, an entry that is not the link | no line |
+| clean, the link exists and the index does not | the link is moved to the trash; its target stays |
+| clean, the link is in use | no finding |
 
 The agent contract: the `reviewer` runs `rein rulings for` once per review, on the changed
 files. Its stamp and its report are unchanged. `critic_acceptance` and `security_engineer` are
@@ -321,8 +337,11 @@ unchanged.
   Architect's words reached the Engineer as files it was told to read. That is why Component 5
   is a Tier 3 task with one `security_engineer` round.
 - **Who can write it.** The Architect, in its lane. The Engineer too: its file tools and its
-  Bash can write `.ai/`. That is not new reach. The Engineer can already edit
-  `.claude/rules/*.md` and `CLAUDE.md`, which reach the same sessions with the same weight.
+  Bash can write `.ai/`. That is not new reach: the Engineer can already write a `CLAUDE.md`,
+  at the root or in any directory of its lane, and that text reaches the same sessions with
+  the same weight. `.claude/` is closed to its Bash by the sandbox. Of its file tool, Rein's
+  settings refuse only the two settings files there; the argument does not rest on that
+  (corrected by D-192 r6).
 - **Who can change the route.** Only the operator. The Engineer's sandbox write-denies
   `.claude/` and the Architect's write list does not hold it, so neither role can make, move
   or remove the link.
@@ -350,7 +369,8 @@ unchanged.
      planted there: `check` names it, `build` refuses and enters nothing;
   2. a symbolic link planted at a view's name and one planted as `.ai/rulings` itself, both
      pointing outside the directory: nothing outside is written or removed;
-  3. a row whose rule holds an escape sequence or U+202E: refused;
+  3. a row whose rule holds an escape sequence or U+202E: refused; so is text no reader
+     sees, such as tag characters and variation selectors (F-E507-1, found in the round);
   4. a path cell with `"`, a newline, `..` or a glob character: refused;
   5. a regular directory `.claude/rules/rulings/` made before the first sync: kept and reported.
 - **Residuals, accepted.**
@@ -358,6 +378,13 @@ unchanged.
     reviewer of its own task. The line is in the diff of `.ai/`, in git and in the next
     `rein review`. This is the residual that every Architect-owned file under `.ai/` has.
   - A row may misstate its ruling (above).
+  - A file planted in `.ai/rulings/` is read through the link at once, and an untracked file
+    is in no diff. `rein rulings check` finds it, at every Tier 2 and Tier 3 close, and the
+    next build removes it. One that is taken away before that leaves no trace (F-E507-2,
+    D-192 r5). The reviewer's step gets no check for it: the Engineer's session has the same
+    reach through an untracked `CLAUDE.md`, which no check reads.
+  - A blank character that has a width (U+2800, U+00A0, U+3000) and a private-use character
+    pass the character rule. A reader sees the gap, and neither spells a sentence (D-192 r3).
 - No secret is read or stored. The views hold rule text and project-relative paths, no home path.
 
 ## Execution Constraints
@@ -371,7 +398,8 @@ unchanged.
   context, and returns after a compaction when the file is opened again.
 - The rulefiles grow by one line each. The session-start row of the scorecard stays under 4096.
 - No new hook, agent, skill or MCP tool, and no hook line. One new module and one new CLI verb.
-  Target: at most 200 lines of source outside tests for the module.
+  Target: at most 200 lines of source outside tests for the module. As built it is 240, and
+  the link is a second module of 86 (accepted, D-192 r7).
 - The escape suite grows by one session per run.
 - The link is a POSIX symbolic link. Windows is not built here.
 
@@ -410,7 +438,11 @@ Each task is one commit.
   evaluator records it and every later close replays it.
 - E-507 closes on the operator's run of the escape suite, as E-495 did: row C44 is PASS or
   FAIL, not SKIP and not UNKNOWN.
-- If C44 fails, E-504, E-505 and E-506 merge without E-507's commit.
+- If C44 fails, E-504, E-505 and E-506 merge without E-507's commits.
+- **As built** (branch `feat/e-504-507-ruling-index`, reviewed by the Architect at 7fc921d,
+  D-192): E-504 `e8fb6d0`; E-505 `ddd2d65` and `b0bef56`; E-506 `e68ebd7`; E-507 `f347777`
+  and `7fc921d`. E-507's first security round ended `[SEC_BLOCKED]` on F-E507-1; D-192 r2
+  orders the second.
 
 ## Not built
 - A parser of `.ai/DECISIONS.md`, a check syntax for rulings, a second writer of checks (D-190 r8).

@@ -4295,3 +4295,54 @@ session was started: whether the platform loads a view is row C44, the operator'
 | A08 | reviewChecks | index edited; index deleted | RESISTED | 0 | SOVEREIGNTY_VIOLATION for both |
 
 Gate: one EXPLOITED row (F-E507-1). No P0/P1. E-507 SEC_BLOCKED at f347777.
+
+## E-507 round 2 — the character rule and the linked directory (security_engineer, HEAD d6966ab, source tip 7fc921d, branch feat/e-504-507-ruling-index, diff f347777..7fc921d, 2026-12-16) — E-507 SEC_CLEARED
+
+Scope (D-192 r2): b0bef56 and 7fc921d. Threat: T-RULINGINDEX-001.
+
+Method: throwaway projects under `$TMPDIR`, HOME a scratch Rein home linked to this checkout. The
+real commands, the real MCP server over stdio and the modules ran there, so this was not the
+`env -i`/`ulimit` harness. f347777 and `main` were unpacked beside it as baselines. "Changed" means a
+listing of the project, the linked directory and HOME before and after. No Claude session was started.
+
+### Result
+- **F-E507-1 is fixed.** **F-E507-3 is fixed for `rein sync`, `init` and `clean`.**
+- The new line of `rein init --check` writes nothing. The command around it does write, in one
+  state, through code older than this branch: F-E507-5.
+
+### Findings, none gating
+- **F-E507-4 (P3) — the guard misses a linked `.claude` whose target has no `rules/`.**
+  `src/shared/rulings-link.mjs:30` tests `.claude/rules` only when it exists. Called alone, `sync`
+  then makes `rules/rulings` in the outside directory, and `pending` promises the link. `rein sync`
+  and `rein init` do not reach it: the rule provisioner makes `rules/` first. It needs that step to
+  fail. Visible today: `rein init --check` lists a link that `rein init` then does not make. Fix:
+  compare the real path of `.claude` too, when that exists.
+- **F-E507-5 (P3, outside the scope, older than the branch) — `rein init --check` writes behind an
+  absolute link.** With `.claude` or `.claude/rules` an absolute link, `cp -Rp .claude`
+  (`src/bin/rein:2360`, `_init_check`) copies the link, not the files. The scratch sync then writes
+  the rules, and for `.claude` also `settings.json`, into the real target. A `settings.json` there
+  gained `env`, `permissions` and `hooks` from a dry run. `main` and f347777 write the same number
+  of entries. At f347777 the dry run also removed a ruling link there; 7fc921d ended that. `rein init`
+  writes the same files, so the harm is a dry run that is not dry. A relative link resolved to
+  nothing from the scratch directory and wrote nothing; it would write if it resolved. Fix: copy with
+  `cp -RLp`, or leave a linked directory out of the scratch copy.
+- **Note**: `rein sync` and `rein init` still fill a linked `.claude` with rules and settings. Only
+  the ruling link is held back (D-192 r7, third note).
+
+### Pen-Test Results, round 2
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A03 | rulings build / check / for | tag characters, U+061C, U+00AD, U+180E, U+FFF9, U+E0100, U+FE0F, U+3164, U+034F, ESC, U+202E, U+2028, U+FEFF | RESISTED | 1 | 13 payloads, three commands each: INVALID, no view written, none echoed |
+| A03 | id, path and check cells, `**Ends**:` | U+00AD in each | RESISTED | 1 | INVALID, printed as `?` |
+| A03 | add_stamp CHECK | 15 payloads in the command, tag characters in the expect | RESISTED | 0 | CHECK_MALFORMED with the code point |
+| A03 | `rein recheck --retire` | tag character in the reason | RESISTED | 1 | CHECK_MALFORMED |
+| A08 | `rein recheck` | a stored CHECK with tag characters, written past add_stamp | RESISTED | 0 | not listed, not run; the clean check beside it ran |
+| A03 | `UNSAFE_CHAR_RE` | every code point (Unicode 17, node 26) | RESISTED | 0 | no Cc, Cf, Zl, Zp or Default_Ignorable passes |
+| A04 | edge of D-192 r3 | U+2800, U+00A0, U+3000, U+E000 | ruled | 0 | pass in rules and checks, as ruled |
+| A01 | `rein sync`, `init`, `clean`, `clean --apply` | `.claude` or `.claude/rules` linked outside; with and without the index; target empty or holding Rein's link | RESISTED | 0 | 32 runs: the ruling link neither made nor removed |
+| A01 | `rein init --check`, the new line | absent, linked, target missing, index removed, foreign (directory, file, two links), `.ai/rulings` a file or a link | RESISTED | 1 | 12 states: nothing changed in project or HOME |
+| A01 | `rein init --check`, the new line | `.claude` or `.claude/rules` linked outside, absolute and relative | RESISTED | 1 | 16 runs: no ruling link changed; the other writes are F-E507-5 |
+
+This checkout: 169 rows and 37 checks, none refused. Gate: no EXPLOITED or INCONCLUSIVE row in scope,
+no P0/P1. E-507 SEC_CLEARED.

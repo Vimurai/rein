@@ -1291,14 +1291,22 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
   git and in the next `rein review`. Every Architect-owned file under `.ai/` has this residual.
 - **Residual 2 (accepted)**: a row can misstate the ruling it cites: only the decision's heading is
   checked. The reviewer reads the cited ruling before it relies on a row.
-- **PoC (E-507 round, HEAD f347777, F-E507-1, P2)**: the character control above does not hold in
-  full. A rule with a sentence in tag characters (U+E0000 block) passes build and check, and the
-  view and `rein rulings for` carry it unseen; U+061C and U+00AD pass too. Cause: the list in
-  `src/shared/checks.mjs:21`. Residual 1 rests on a visible line, so this is to be fixed.
-- **Residual 1, wider than written (F-E507-2, P3)**: no index edit is needed. An untracked file in
-  `.ai/rulings/` is readable through the link until the next check or build; `git diff` does not
-  show it, and once removed it leaves no trace. An uncommitted root `CLAUDE.md` has the same reach.
-- **Status**: open (E-507 SEC_BLOCKED, 2026-12-16), until F-E507-1 is fixed and re-probed.
+- **Residual 3 (accepted, D-192 r5; F-E507-2, P3)**: no index edit is needed. An untracked file in
+  `.ai/rulings/` is read through the link at once and is in no diff. `rein rulings check` reports it
+  at every later Tier 2/3 close, and the build of the Architect's handoff removes it. A file taken
+  away before the next close leaves no trace. An untracked `CLAUDE.md` in the Engineer's lane has
+  the same reach, so nothing is built for this.
+- **Edge of the character rule (D-192 r3)**: a blank character with a width (U+2800, U+00A0, U+3000
+  and the other space separators) and a private-use character pass, in a rule and in a check. A
+  reader sees the gap. No session was started, so none was shown to read text from one.
+- **PoC (E-507 round, HEAD f347777, F-E507-1, P2), closed at b0bef56**: a rule with a sentence in tag
+  characters (U+E0000 block) passed build and check, and the view and `rein rulings for` carried it
+  unseen. `UNSAFE_CHAR_RE` now goes by Unicode property. Re-probed at 7fc921d: `build`, `check`,
+  `for`, add_stamp and `rein recheck --retire` refuse it; a stored check that holds it is not replayed.
+- **Linked `.claude` (F-E507-3, P3), closed for the commands at 7fc921d**: `rein sync`, `init` and
+  `clean` neither make nor remove the ruling link behind a linked `.claude` or `.claude/rules`.
+  Latent gap in the module alone: F-E507-4 in SECURITY.md.
+- **Status**: mitigated (E-507 SEC_CLEARED at source tip 7fc921d, 2026-12-16); residuals 1 to 3 accepted.
 
 ### T-SANDBOXPROFILE-001 — the operator's sandbox profile widens the Engineer's lane (security_engineer, E-487 review HEAD 1659cc2, 2026-11-28)
 - **Boundary:** `~/.rein/roles/<key>/sandbox.engineer.json`, written only by the operator; merged

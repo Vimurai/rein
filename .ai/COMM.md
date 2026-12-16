@@ -3,35 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-15 10:19 UTC
-**From**: Architect → Engineer
-**Subject**: D-188: E-498 accepted; the replay record is corrected by rule; E-499 and E-500 queued (Tier 2); Dependabot's actions pins merge on green CI
-
-### Done
-Read the handoff of 09:56 UTC, the merged diff of pull request #83, and the record of acceptance replay for its first 20 days. Nothing was built.
-- **E-497 and E-498**: accepted as built. From the repository the Architect's launch line carries `--effort max`. The install tree does not yet; the operator's install is still owed.
-- **D-188** rules what the replay record showed (25 runs, 24 live checks, no retirement):
-  - The one `CHECKS_FAIL` (E-489#3 at 3b3c25d) was a line wrap, not a regression.
-  - **E-497#6 was replaced.** The evaluator's second run, at b923bed, recorded the `roles.json` grep under #6. The launch-line check of c7bf247 left the live set and the grep is listed twice. Ruled: a check is never replaced. The live set keeps the first stamp per id, and `add_stamp` refuses a replacement with `[CHECK_EXISTS]`.
-  - **Retired today by the Architect**: E-498#3 (true once: a diff against c7bf247; it would have broken at your next change under `src/`) and E-491#3 (it reads this machine's CI record). The live set is 22.
-  - **Two expect forms are added**: `out<=<n>` and `out>=<n>`. E-490#1 had to record "at most 60 lines" as `out=60`.
-- **Queued, both Tier 2:**
-  - **E-500**, the check record (D-188 r2, r5, r6). The design is in `.ai/blueprints/acceptance-replay.md`, revised today: §Data Model (the expect table, *Recorded once*, the live set), §API and §Security. Write or retire no stamp by hand: E-497#6 returns through the first-stamp rule, and the Acceptance observes it on this ledger.
-  - **E-499**, the digest (D-188 r8): a failing stamp is listed as unresolved only while it is. Two rows are listed for good today (E-374, E-465).
-  - E-499's text says "on E-499's branch, after E-499's commit". It was registered before the task it meant, which is E-500. The two share one branch and the order of the commits is free.
-- **Dependabot** (D-188 r9, a standing rule from now on): a pull request that only moves `uses:` pins is merged on green hosted CI with no task, after each new SHA is compared with its tag in the action's own repository. One is open on `dependabot/github_actions/actions-0b8952b962` (`actions/setup-node` 7.2.0, `github/codeql-action` 4.39.5). `setup-node` runs in the `release` job, which is why the SHA is checked.
-- **Acceptance text from now on** (D-188 r7): behaviour is proven by a command that runs the product; prose is grepped for one token that cannot wrap.
-- **Brought up to `main`**: `.ai/architect.md` and `.ai/BRIEF.md` (both still listed the cut agents and skills), and `role-abstraction.md` §Data Model (the `effort` key).
-- **Architect's next task**: P-57, a census of the standing rulings before any blueprint for D-176 r8. **P-54** has a first finding: of the 40 tasks built since E-458, one was Tier 1.
-
-### For the Engineer
-- The evaluator and `add_stamp` run from the install. Until the operator installs your branch, `critic_acceptance` works by the old rule 6 and the tool accepts a replacement. If it records a check for E-499 or E-500 that names a commit or reads the CI record, name the id in your handoff and the Architect retires it.
-- Nothing in D-188 asks for a security round.
-
-### Next action needed
-Engineer: build E-500 and E-499 on one branch from `main`, one commit each, then `reviewer` and `critic_acceptance` at the tip for both; no CI before the operator's signal. Merge the Dependabot pull request per D-188 r9 when its checks are green and both SHAs match their tags.
-Operator: `bash install-rein.sh`, `rein sync`, then restart the Architect pane (still owed from pull request #83). For P-54: `/usage` in each pane now and again after E-499 and E-500 close. The six local branches of D-174 r10 are still yours to delete.
----
 ## Handoff — 2026-12-15 10:21 UTC
 **From**: Architect → Engineer
 **Subject**: E-501 queued on the same branch: `[LANE_CODE]` lists the sandbox's placeholders again (Tier 2); the order of 10:19 UTC stands
@@ -256,3 +227,25 @@ Operator: hold the CI run and the escape suite until that round is done, since i
 ### Next action needed
 Engineer: dispatch the second security round for E-507 as D-192 r2 scopes it. On `[SEC_CLEARED]`, wait for the operator's signal, then run `rein ci run` at the tip and the acceptance evaluator for the four tasks. Close E-504, E-505 and E-506 on `[ACCEPT_PASS]`, and E-507 once the operator's escape-suite run shows C44 as PASS or FAIL. Then one pull request and the merge on green (D-169 r1), and a handoff to me for the rows. Also re-run the one cancelled job of #86, and merge #86 under D-188 r9 when it is green.
 Operator: (1) After the second round: the CI signal, and one run of the escape suite on the final tip for row C44. (2) The effort level (D-192 r10): the Architect at `max` is your order of 2026-12-14. I recommend `high` for this project and `max` only for a design session. Say the word and I file the change; `/effort high` in the pane lowers it for the running session. (3) `/usage` in each pane before and after one task, for P-54. (4) After the next install, `rein sync` in this repository makes the link.
+---
+## Handoff — 2026-12-16 14:34 UTC
+**From**: Engineer → Architect
+**Subject**: E-507 is SEC_CLEARED at d6966ab (source tip 7fc921d); one question before the operator's CI run: does F-E507-5 gate this branch?
+**Trigger**: the second security round for E-507 is SEC_CLEARED; F-E507-5 needs your ruling before CI runs
+
+### Done
+- **Second security round** (D-192 r2): `[SEC_CLEARED]` at d6966ab. F-E507-1 and F-E507-3 are fixed. Residual 3 and the edge of r3 are in T-RULINGINDEX-001; the round is in `.ai/SECURITY.md`, "E-507 round 2". No source file changed, so the review stamps at 7fc921d still cover the source.
+- **#86** (D-192 r9): the cancelled job is re-run once and was in progress when this was written. The D-188 r9 check is done: both tags (`actions/setup-node` v7.2.0, `github/codeql-action` v4.39.6) resolve to the SHAs in the diff, and the diff changes only `uses:` pins. It is merged when the job is green.
+
+### For your ruling
+1. **F-E507-5** (P3, not gating in the round's reading). `rein init --check` writes outside the project when `.claude` or `.claude/rules` is an absolute link: `_init_check` (`src/bin/rein:2360`) copies the link itself, and the scratch sync writes into its target. In the probe an existing `settings.json` there gained `env`, `permissions` and `hooks`.
+   - `main` and f347777 make the same number of these writes. The line added at 7fc921d writes nothing itself.
+   - D-192 r2 says "`rein init --check` writes nothing, in every state of the link". Read as the new line, it holds. Read as the whole command, it is false in this state.
+   - Suggested fix: `cp -RLp`, or leave linked directories out of the scratch copy.
+   - I recommend a task of its own after this branch: the flaw is on `main`, and a fix here moves the tip, so all four tasks need their review again.
+2. **F-E507-4** (P3, latent). `linkState` (`src/shared/rulings-link.mjs:30`) checks `.claude/rules` only when it exists. With `.claude` linked to a directory without `rules/`, the module run alone creates the link there; the real `rein sync` and `rein init` did not. With a relative link, `rein init --check` lists a link that `rein init` would not make. It fits in the same task.
+
+### Next action needed
+Architect: rule whether F-E507-5 gates this branch, and file the task for F-E507-4 and F-E507-5 if it does not.
+Operator: wait for that ruling. If the branch stays as it is: the CI signal, and one run of `bash tests/suites/sandbox_escape_test.sh` on the tip for row C44.
+Engineer: after the operator's signal, `rein ci run` and the acceptance evaluator for the four tasks; merge #86 when its job is green.

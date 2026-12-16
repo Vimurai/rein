@@ -10738,6 +10738,15 @@
       "summary": "[REVIEW_PASS] E-507 at 7fc921d — 0 FAIL, 3 notes ‖ src/bin/rein:2396 the init --check FAIL is fixed and tested: foreign entry exits 0, missing and removal exit 1 ‖ src/shared/rulings-link.mjs:30 note: when .claude/rules is itself a link, sync and doctor say to move .claude/rules/rulings, which may not exist ‖ src/shared/legacy-registry.mjs:251 note: rein clean removes the link only without an index; accepted, blueprint to state it ‖ src/bin/rein:3803 note: doctor wiring has no test",
       "sha": "7fc921d3ebacc23c92b47000f35e9e8e578031c3",
       "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_CLEARED",
+      "agent": "security_engineer",
+      "task_id": "E-507",
+      "timestamp": "2026-12-16T14:33:46.892Z",
+      "summary": "Round 2 at HEAD d6966ab (source tip 7fc921d), scope b0bef56 and 7fc921d: F-E507-1 fixed (rulings build/check/for, add_stamp, recheck); F-E507-3 fixed for sync/init/clean; the new init --check line writes nothing. Not gating: F-E507-4 (P3, latent module gap); F-E507-5 (P3, outside the scope, same on main): init --check itself writes rules and settings behind an absolute .claude link.",
+      "sha": "d6966ab410460023c27d833f0eb29bae1d5350c1",
+      "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]
 }

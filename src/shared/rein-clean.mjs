@@ -68,7 +68,7 @@ function moveInto(from, to) {
   } catch (e) {
     if (e.code !== "EXDEV") throw e;
     cpSync(from, to, { recursive: true, verbatimSymlinks: true });
-    if (!existsSync(to)) throw new Error(`copy to ${to} produced nothing`);
+    if (!lexists(to)) throw new Error(`copy to ${to} produced nothing`);
     rmSync(from, { recursive: true, force: true });
     return "copy";
   }
@@ -391,12 +391,12 @@ function restoreLocked(o, { home, date, dir }) {
   const kept = [];
   let restored = 0;
   for (const item of manifest) {
-    if (existsSync(item.origin)) {
+    if (lexists(item.origin)) {
       process.stdout.write(`  refused  ${item.origin} exists again — left in the trash\n`);
       kept.push(item);
       continue;
     }
-    if (!existsSync(item.trash)) {
+    if (!lexists(item.trash)) {   // a moved link dangles in the trash (E-507)
       process.stdout.write(`  missing  ${item.trash} is gone (purged?)\n`);
       continue;
     }

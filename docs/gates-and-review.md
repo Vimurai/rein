@@ -137,6 +137,10 @@ fails when they are out of date, when a governed file is gone, or when a decisio
 (an `**Ends**:` line) whose row is still there. A project without `.ai/RULINGS.md` has no
 rulings to check, and every command says so and exits 0.
 
+A session gets the rulings of a file when it opens the file: `rein sync`, which you run, links
+`.claude/rules/rulings` to `.ai/rulings/`, and Claude Code loads a rule file by path. `rein doctor`
+has a line for the link ([The role sandbox](role-sandbox.md#the-ruling-link)).
+
 ## The hooks
 
 | Hook | Where | Checks |

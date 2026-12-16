@@ -925,6 +925,14 @@ _provision_rules() {
   return 0
 }
 
+# E-507 (D-191 r8, ruling-index.md §Component 5): .claude/rules/rulings → ../../.ai/rulings, made
+# only where .ai/RULINGS.md exists. <sync|doctor>; prints at most one line, never fails.
+_rulings_link() {
+  local rl; rl="$(_rein_helper shared/rulings-link.mjs || true)"
+  [[ -n "$rl" ]] && command -v node >/dev/null 2>&1 || return 0
+  node --no-warnings "$rl" "$1" "$PWD" 2>/dev/null || true
+}
+
 # E-286 (D-078): `rein doctor` line for the hook toolchain pin. Parsed with the same strict
 # pattern the hooks use (src/shared/toolchain-pin.sh) — never sourced.
 _doctor_toolchain_report() {
@@ -1125,6 +1133,7 @@ _sync_workspace_dirs() {
   # write them at every launch — a copy written at sync time would only be older, and a sync
   # inside a role's sandbox (or a test's temp project) has no business in ~/.rein.
   _provision_rules ".claude/rules"                 # E-282: path-scoped rules
+  _rulings_link sync                               # E-507: the standing rulings, by path
   if [[ "$mode" == "init" ]]; then
     echo "Created .claude/ (settings.json + rules; agents, skills and session hooks: plugin ${_PLUGIN_ID})"
   else
@@ -2383,6 +2392,9 @@ _init_check() {
     done
   fi
 
+  # The surface lists regular files; the ruling link is asked for by name (E-507).
+  case "$(_rulings_link doctor)" in *"run: rein sync") pending+=("link     .claude/rules/rulings") ;; esac
+
   local pv; pv="$(_project_version)"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
@@ -2851,7 +2863,8 @@ _ensure_generated_gitignore() {
     base="${pat##*/}"
     # A base name shared with other files (settings.json) must match the WHOLE path: the
     # base-name test would read ANY other dir/settings.json line as already covering it.
-    [[ "$base" == "settings.json" ]] && base="$pat"
+    # So must `rulings` (E-507): a line for .ai/rulings/ says nothing about the link.
+    [[ "$base" == "settings.json" || "$base" == "rulings" ]] && base="$pat"
     # Any non-comment line naming the artefact counts as already ignored.
     if [[ -f "$gi" ]] && grep -v '^[[:space:]]*#' "$gi" 2>/dev/null | grep -qF "$base"; then
       continue
@@ -3786,6 +3799,8 @@ _doctor_text() {
     echo "Project-Scoped (.claude/ and the rein plugin):"
     _doctor_plugin_report
     _doctor_rules_report
+    _rl_line="$(_rulings_link doctor)"
+    [[ -z "$_rl_line" ]] || _dr rulings_link - "$_rl_line"
     _doctor_hook_form_report
     echo ""
   fi

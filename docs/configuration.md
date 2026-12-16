@@ -12,6 +12,7 @@
 | `.ai/CAPABILITIES.md` | yes | Paths and commands the agents may use; the `security_engineer` reads it. |
 | `.ai/ci.local.json` | no | This machine's extra CI environment — see [CI](ci.md#machine-specific-environment). |
 | `.mcp.json` | generated | The ledger's MCP server; `rein sync` regenerates it and keeps servers you added. |
+| `.ai/RULINGS.md`, `.ai/rulings/` | yes | The [standing rulings](gates-and-review.md#standing-rulings): the Architect's index, and one generated rule file per governed path. `.claude/rules/rulings` is the link `rein sync` makes to them (never tracked). |
 | `.claude/settings.json`, `.claude/rules/` | generated | Project settings (the seatbelt's hook entry, the plugin enabled at project scope) and path-scoped rules. |
 | `ENGINEER.md`, `ARCHITECT.md`, `CLAUDE.md` | generated | Role rulefiles (at most 2 KB each; `rein pane` appends the role's) and a role-neutral `CLAUDE.md` that imports neither; refreshed by `rein sync`. |
 

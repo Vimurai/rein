@@ -166,9 +166,11 @@ export function runHandoff(aiDir, { to, file } = {}, { cwd = process.cwd() } = {
   const rulings = [];
   if (target === "Engineer") {
     try {
-      const built = buildRulings(root).code === 0;
+      const build = buildRulings(root);
+      const built = build.code === 0;
       const found = checkRulings(root);
       if (found.code !== 0) notes.push(...found.out.split("\n"));
+      notes.push(...build.out.split("\n").filter((l) => l.startsWith("! [RULINGS_LINK]")));
       if (!commIgnored) {
         const fresh = git(root, ["ls-files", "--others", "--exclude-standard", "--", RULINGS_INDEX, ...(built ? [RULINGS_DIR] : [])]);
         rulings.push(...fresh.out.split("\n").filter(Boolean));

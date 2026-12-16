@@ -215,7 +215,7 @@ test("E-505: a handoff to the Engineer commits the index and the views the build
   assert.equal(p.g("ls-files", "--", ".ai/RULINGS.md", ".ai/rulings"), "", "the Engineer's handoff does not build");
   const r = go("engineer");
   assert.equal(r.code, 0, r.out);
-  assert.ok(!r.out.includes("RULINGS_"), r.out);
+  assert.deepEqual(r.out.split("\n").filter((l) => l.includes("RULINGS_")).map((l) => l.slice(0, 16)), ["! [RULINGS_LINK]"], "E-507: the one note, no link here");
   assert.equal(p.g("ls-files", "--", ".ai/RULINGS.md", ".ai/rulings"), ".ai/RULINGS.md\n.ai/rulings/_ai__LOG.md.md");
   writeFileSync(join(p.ai, "RULINGS.md"), INDEX_ROW.replace("LOG.md", "COMM.md"));
   assert.equal(go("engineer").code, 0);

@@ -30,6 +30,7 @@ function project(t, rows = GOOD, decisions = "## D-1 — one\n\n## D-2 — two\n
   put("hooks/h.sh", "h\n");
   if (rows) put(".ai/RULINGS.md", `# RULINGS\n\nprose | with | bars |\n\n| Ruling | Rule | Paths | Checks |\n|---|---|---|---|\n${rows.join("\n")}\n`);
   const views = join(root, ".ai/rulings");
+  if (rows) { mkdirSync(join(root, ".claude/rules"), { recursive: true }); symlinkSync("../../.ai/rulings", join(root, ".claude/rules/rulings")); }
   return { root, put, views, ls: () => (existsSync(views) ? readdirSync(views).sort() : []) };
 }
 
@@ -69,6 +70,18 @@ test("build and check with no index: the build empties the directory, check is s
   assert.deepEqual(checkRulings(p.root), { code: 1, out: "✗ [RULINGS_STALE] .ai/rulings/ holds 3 entries and there is no index — run: rein rulings build" });
   assert.equal(buildRulings(p.root).code, 0);
   assert.deepEqual(p.ls(), []);
+});
+
+// E-507: the note of the delivery link (the link itself: rein_sync_test.sh).
+test("build prints [RULINGS_LINK] while .claude/rules/rulings is absent or is not the link; check never does", (t) => {
+  const p = project(t);
+  const link = join(p.root, ".claude/rules/rulings");
+  const note = "! [RULINGS_LINK] .claude/rules/rulings is not linked: the views reach no session — the operator runs: rein sync";
+  rmSync(link);
+  assert.deepEqual(buildRulings(p.root), { code: 0, out: `✓ [RULINGS_OK] 3 rows, 2 views (2 written, 0 removed)\n${note}` });
+  symlinkSync("../../elsewhere", link);
+  assert.equal(buildRulings(p.root).out.split("\n")[1], note);
+  assert.equal(checkRulings(p.root).out, "✓ [RULINGS_OK] 3 rows, 2 views");
 });
 
 // ── [RULINGS_INVALID] ────────────────────────────────────────────────────────────────

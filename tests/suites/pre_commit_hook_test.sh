@@ -470,6 +470,10 @@ _M3="$(_ml_repo)"; ( cd "$_M3" && echo '{"ci":1}' > .ai/ci.local.json && git add
 _ml_commit "$_M3"
 assert_contains "E-448.03: every path on shared/machine-local.list is refused, not only settings.json" \
   "[MACHINE_LOCAL] .ai/ci.local.json" "$_OUT"
+_M3b="$(_ml_repo)"; ( cd "$_M3b" && mkdir -p .claude/rules .ai/rulings && ln -s ../../.ai/rulings .claude/rules/rulings && git add -f .claude/rules/rulings )
+_ml_commit "$_M3b"
+assert_status 0 "E-507.01a: a staged link to the ruling views is refused (rc ${_RC})" test "$_RC" -ne 0
+assert_contains "E-507.01b: …as [MACHINE_LOCAL], by its own path" "[MACHINE_LOCAL] .claude/rules/rulings is generated for this machine" "$_OUT"
 _M4="$(_ml_repo)"; ( cd "$_M4" && echo '{"permissions":{}}' > .claude/settings.architect.json && git add .claude/settings.architect.json )
 _ml_commit "$_M4"
 assert_status 0 "E-448.04a: a role overlay without a home path commits (rc ${_RC})" test "$_RC" -eq 0

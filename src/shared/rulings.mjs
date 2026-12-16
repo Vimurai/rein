@@ -17,6 +17,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, isAbsolute, join, posix, relative } from "node:path";
 import { parseCheckId, UNSAFE_CHAR_RE } from "./checks.mjs";
 import { findAiDir } from "./cli-add-task.mjs";
+import { linkNote } from "./rulings-link.mjs";
 import { isMainModule } from "../mcp/shared/is-main.mjs";
 
 export const INDEX = ".ai/RULINGS.md";
@@ -181,7 +182,8 @@ export function buildRulings(root) {
     renameSync(tmp, at(name));
   }
   if (!index) return { code: 0, out: NO_INDEX };
-  return { code: 0, out: `✓ [RULINGS_OK] ${index.rows.length} rows, ${views.size} views (${stale.length} written, ${extra.length} removed)` };
+  const note = linkNote(root);
+  return { code: 0, out: `✓ [RULINGS_OK] ${index.rows.length} rows, ${views.size} views (${stale.length} written, ${extra.length} removed)${note ? `\n${note}` : ""}` };
 }
 
 function pathFinding(root, id, p) {

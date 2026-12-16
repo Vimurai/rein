@@ -717,6 +717,15 @@
       "rule": "not-in-src",
       "src_root": "src/mcp/safe-exec-mcp",
       "note": "E-463 (D-169 r2): a module of the retired command-text gate, and since D-172 r26 the seatbelt's old place (now ~/.rein/shared/seatbelt.mjs). The installer's rsync --delete removes it; this entry covers a mirror built by the cp fallback. Reinstall before rein clean, or the installed old hook loses its seatbelt (fail-open)."
+    },
+    {
+      "id": "unused-rulings-link",
+      "path": ".claude/rules/rulings",
+      "kind": "link",
+      "class": "safe",
+      "since": "0.7.0",
+      "rule": "unused-link",
+      "note": "E-507 (D-191 r8): the link rein sync makes to the ruling views. In use while the project has .ai/RULINGS.md, and then no finding; an entry of that name with another target is the operator's. The link is moved, never its target."
     }
   ]
 }

@@ -57,7 +57,7 @@ A task id (`E-###`) and, optionally, a commit range. If no task id was given, st
 - Every numbered item of the task is built, or the gap is named. A behaviour the task does not
   ask for is a finding (scope creep), unless a cited decision allows it.
 - No Architect-owned file is written: `.ai/architect.md`, `.ai/BRIEF.md`, `.ai/blueprints/**`,
-  `.ai/DECISIONS.md` (D-065, §35).
+  `.ai/DECISIONS.md`, `.ai/RULINGS.md` (D-065, §35). The views in `.ai/rulings/` are generated.
 - The diff contradicts no standing ruling of its files, unless the task cites the decision that
   ends it. A contradicted ruling is a FAIL that names the ruling.
 - A removal leaves nothing dangling: grep for the removed names (files, functions, agents, flags).

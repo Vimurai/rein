@@ -883,6 +883,7 @@ assert_status 0 "E-507.01: no index — no link, no .ai/rulings/, no line from s
   test -z "$(_rk sync)$(_rk doctor)$(_rk_link)" -a ! -e "$RK/.ai/rulings"
 echo index > "$RK/.ai/RULINGS.md"
 assert_contains "E-507.02: doctor names the missing link and the fix" "✗ [RULINGS_LINK] .claude/rules/rulings is not linked" "$(_rk doctor)"
+assert_status 0 "E-507.02b: …and rein init --check has the link as a pending change" test "$(_rk pending)" = "link     .claude/rules/rulings"
 assert_contains "E-507.03a: with an index sync makes the link and names it and its target" ".claude/rules/rulings → ../../.ai/rulings" "$(_rk sync)"
 assert_status 0 "E-507.03b: …relative, to a real .ai/rulings/" test "$(_rk_link)" = "../../.ai/rulings" -a -d "$RK/.claude/rules/rulings/" -a ! -L "$RK/.ai/rulings"
 assert_status 0 "E-507.04: a second sync prints and changes nothing" test -z "$(_rk sync)" -a "$(_rk_link)" = "../../.ai/rulings"
@@ -893,6 +894,7 @@ assert_not_contains "E-507.06a: the rule provisioner does not report the link" "
 assert_status 0 "E-507.06b: …nor prune it" test "$(_rk_link)" = "../../.ai/rulings" -a -f "$RK/.ai/rulings/x.md"
 rm "$RK/.ai/RULINGS.md"
 assert_contains "E-507.07a: the index is gone — doctor warns" "! [RULINGS_LINK]" "$(_rk doctor)"
+assert_status 0 "E-507.07d: …init --check has the removal as pending" test "$(_rk pending)" = "unlink   .claude/rules/rulings"
 assert_contains "E-507.07b: …and sync removes the link" "removed link .claude/rules/rulings" "$(_rk sync)"
 assert_status 0 "E-507.07c: …and not its target" test -z "$(_rk_link)" -a -f "$RK/.ai/rulings/x.md"
 echo index > "$RK/.ai/RULINGS.md"
@@ -902,6 +904,10 @@ assert_status 0 "E-507.08b: …with its content" test "$(cat "$RK/.claude/rules/
 rm -r "$RK/.claude/rules/rulings"; ln -s ../../elsewhere "$RK/.claude/rules/rulings"
 _rk sync >/dev/null
 assert_status 0 "E-507.08c: …and so is a link with another target" test "$(_rk_link)" = "../../elsewhere"
+assert_status 0 "E-507.08d: …and a kept entry is no pending change" test -z "$(_rk pending)"
+rm "$RK/.claude/rules/rulings"; rmdir "$RK/.claude/rules"; mkdir "$RK/outside"; ln -s ../outside "$RK/.claude/rules"
+_rk sync >/dev/null
+assert_status 0 "E-507.08e: a .claude/rules that is itself a link gets nothing written through it" test -z "$(ls -A "$RK/outside")"
 G6="$RK/repo"; mkdir -p "$G6"; git -C "$G6" init -q .; printf '.ai/rulings/\n' > "$G6/.gitignore"
 _gi "$G6" >/dev/null
 assert_status 0 "E-507.09: a line for .ai/rulings/ does not stand for the link's own pattern" grep -qx '\.claude/rules/rulings' "$G6/.gitignore"
@@ -909,6 +915,11 @@ if [[ -f "${_RH}/.rein/shared/rulings-link.mjs" ]]; then
   TL="$(mktemp -d)"; on_exit "rm -rf '$TL'"; mkdir -p "$TL/.ai"; git -C "$TL" init -q .
   printf '{ "roles": { "architect": {"provider":"claude"}, "engineer": {"provider":"claude"} } }\n' > "$TL/.ai/roles.json"
   echo index > "$TL/.ai/RULINGS.md"
+  _tl_check() { ( cd "$TL" && HOME="$_RH" bash "$AI_BIN" init --check 2>&1 ); }
+  assert_contains "E-507.10a: rein init --check lists the missing link" "link     .claude/rules/rulings" "$(_tl_check)"
+  mkdir -p "$TL/.claude/rules/rulings"
+  assert_not_contains "E-507.10b: …and not an entry of that name that init keeps" ".claude/rules/rulings" "$(_tl_check)"
+  rmdir "$TL/.claude/rules/rulings"
   ( cd "$TL" && HOME="$_RH" bash "$AI_BIN" sync ) >/dev/null 2>&1
   assert_status 0 "E-507.10: rein sync makes the link, and git ignores it" \
     bash -c "[[ \"\$(readlink '$TL/.claude/rules/rulings')\" == ../../.ai/rulings ]] && git -C '$TL' check-ignore -q .claude/rules/rulings"

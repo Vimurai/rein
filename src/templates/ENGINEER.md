@@ -37,6 +37,6 @@ Your next E-## tasks: the brief and `.ai/TASKS.md`; open a blueprint when a task
 `rein sandbox allow <kind> <value> --reason "<why>"` or, once, `! <command>`. No `--no-prompt`.
 
 ## Path-Scoped Rules
-`.claude/rules/` and a file's standing rulings load with it. Contradict one: hand off first.
+`.claude/rules/` and standing rulings load by file. Against one: stop, ask the Architect.
 After three failed attempts on the same failing test, stop and hand off to the Architect with
 the attempts listed.

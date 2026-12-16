@@ -7,11 +7,12 @@
 // delivers them. It exists only where .ai/RULINGS.md does. An entry of that name that is not
 // this link is kept and reported, never replaced.
 //
-//   node rulings-link.mjs sync|doctor <project root>     prints at most one line; always exit 0
+//   node rulings-link.mjs sync|doctor|pending <project root>     prints at most one line; always exit 0
+//   (pending: what sync would change, for `rein init --check`; nothing when it would change nothing)
 //
 // src/bin/rein calls it; `rein rulings build` and the Architect's handoff print linkNote.
 
-import { existsSync, lstatSync, mkdirSync, readlinkSync, symlinkSync, unlinkSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isMainModule } from "../mcp/shared/is-main.mjs";
 
@@ -20,8 +21,13 @@ export const TARGET = "../../.ai/rulings";   // rein:allow PATH_TRAVERSAL a fixe
 export const INDEX = ".ai/RULINGS.md";
 const VIEW_DIR = ".ai/rulings";
 
-/** "absent", "linked" (this link, whether or not its target exists) or "foreign" (anything else). */
+/**
+ * "absent", "linked" (this link, whether or not its target exists) or "foreign" (anything else,
+ * and any entry reached through a linked .claude or .claude/rules: that place is not this project's).
+ */
 export function linkState(root) {
+  const dir = join(root, dirname(LINK));
+  if (existsSync(dir) && realpathSync(dir) !== join(realpathSync(root), dirname(LINK))) return "foreign";
   const st = lstatSync(join(root, LINK), { throwIfNoEntry: false });
   if (!st) return "absent";
   return st.isSymbolicLink() && readlinkSync(join(root, LINK)) === TARGET ? "linked" : "foreign";
@@ -52,6 +58,14 @@ export function syncLink(root) {
   return `  ${LINK} → ${TARGET} (the standing rulings load by path)`;
 }
 
+/** What syncLink would change, or null: an entry it keeps is not a pending change. */
+export function pendingLink(root) {
+  const state = linkState(root);
+  if (!existsSync(join(root, INDEX))) return state === "linked" ? `unlink   ${LINK}` : null;
+  const dir = lstatSync(join(root, VIEW_DIR), { throwIfNoEntry: false });
+  return state === "absent" && (!dir || dir.isDirectory()) ? `link     ${LINK}` : null;
+}
+
 /** The `rein doctor` line, or null when the project has neither an index nor the link. */
 export function doctorLine(root) {
   const state = linkState(root);
@@ -66,7 +80,7 @@ export function doctorLine(root) {
 if (isMainModule(import.meta.url)) {
   const [mode, root] = process.argv.slice(2);
   let line;
-  try { line = (mode === "sync" ? syncLink : doctorLine)(root || process.cwd()); }
+  try { line = ({ sync: syncLink, pending: pendingLink }[mode] || doctorLine)(root || process.cwd()); }
   catch (e) { line = `  ! ${LINK}: ${e.message}`; }
   if (line) process.stdout.write(`${line}\n`);
 }

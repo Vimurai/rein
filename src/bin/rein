@@ -926,7 +926,7 @@ _provision_rules() {
 }
 
 # E-507 (D-191 r8, ruling-index.md §Component 5): .claude/rules/rulings → ../../.ai/rulings, made
-# only where .ai/RULINGS.md exists. <sync|doctor>; prints at most one line, never fails.
+# only where .ai/RULINGS.md exists. <sync|doctor|pending>; prints at most one line, never fails.
 _rulings_link() {
   local rl; rl="$(_rein_helper shared/rulings-link.mjs || true)"
   [[ -n "$rl" ]] && command -v node >/dev/null 2>&1 || return 0
@@ -2393,7 +2393,8 @@ _init_check() {
   fi
 
   # The surface lists regular files; the ruling link is asked for by name (E-507).
-  case "$(_rulings_link doctor)" in *"run: rein sync") pending+=("link     .claude/rules/rulings") ;; esac
+  local rl_change; rl_change="$(_rulings_link pending)"
+  [[ -z "$rl_change" ]] || pending+=("$rl_change")
 
   local pv; pv="$(_project_version)"
   if [[ "${#pending[@]}" -eq 0 ]]; then

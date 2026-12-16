@@ -204,6 +204,36 @@ test("rein handoff: exit 1 when the entry lacks \"Next action needed\"; nothing 
   assert.equal(p.g("rev-parse", "HEAD"), head);
 });
 
+// E-505 (D-191): the Architect's handoff builds the views of the ruling index (rulings.test.mjs
+// has the builder's own rows; these pin what rides the commit and that a finding refuses nothing).
+const INDEX_ROW = "| D-7 r1 | Keep it small | `.ai/LOG.md` | — |\n";
+test("E-505: a handoff to the Engineer commits the index and the views the build wrote or removed; one to the Architect builds nothing", (t) => {
+  const p = project(t);
+  writeFileSync(join(p.ai, "RULINGS.md"), INDEX_ROW);
+  const go = (to) => runHandoff(p.ai, { to, file: p.entry("entry.md", ENTRY) }, { cwd: p.root });
+  assert.equal(go("architect").code, 0);
+  assert.equal(p.g("ls-files", "--", ".ai/RULINGS.md", ".ai/rulings"), "", "the Engineer's handoff does not build");
+  const r = go("engineer");
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(r.out.split("\n").filter((l) => l.includes("RULINGS_")).map((l) => l.slice(0, 16)), ["! [RULINGS_LINK]"], "E-507: the one note, no link here");
+  assert.equal(p.g("ls-files", "--", ".ai/RULINGS.md", ".ai/rulings"), ".ai/RULINGS.md\n.ai/rulings/_ai__LOG.md.md");
+  writeFileSync(join(p.ai, "RULINGS.md"), INDEX_ROW.replace("LOG.md", "COMM.md"));
+  assert.equal(go("engineer").code, 0);
+  assert.equal(p.g("ls-files", "--", ".ai/rulings"), ".ai/rulings/_ai__COMM.md.md", "the removed view left with the commit");
+  assert.equal(p.g("status", "--short", "--", ".ai/"), "");
+});
+
+test("E-505: a handoff to the Engineer with a malformed index exits 0, commits, and prints [RULINGS_INVALID]", (t) => {
+  const p = project(t);
+  writeFileSync(join(p.ai, "RULINGS.md"), "| D-7x r1 | Keep it small | — | — |\n");
+  const head = p.g("rev-parse", "HEAD");
+  const r = runHandoff(p.ai, { to: "engineer", file: p.entry("entry.md", ENTRY) }, { cwd: p.root });
+  assert.equal(r.code, 0, r.out);
+  assert.notEqual(p.g("rev-parse", "HEAD"), head);
+  assert.match(r.out.split("\n")[1], /^SendMessage to /, "the wake line keeps its place");
+  assert.match(r.out, /^✗ \[RULINGS_INVALID\] \.ai\/RULINGS\.md:1: "D-7x r1" is not a ruling id$/m);
+});
+
 // E-477 (D-175): where the ignore rules cover COMM.md the entry is written and nothing is staged
 // or committed. This replaces the [COMM_IGNORED] refusal row (D-104 r2/r4).
 test("E-477.01 rein handoff with .ai/ gitignored: exit 0, the entry under its heading, no commit, nothing staged, 'not committed'", (t) => {

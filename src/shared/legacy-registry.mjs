@@ -27,8 +27,9 @@ import {
 import { execFileSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { join, dirname, basename, resolve, sep } from "node:path";
+import { INDEX, linkState } from "./rulings-link.mjs";
 
-export const KINDS = new Set(["file", "dir", "setting", "process"]);
+export const KINDS = new Set(["file", "dir", "setting", "process", "link"]);
 export const CLASSES = new Set(["safe", "prompt", "not-ours"]);
 
 // The rule names the loader dispatches. `class: safe` demands one of these OR
@@ -47,14 +48,14 @@ export const CLASSES = new Set(["safe", "prompt", "not-ours"]);
 // Both are recorded for the Architect rather than smuggled in as "dead-pid".
 export const RULES = new Set([
   "not-in-registry", "not-in-src", "not-in-manifest", "dead-pid", "orphan-process",
-  "stale-mtime",
+  "stale-mtime", "unused-link",
 ]);
 
 // `not-in-registry` and `orphan-process` are implemented by the kind-specific scanners
 // (scanSettingAllows, scanProcesses) rather than as path predicates, so the loader ties
 // each to its kind: a rule that has no implementation for the kind it is written against
 // would make the entry a permanent silent no-op — the E-251 "scan that never ran" shape.
-const RULE_FOR_KIND = { setting: "not-in-registry", process: "orphan-process" };
+const RULE_FOR_KIND = { setting: "not-in-registry", process: "orphan-process", link: "unused-link" };
 
 const DEFAULT_REGISTRY = "config/legacy-artefacts.json";
 
@@ -155,6 +156,8 @@ export function expandEntryPaths(entry, ctx) {
   const full = join(base, rel);
   const dir = dirname(full);
   const bn = basename(full);
+  // E-507: a link is looked at, never followed, so one whose target is gone still counts.
+  if (entry.kind === "link") return lstatSync(full, { throwIfNoEntry: false }) ? [full] : [];
   if (!bn.includes("*")) return existsSync(full) ? [full] : [];
 
   let names;
@@ -241,11 +244,22 @@ function ruleStaleMtime(p, entry) {
     : { stale: false, why: `touched ${age.toFixed(1)}d ago` };
 }
 
+/**
+ * E-507 (D-191 r8): the ruling link (rulings-link.mjs knows its target; anything else of that
+ * name is the operator's) in a project that no longer holds the index that gives it a use.
+ */
+function ruleUnusedLink(_p, _entry, ctx) {
+  if (linkState(ctx.project) !== "linked") return { stale: false, why: "not the link Rein makes" };
+  if (existsSync(join(ctx.project, INDEX))) return { stale: false, why: `${INDEX} uses it` };
+  return { stale: true, why: `the link Rein made, and there is no ${INDEX}` };
+}
+
 const RULE_FN = {
   "not-in-src": ruleNotInSrc,
   "not-in-manifest": ruleNotInManifest,
   "dead-pid": ruleDeadPid,
   "stale-mtime": ruleStaleMtime,
+  "unused-link": ruleUnusedLink,
 };
 
 // ── processes (kind: process) ────────────────────────────────────────────────
@@ -414,7 +428,8 @@ export function scan(opts) {
       try { st = lstatSync(p); } catch { continue; }
       const holder = rootFor(roots, p);
       if (!holder) continue;
-      if (st.isSymbolicLink()) {
+      if (entry.kind === "link" && !st.isSymbolicLink()) continue;
+      if (st.isSymbolicLink() && entry.kind !== "link") {
         findings.push({
           entry_id: entry.id, kind: entry.kind, class: "not-ours", path: p, origin: p,
           why: "a symlink — reported, never followed or moved", action: "report",

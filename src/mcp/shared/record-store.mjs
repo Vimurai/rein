@@ -610,6 +610,35 @@ export function viewLine(line) {
 }
 
 /**
+ * The text of REVIEWS.md for these stamps (oldest first), or null when there is none to show.
+ * The view writer and verify_markdown_sync's drift check (E-504) both use it, so the check
+ * cannot count a stamp the writer folds or leaves out.
+ */
+export function reviewsViewText(aiDir, stamps) {
+  if (stamps.length === 0) return null;
+  const stampLines  = ["# REVIEWS.md (Generated from state.json)", ""];
+  // E-466: `rein archive` moves the lines of stamps older than 90 days to
+  // .ai/archive/REVIEWS-<year>.md; the view shows only the stamps dated after the newest of them.
+  const through = reviewsArchivedThrough(aiDir);
+  const checks = checksPerTask(stamps, (s) => !(through && reviewsLineArchived(stampDate(s), through)));
+  for (const s of stamps) {
+    const date = stampDate(s);
+    if (through && reviewsLineArchived(date, through)) continue;
+    // E-478 (D-176): CHECK stamps are one line per task, where its first one stands.
+    if (s.type === "CHECK") {
+      const c = checks.get(s.task_id);
+      if (c && !c.shown) { c.shown = true; stampLines.push(`[CHECK] ${date} | ${s.task_id}: ${c.n} checks recorded`); }
+      continue;
+    }
+    // E-329: the reviewed commit and who stamped it, when the stamp carries them.
+    const at = s.sha ? `${s.sha.slice(0, 7)}${s.author ? ` ${s.author}` : ""} | ` : "";
+    stampLines.push(`[${s.type}] ${date} | ${at}${s.summary || s.agent || ""}`);
+  }
+  stampLines.push("");
+  return stampLines.join("\n");
+}
+
+/**
  * Regenerate the three views — TASKS.md, REVIEWS.md, state.json — from state.sqlite.
  * Called after every mutation so file-based consumers stay in sync.
  */
@@ -651,29 +680,8 @@ export function renderViews(aiDir, db) {
   }
 
   // REVIEWS.md
-  if (state.stamps.length > 0) {
-    const reviewsPath = resolve(aiDir, "REVIEWS.md");
-    const stampLines  = ["# REVIEWS.md (Generated from state.json)", ""];
-    // E-466: `rein archive` moves the lines of stamps older than 90 days to
-    // .ai/archive/REVIEWS-<year>.md; the view shows only the stamps dated after the newest of them.
-    const through = reviewsArchivedThrough(aiDir);
-    const checks = checksPerTask(state.stamps, (s) => !(through && reviewsLineArchived(stampDate(s), through)));
-    for (const s of state.stamps) {
-      const date = stampDate(s);
-      if (through && reviewsLineArchived(date, through)) continue;
-      // E-478 (D-176): CHECK stamps are one line per task, where its first one stands.
-      if (s.type === "CHECK") {
-        const c = checks.get(s.task_id);
-        if (c && !c.shown) { c.shown = true; stampLines.push(`[CHECK] ${date} | ${s.task_id}: ${c.n} checks recorded`); }
-        continue;
-      }
-      // E-329: the reviewed commit and who stamped it, when the stamp carries them.
-      const at = s.sha ? `${s.sha.slice(0, 7)}${s.author ? ` ${s.author}` : ""} | ` : "";
-      stampLines.push(`[${s.type}] ${date} | ${at}${s.summary || s.agent || ""}`);
-    }
-    stampLines.push("");
-    writeFileSync(reviewsPath, stampLines.join("\n"), "utf8");
-  }
+  const reviews = reviewsViewText(aiDir, state.stamps);
+  if (reviews !== null) writeFileSync(resolve(aiDir, "REVIEWS.md"), reviews, "utf8");
 
   // state.json (backwards-compat for any consumer still reading it directly)
   writeStateFile(aiDir, state);

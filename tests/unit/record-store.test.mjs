@@ -470,6 +470,32 @@ test("REVIEWS.md prints one line per task for its CHECK stamps and every CHECK_R
   ]);
 });
 
+// E-504 (D-191 r16): the drift check compares the view with what the writer would write, so the
+// folded CHECK line above is no drift and a deleted line is.
+test("E-504: verify_markdown_sync leaves a current REVIEWS.md with folded CHECK stamps alone, and regenerates one that lost a stamp line", async (t) => {
+  const { root, ai } = repo(t, "reviews-net");
+  const db = seedLegacy(ai);
+  for (const n of [1, 2]) {
+    insertStamp(ai, db, { type: "CHECK", agent: "critic_acceptance", task_id: "E-1", timestamp: "2026-11-25T10:00:00.000Z", summary: `E-1#${n} | exit=0 | true` });
+  }
+  regenerateViews(ai, db); commitAll(root, "seed");
+  const path = join(ai, "REVIEWS.md");
+  const home = tmp(t, "home");
+  const current = readFileSync(path, "utf8");
+  const sync = async () => {
+    const [r] = await callTools(root, home, [["verify_markdown_sync", {}]]);
+    return JSON.parse(/__SYNC_RESULT__ (.*)/.exec(r.content[0].text)[1]);
+  };
+  assert.deepEqual((await sync()).auto_fixes, []);
+  assert.equal(readFileSync(path, "utf8"), current, "byte for byte as it was");
+
+  const cut = current.replace(/^\[ARCH_PASS\].*\n/m, "");
+  assert.notEqual(cut, current, "the fixture lost a line");
+  writeFileSync(path, cut);
+  assert.deepEqual((await sync()).auto_fixes, ["REVIEWS.md differed from the view of state — regenerated"]);
+  assert.equal(readFileSync(path, "utf8"), current);
+});
+
 // E-342 (D-106 r4): the guard on the MCP path. Extends the case above to a legacy project whose
 // HEAD:.ai/state.json holds a task the index lacks (finding 5's shape, written by hand).
 test("a legacy index behind HEAD: verify_markdown_sync is [SYNC_FAIL] and add_task refused, nothing written, until the import", async (t) => {

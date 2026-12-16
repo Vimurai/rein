@@ -25,7 +25,7 @@ import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { getDbSeeded, readState as _readState, regenerateViews as _regenerateViews, nextId as _nextId, addTask as _addTask, validateDag as _validateDag, parseDeps as _parseDeps, completeTask as _completeTask } from "../shared/state-db.js";
 // E-325 (D-102): the single writer — record file first in a team project, then the row.
-import { updateTask as _updateTask, insertStamp as _insertStamp, setProject as _setProject, reviewsArchivedThrough, reviewsLineArchived } from "../shared/record-store.mjs";
+import { updateTask as _updateTask, insertStamp as _insertStamp, setProject as _setProject, reviewsViewText } from "../shared/record-store.mjs";
 // E-326: a team project's pulled records are imported before the views are compared.
 import { importRecords as _importRecords } from "../shared/record-import.mjs";
 import { checkBehindHead as _checkBehindHead } from "../shared/legacy-import.mjs";
@@ -610,18 +610,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         }
       }
 
-      // REVIEWS.md count-level safety net (auto-fix on stamp drift).
-      const stampCount = db.prepare("SELECT COUNT(*) as n FROM stamps").get().n;
-      if (existsSync(reviewsPath) && stampCount > 0) {
-        const reviewsContent = readFileSync(reviewsPath, "utf8");
-        const mdStampCount   = (reviewsContent.match(/^\[[\w_]+\]/gm) || []).length;
-        // E-466: stamps dated on or before the REVIEWS archive's newest line are not in the view.
-        const through = reviewsArchivedThrough(aiDir);
-        const shown = through
-          ? db.prepare("SELECT timestamp FROM stamps").all().filter((r) => !reviewsLineArchived(String(r.timestamp || "").split("T")[0], through)).length
-          : stampCount;
-        if (mdStampCount < shown) {
-          autoFixes.push(`REVIEWS.md had ${mdStampCount} stamps but state has ${shown} to show — regenerated`);
+      // REVIEWS.md safety net (auto-fix): the view on disk against what the writer would write now.
+      // E-504 (D-191 r16): never a count — one line stands for all CHECK stamps of a task.
+      if (existsSync(reviewsPath)) {
+        const want = reviewsViewText(aiDir, _readState(db).stamps);
+        if (want !== null && readFileSync(reviewsPath, "utf8") !== want) {
+          autoFixes.push("REVIEWS.md differed from the view of state — regenerated");
           _regenerateViews(aiDir, db);
         }
       }

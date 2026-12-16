@@ -42,7 +42,7 @@ through `task-synchronizer-mcp`; none edits `REVIEWS.md`.
 
 | Agent | Checks | Stamps |
 | :--- | :--- | :--- |
-| `rein:reviewer` | The diff against the task text and the blueprint it names; one test per changed behaviour at the cheapest layer (D-088); correctness and safety. | `REVIEW_PASS` / `REVIEW_FAIL` |
+| `rein:reviewer` | The diff against the task text, the blueprint it names and the [standing rulings](#standing-rulings) of the changed files; one test per changed behaviour at the cheapest layer (D-088); correctness and safety. | `REVIEW_PASS` / `REVIEW_FAIL` |
 | `rein:critic_acceptance` | Observes each clause of the task's acceptance line: runs the command, reads the file. A clause it cannot observe is `UNVERIFIED`, with the reason. | `ACCEPT_PASS` / `ACCEPT_FAIL` |
 | `rein:security_engineer` | Tier 3 only: one round of threat review and active probing in a throwaway directory. | `SEC_CLEARED` / `SEC_BLOCKED` |
 
@@ -112,6 +112,24 @@ of the project's test suite. In a role pane, the role's sandbox bounds them; you
 none. In a project you do not trust, read `rein recheck --list` before the first run: it prints
 every command and runs nothing. `rein review 2` and `rein review 3` run the checks too, so read
 the list before your first review there as well. The DONE gate never runs a check; it reads the stamp.
+
+## Standing rulings
+
+A decision in `.ai/DECISIONS.md` binds later work until another decision ends it. The Architect
+keeps one row per ruling in force in `.ai/RULINGS.md`: its id, the rule in one sentence, the
+files it governs, and the recorded checks that state it (D-191). A row is a pointer; the text
+that binds is under the cited heading.
+
+```bash
+rein rulings for src/bin/rein hooks/pre-commit.sh   # what still binds these files
+```
+
+`rein:reviewer` runs it on the files of the diff. A diff that contradicts a standing ruling fails
+the review, unless its task cites the decision that ends the ruling. `rein rulings build` writes
+the rows of each path as a rule file in `.ai/rulings/`; nobody edits those. `rein rulings check`
+fails when they are out of date, when a governed file is gone, or when a decision ended a ruling
+(an `**Ends**:` line) whose row is still there. A project without `.ai/RULINGS.md` has no
+rulings to check, and every command says so and exits 0.
 
 ## The hooks
 

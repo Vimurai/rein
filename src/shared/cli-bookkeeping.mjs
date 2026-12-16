@@ -18,6 +18,9 @@
 //     the entry is written, nothing is staged or committed, the wake line says "not
 //     committed" and a [COMM_LOCAL] note follows. Exit 1 when the entry lacks
 //     "Next action needed" or holds its own `## Handoff` line ([HANDOFF_HEADING]).
+//     To the Engineer it also runs `rein rulings build` before the commit (E-505, D-191): the
+//     index and its views ride it, new files included, and what `rein rulings check` reports is
+//     printed as notes. A finding never refuses the handoff.
 //   rein decide --file <entry>
 //     Assigns the next D-number, requires a decision, a reason and a rollback, and appends the
 //     entry to .ai/DECISIONS.md. Prints the D-###.
@@ -42,6 +45,7 @@ import { appendLog } from "../mcp/shared/team.mjs";
 import { writeDigest } from "./digest-build.mjs";
 import { archiveRecord } from "./record-archive.mjs";
 import { laneCodeLine } from "./lane-code.mjs";
+import { buildRulings, checkRulings, INDEX as RULINGS_INDEX, VIEW_DIR as RULINGS_DIR } from "./rulings.mjs";
 import { getDbSeeded, regenerateViews } from "../mcp/shared/state-db.js";
 
 const USAGE = `usage: rein done <id> --summary <text>
@@ -157,6 +161,23 @@ export function runHandoff(aiDir, { to, file } = {}, { cwd = process.cwd() } = {
     notes.push(`[ARCHIVE_FAILED] ${String(e.message).slice(0, 300)} — the handoff goes on; run: rein archive`);
   }
 
+  // E-505 (D-191): the Architect's handoff builds the views of the ruling index. A view already
+  // tracked rides with the dirty .ai/ paths below; a new file is named here.
+  const rulings = [];
+  if (target === "Engineer") {
+    try {
+      const built = buildRulings(root).code === 0;
+      const found = checkRulings(root);
+      if (found.code !== 0) notes.push(...found.out.split("\n"));
+      if (!commIgnored) {
+        const fresh = git(root, ["ls-files", "--others", "--exclude-standard", "--", RULINGS_INDEX, ...(built ? [RULINGS_DIR] : [])]);
+        rulings.push(...fresh.out.split("\n").filter(Boolean));
+      }
+    } catch (e) {
+      notes.push(`[RULINGS_FAILED] ${String(e.message).slice(0, 300)} — the handoff goes on; run: rein rulings build`);
+    }
+  }
+
   const verb = target === "Architect" ? "review and plan next" : "execute the OPEN queue";
   const to_ = `SendMessage to "${basename(root)} · ${target}": ${handoffLine(entry.text)} — ${verb}.`;
   // D-172 addendum 1 r24 (F8): name any file in the lanes that is not a record.
@@ -171,16 +192,17 @@ export function runHandoff(aiDir, { to, file } = {}, { cwd = process.cwd() } = {
     return { code: 0, out: [wake, local, ...notes].join("\n") };
   }
 
-  const add = git(root, ["add", "--", ".ai/COMM.md", ...archived]);
+  const add = git(root, ["add", "--", ".ai/COMM.md", ...archived, ...rulings]);
   if (!add.ok) return { code: 1, out: `✗ [HANDOFF_COMMIT_FAILED] git add .ai/COMM.md: ${add.err.slice(0, 300)}` };
   // D-147 r1 / addendum r1: every tracked .ai/ path that differs from HEAD rides the commit,
-  // staged or not; --only commits exactly these, whatever else the index holds.
+  // staged or not; --only commits exactly these, whatever else the index holds. --no-renames: a
+  // removed view and a similar new one are two paths, and a rename would list only the new one.
   const hasHead = git(root, ["rev-parse", "--verify", "-q", "HEAD"]).ok;
   const dirty = hasHead
-    ? git(root, ["diff", "--name-only", "HEAD", "--", ".ai/", ":(exclude).ai/COMM.md"]).out.split("\n").filter(Boolean)
+    ? git(root, ["diff", "--name-only", "--no-renames", "HEAD", "--", ".ai/", ":(exclude).ai/COMM.md"]).out.split("\n").filter(Boolean)
     : [];
   const msg = `chore(.ai): COMM handoff ${when} (${from})`;
-  const only = [...new Set([".ai/COMM.md", ...archived, ...dirty])];
+  const only = [...new Set([".ai/COMM.md", ...archived, ...rulings, ...dirty])];
   const commit = git(root, ["commit", "-q", "--only", ...only, "-m", msg]);
   if (!commit.ok) return { code: 1, out: `✗ [HANDOFF_COMMIT_FAILED] ${(commit.err || commit.out).slice(0, 600)}` };
   const sha = git(root, ["rev-parse", "--short", "HEAD"]).out;

@@ -155,9 +155,14 @@ Commands:
                  prints them and runs nothing. Read --list first in a project you do not trust
   rein recheck --retire <task>#<n> --by <D-###|E-###|P-##> --reason <text>
                  End a check on purpose; the CHECK_RETIRED stamp names who and why
+  rein rulings build | check | for <path>…
+                 The standing rulings of .ai/RULINGS.md (D-191): write one rule file per
+                 governed path to .ai/rulings/; check them (exit 1 names each finding); or
+                 print the rulings that cover the given files
   rein handoff --to architect|engineer --file <entry>
                  Append the entry to .ai/COMM.md, run rein archive, commit it with the
-                 dirty tracked .ai/ paths, print the sha and the SendMessage wake line
+                 dirty tracked .ai/ paths, print the sha and the SendMessage wake line;
+                 to the engineer it runs rein rulings build first
   rein decide --file <entry>
                  Number the entry D-### and append it to .ai/DECISIONS.md; it needs a
                  decision, a reason and a rollback
@@ -6558,6 +6563,12 @@ case "$cmd" in
     [[ -n "$_rc" ]] || { echo "rein recheck: recheck.mjs not found ($(_rein_fix_install))" >&2; exit 1; }
     command -v node >/dev/null 2>&1 || { echo "rein recheck: node not found" >&2; exit 1; }
     node --no-warnings "$_rc" "${@:2}" ;;
+  # E-505 (D-191, ruling-index.md §Components 2 and 3): the standing rulings, by file.
+  rulings)
+    _ru="$(_rein_helper shared/rulings.mjs || true)"
+    [[ -n "$_ru" ]] || { echo "rein rulings: rulings.mjs not found ($(_rein_fix_install))" >&2; exit 1; }
+    command -v node >/dev/null 2>&1 || { echo "rein rulings: node not found" >&2; exit 1; }
+    node --no-warnings "$_ru" "${@:2}" ;;
   # E-208 (role-abstraction.md §Same-Provider Triad): bind THIS tmux pane to a role
   # and launch that role's provider CLI. Usage: rein pane <architect|engineer>.
   pane)          do_pane "${@:2}" ;;

@@ -161,3 +161,58 @@ test("bad arguments print the usage and exit 2", async () => {
     assert.match(r.out, /^usage: rein recheck/);
   }
 });
+
+// E-506 (D-190 r9, D-191 r7, ruling-index.md §API): the link from a check to the ruling it states.
+// One case per row of the blueprint's `rein recheck` table, and the run without an index.
+const ruling = (id, checks) => `| ${id} | a rule | — | ${checks} |\n`;
+const index = (f, text) => writeFileSync(join(f.ai, "RULINGS.md"), text);
+const tailless = (out) => out.replace(/ \(\d+\.\d s\)/g, "");
+
+test("E-506: a broken check that rows name ends with the rulings; one that no row names, and a run with no index, print what they did", async (t) => {
+  const f = fixture(t);
+  f.check("E-10", "E-10#1 | exit=0 | false");
+  f.check("E-10", "E-10#2 | exit=0 | exit 2");
+  const plain = ["✗ [CHECK_BROKEN] E-10#1 expected exit=0, got exit 1: false", "✗ [CHECK_BROKEN] E-10#2 expected exit=0, got exit 2: exit 2", "✗ [CHECKS_FAIL] 2 broken of 2"];
+  const none = await runRecheck(f.ai);
+  assert.deepEqual([none.code, tailless(none.out).split("\n")], [1, plain], "no index");
+  index(f, ruling("D-176 r1", "E-10#1") + ruling("D-176 r2", "E-10#1"));
+  const r = await runRecheck(f.ai);
+  assert.deepEqual([r.code, tailless(r.out).split("\n")], [1,
+    [`${plain[0]} — states D-176 r1, D-176 r2: bring the tree back to it, or a decision ends the ruling`, ...plain.slice(1)]]);
+});
+
+test("E-506: a row that names a check which is not live is one [CHECK_LINK] line; exit code and stamp are unchanged", async (t) => {
+  const f = fixture(t);
+  f.check("E-10", "E-10#1 | exit=0 | true");
+  index(f, ruling("D-176 r5", "E-11#1") + ruling("D-176 r6", "E-10#1") + ruling("D-176 r7", "E-10#8, E-10#1, E-10#9"));
+  const r = await runRecheck(f.ai);
+  assert.equal(r.code, 0);
+  assert.deepEqual(tailless(r.out).split("\n"), ["✓ [CHECKS_PASS] 1 hold, 0 retired",
+    "! [CHECK_LINK] D-176 r5 names E-11#1, which is not a live check",
+    "! [CHECK_LINK] D-176 r7 names E-10#8, E-10#9, which are not live checks"]);
+  assert.equal(f.stamps("CHECKS_PASS")[0].summary, `[CHECKS_PASS] at ${f.head().slice(0, 7)} — 1 hold, 0 retired`);
+});
+
+test("E-506: with a malformed index the run goes on with one [RULINGS_INVALID] line; a task retires nothing, a decision does", async (t) => {
+  const f = fixture(t);
+  f.check("E-10", "E-10#1 | exit=0 | true");
+  index(f, ruling("D-17x r3", "E-10#1"));
+  const r = await runRecheck(f.ai);
+  assert.equal(r.code, 0);
+  assert.deepEqual(tailless(r.out).split("\n"), ["✓ [CHECKS_PASS] 1 hold, 0 retired", "! [RULINGS_INVALID] the index is not readable: rein rulings check"]);
+  assert.equal(f.stamps("CHECKS_PASS").length, 1);
+  assert.deepEqual(runRetire(f.ai, "E-10#1", "E-12", "x"), { code: 1, out: "✗ [RULINGS_INVALID] the index is not readable, so a task retires no check: rein rulings check" });
+  assert.equal(f.stamps("CHECK_RETIRED").length, 0);
+  assert.deepEqual(runRetire(f.ai, "E-10#1", "D-176", "x"), { code: 0, out: "✓ E-10#1 retired by D-176" });
+});
+
+test("E-506: --retire of a check that a row names is refused by a task with [CHECK_RULING]; a decision retires it and names the row", (t) => {
+  const f = fixture(t);
+  f.check("E-10", "E-10#1 | exit=0 | true");
+  f.check("E-10", "E-10#2 | exit=0 | test -f a.txt");
+  index(f, ruling("D-176 r3", "E-10#1"));
+  assert.deepEqual(runRetire(f.ai, "E-10#1", "E-12", "x"), { code: 1, out: "✗ [CHECK_RULING] E-10#1 states D-176 r3: only a decision retires it (--by D-###)" });
+  assert.equal(f.stamps("CHECK_RETIRED").length, 0);
+  assert.deepEqual(runRetire(f.ai, "E-10#2", "E-12", "x"), { code: 0, out: "✓ E-10#2 retired by E-12" }, "no row names it");
+  assert.deepEqual(runRetire(f.ai, "E-10#1", "D-176", "x"), { code: 0, out: "✓ E-10#1 retired by D-176 — take it out of the row of D-176 r3 in .ai/RULINGS.md" });
+});

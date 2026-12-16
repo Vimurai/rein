@@ -107,6 +107,12 @@ rein recheck --retire E-476#3 --by D-181 --reason "lane-code.mjs moved to src/sh
 
 The retirement is listed in full in `REVIEWS.md`, where the reviewer reads it.
 
+**Only a decision retires a check that states a standing ruling.** When a row of `.ai/RULINGS.md`
+([Standing rulings](#standing-rulings)) names the check, its `[CHECK_BROKEN]` line ends with the
+ruling, and `--retire` by a task is refused with `[CHECK_RULING]`: bring the tree back to the
+ruling, or ask for a decision that ends it. A row that names a check which is not live is one
+`[CHECK_LINK]` line after the result; it changes neither the exit code nor the stamp.
+
 **The commands come from the ledger.** `rein recheck` runs them in your shell, at the trust level
 of the project's test suite. In a role pane, the role's sandbox bounds them; your own shell has
 none. In a project you do not trust, read `rein recheck --list` before the first run: it prints

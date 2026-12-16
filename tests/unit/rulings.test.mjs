@@ -99,6 +99,8 @@ test("each malformed row or Ends line is [RULINGS_INVALID] for build and check, 
     ["a rule too long", [row("D-1 r1", "é".repeat(RULE_MAX + 1))], `${at7}the rule is 301 characters, at most 300`],
     ["an escape sequence", [row("D-1 r1", "a\u001b[2Kb")], `${at7}the rule carries a control or format character`],
     ["a bidi override", [row("D-1 r1", "a‮b")], `${at7}the rule carries a control or format character`],
+    ...[0x61c, 0xad, 0x200b, 0xfe0f, 0x3164, 0xe0041, 0xe0100].map((c) => [`hidden U+${c.toString(16)}`,
+      [row("D-1 r1", `a${String.fromCodePoint(c)}b`)], `${at7}the rule carries a control or format character`]),
     ["a path not in code font", [row("D-1 r1", "r", "src/a.mjs")], `${at7}"src/a.mjs" is not a path in code font`],
     ...["/etc/passwd", "../x", "src/../x", "src/*.mjs", 'a"b', "a b", "src//a", "./a"].map((x) =>
       [`the path ${x}`, [row("D-1 r1", "r", `\`${x}\``)], `${at7}"\`${x}\`" is not a path in code font`]),

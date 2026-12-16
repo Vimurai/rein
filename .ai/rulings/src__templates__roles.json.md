@@ -9,4 +9,3 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-182 r3 — `test_engineer`, the headless `tester` role and `test-command.mjs` are cut; the stamp types `TESTS_PASS` and `TESTS_FAIL` stay readable (checks: E-489#1)
-- D-187 r4 — The default binding writes `"effort": "max"` for a claude Architect; the Engineer gets no key; there is no fallback in code (checks: E-497#7)

@@ -30,4 +30,3 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-180 r1 — `rein ci run` keeps `git worktree add`; no export is built
 - D-182 r6 — `rein pane` and the tmux layout stay as they are; the wake is the platform's `SendMessage`; nothing more is built on tmux
 - D-184 r4 — One door for tests: `rein ci run --only <name>` runs single suites or unit files, also on a dirty tree, and certifies nothing (checks: E-493#1, E-493#3)
-- D-187 r4 — The default binding writes `"effort": "max"` for a claude Architect; the Engineer gets no key; there is no fallback in code (checks: E-497#7)

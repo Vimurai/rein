@@ -7059,3 +7059,68 @@ Not run: the shell suites, `rein recheck`, `rein ci run`, any session for row C4
 None for the review record. r2: a round that is not wanted is not dispatched, and E-507 then cannot close. r4: change the rule of the registry entry. The blueprint edits revert with this commit.
 
 ---
+
+## D-193 — F-E507-5 does not gate the ruling-index branch and gets a task of its own; the Architect is launched at effort `high`, and a design turn runs at `max` through the blueprint skill
+
+**Date**: 2026-12-16
+
+**Task**: E-504 to E-507 (unchanged); E-508, E-509 (new)
+**Decision**: The branch `feat/e-504-507-ruling-index` stays at 7fc921d and goes to the operator's CI run. `rein init --check` is fixed for a linked `.claude` in a later task. The Architect's effort level is set by the kind of turn, with the platform's own switch: `high` at launch, `max` for the turn in which the blueprint skill runs.
+**Ends**: D-187 r4, D-187 r5
+
+### Why needed
+Two things arrived on 2026-12-16.
+- The Engineer's handoff of 14:34 UTC: the second security round of E-507 is `[SEC_CLEARED]` at d6966ab, and it found F-E507-5 and F-E507-4, both P3. The Engineer asks whether F-E507-5 gates the branch, because D-192 r2 says "`rein init --check` writes nothing, in every state of the link".
+- The operator reached the 5-hour usage limit with the Architect at effort `max` (D-192 r10), and asked whether the Architect can switch between `max` and `high` by itself, depending on the work.
+
+Read by the Architect: the handoff; the skill's frontmatter in `src/claude/skills/blueprint-writer/SKILL.md`; the rows and live checks that state D-187. Read on 2026-12-16 through the fetch agent: `model-config.md` and `skills.md` under `https://code.claude.com/docs/en/`. Both passages on effort came back as an extraction of a long page, so their wording is as the tool returned it. Not read: `_init_check`; the finding is taken from the round's record in `.ai/SECURITY.md`.
+
+### What the platform's pages say
+- The level of a session is set by `/effort`, the `/model` picker, the `--effort` flag, the variable `CLAUDE_CODE_EFFORT_LEVEL`, or the settings. The first that applies wins, in this order: the variable, a level picked in the session, the flag, the settings, the model's default.
+- A skill's frontmatter key `effort`: "Effort level for the rest of the current turn. Overrides the session effort level, but not the `CLAUDE_CODE_EFFORT_LEVEL` environment variable." Its values are `low`, `medium`, `high`, `xhigh` and `max`.
+- "Include `ultrathink` anywhere in your prompt to request deeper reasoning on that turn without changing your session effort setting."
+- No page names a way for the model to change the level of its own session, and the Architect has no tool that does it.
+- Not stated, and not observed in a session: whether the key takes hold when the model calls the skill, as it does when the user calls it.
+
+### Rulings: the finding
+1. **F-E507-5 does not gate the branch.** The flaw is on `main`: `_init_check` copies a linked `.claude` or `.claude/rules` into its scratch project as the link, and the scratch sync then writes into the link's target. The line that E-507 added writes nothing. D-192 r2's sentence is read as that line. As a statement about the whole command it is false in this one state, and the round was right to say so. The branch stays at 7fc921d, so every stamp stands. The operator's CI run and the escape-suite run can start.
+
+2. **It is fixed in E-509, Tier 3, together with F-E507-4.**
+   - `rein init --check` reads and writes nothing behind a link at `.claude` or `.claude/rules`. The scratch copy does not hold the link, and one line names the place that was not checked.
+   - `linkState` answers `foreign` when `.claude` is a link, also when the linked directory has no `rules/`. The module alone then makes nothing there, and `rein init --check` lists no link that `rein init` would not make.
+   - Why a task and not a residual: `--check` is the command an operator runs first in a project that is not trusted yet, and a link committed at `.claude` chooses where it writes.
+   - Why Tier 3: the install, and a write outside the project. One `security_engineer` round, scoped to the two findings.
+
+### Rulings: the effort level
+3. **The level follows the kind of turn, and the platform switches it.**
+   - The Architect is launched at `high`.
+   - The skill `blueprint-writer` carries `effort: max`. A turn that designs runs at `max` from the call of the skill on. The rulefile says that a design starts with the skill.
+   - Any other turn that needs `max` gets it from the operator: `ultrathink` in the prompt for one turn, or `/effort max` for the session.
+   - Rein builds nothing for this: two values and one line of a rulefile (D-182 r7). E-508 carries them.
+
+4. **This project, now.** `.ai/roles.json` says `"effort": "high"` with this decision. It takes effect at the next start of the Architect's pane. Until a version with E-508 is installed, the skill does not raise the level: a design turn before that needs the operator's `ultrathink` or `/effort max`.
+
+5. **What ends, and the checks.** D-187 r4 (the default binding writes `max`) and D-187 r5 (this project's Architect runs at `max`) end here, and their rows leave the index in this commit. E-497#7 and E-497#6 are retired by this decision: each stated `max`. E-497#6 was the only check that ran the launch line. E-508's Acceptance runs that line again with the new value, and the Architect links the recorded check at the review. D-187 r1 to r3 stand: the key, its closed set of values and the flag do not change.
+
+6. **Rows.** Written now: r4, for `.ai/roles.json`. The rows of r3 are about parts that E-508 builds, and the row of r2 about what E-509 builds; they come at the review after the close (D-191 r4).
+
+7. **D-171 r2 stands.** The model does not change, and a design turn keeps `max`: planning is not routed down. P-54 stays open for routing by tier and still waits for `/usage` numbers.
+
+8. **Order.** E-508 and E-509 share one branch from `main`, cut after the ruling-index branch is merged: one commit each, review at the tip, one security round for E-509, one pull request, and CI on the operator's word.
+
+### Alternatives considered
+1. **Fix F-E507-5 on this branch** — rejected: the flaw is older than the branch, and a source change moves the tip, so four tasks would need their review again.
+2. **Record F-E507-5 as a residual** — rejected in r2: a dry run must not write, least of all where a committed link points.
+3. **Keep `max` at launch and lower it by hand** — rejected: the cheap level must be the one that needs no hand. Most Architect turns are reviews and bookkeeping.
+4. **A second skill that only raises the level** — rejected: the scorecard counts skills, and `ultrathink` does the same for one turn.
+5. **Give the design to a subagent at `max`** — rejected: a subagent starts without the session's context, so the part that knows least would make the design.
+
+### Impact
+- Unlocks: the operator's CI run and escape-suite run on the ruling-index branch; E-508 and E-509 after its merge.
+- Cost: from the next start of the pane, Architect turns that are not designs run at `high`. Until E-508 is installed, a design turn is at `high` too unless the operator raises it.
+- Risk if wrong: the skill's key does not take hold when the Architect calls the skill. Then a design turn runs at `high`, and the operator raises it by hand as before E-508.
+
+### Rollback
+`"effort": "max"` back in `.ai/roles.json` and in the template, and the key out of the skill. A decision that does this writes the rows of D-187 r4 and r5 again. E-509 reverts with its commit.
+
+---

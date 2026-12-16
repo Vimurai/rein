@@ -165,8 +165,6 @@ in the same commit.
 | D-187 r1 | `roles.<role>.effort` is optional and works for any role; unset, the launch line has no `--effort` | `src/shared/provider-adapter.mjs`, `src/shared/resolve-launch.mjs` | — |
 | D-187 r2 | The value is one of five literal levels; anything else refuses the launch with `[ROLE_EFFORT_INVALID]`, exit 4, with no fallback | `src/shared/resolve-launch.mjs` | — |
 | D-187 r3 | The pair `--effort {effort}` is in the claude adapter's launch line and in `src/templates/providers.json`; an unset level drops the pair | `src/shared/provider-adapter.mjs`, `src/templates/providers.json` | — |
-| D-187 r4 | The default binding writes `"effort": "max"` for a claude Architect; the Engineer gets no key; there is no fallback in code | `src/templates/roles.json`, `src/bin/rein` | E-497#7 |
-| D-187 r5 | This project's Architect runs at effort `max` | `.ai/roles.json` | E-497#6 |
 | D-188 r2 | A check is never replaced: the live set keeps the first `CHECK` stamp per id; `add_stamp` refuses another text under a recorded id with `[CHECK_EXISTS]`; the same text is never recorded twice for a task | `src/shared/checks.mjs`, `src/shared/recheck.mjs`, `src/mcp/task-synchronizer-mcp/index.js` | — |
 | D-188 r5 | The evaluator records no check for a clause that names a commit or reads one run's record, and records a bound as a bound | `src/claude/agents/critic_acceptance.md` | — |
 | D-188 r6 | Two expect forms: `out<=<n>` and `out>=<n>` | `src/shared/checks.mjs`, `docs/gates-and-review.md` | E-500#9 |
@@ -186,3 +184,4 @@ in the same commit.
 | D-191 r3 | A row is written in the session that files the decision; a decision that ends a ruling names it on a line that starts with `**Ends**:`, removes the row in the same commit, and says for each check the row named whether it is retired by that decision or kept | `.ai/RULINGS.md`, `.ai/DECISIONS.md` | — |
 | D-191 r4 | A check joins a row at the Architect's review of the task that built the ruling, after the evaluator recorded it; a ruling about a part that is not built gets its row at that review | `.ai/RULINGS.md` | — |
 | D-191 r17 | The ledger's `project.focus` is a fixed pointer to `.ai/DIGEST.md`; no role updates it per task | — | — |
+| D-193 r4 | This project's Architect is launched at effort `high` | `.ai/roles.json` | — |

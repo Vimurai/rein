@@ -3046,6 +3046,34 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-16T11:33:06.245Z"
+    },
+    {
+      "id": "E-508",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Add the effort routing of D-193 r3: the Architect is launched at `high`, and a design turn runs at `max` through the blueprint skill. No code is built: two values and one line. (1) `src/claude/skills/blueprint-writer/SKILL.md`: the frontmatter gains the line `effort: max` (the platform applies it for the rest of the turn in which the skill runs). (2) The default Architect binding writes `\"effort\": \"high\"`: `src/templates/roles.json` and `_write_roles_json` in `src/bin/rein`, with the tests and the docs that name the default. (3) `src/templates/ARCHITECT.md` and `ARCHITECT.md`, §Bookkeeping: a design starts with the skill, which raises the turn to effort `max`. (4) CHANGELOG `[Unreleased]`. Nothing else changes: the key, its closed set of values and the `--effort` flag stay as D-187 r1 to r3 rule them, and no other skill, agent or role gets a level. First commit of a branch from `main` that also carries E-509, cut after the ruling-index branch is merged; review at the tip, no CI before the operator's signal. Acceptance: (a) `grep -c '^effort: max$' src/claude/skills/blueprint-writer/SKILL.md` prints 1; (b) `grep -c '\"effort\": \"high\"' src/templates/roles.json` prints 1; (c) `node src/shared/resolve-launch.mjs architect .ai | grep -x -A1 -- --effort | tail -1` prints `high`; (d) `grep -c 'effort' src/templates/ARCHITECT.md` prints at least 1; (e) `rein ci status <sha>` shows PASS.",
+      "created_at": "2026-12-16T14:40:40.242Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T14:40:40.247Z"
+    },
+    {
+      "id": "E-509",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Fix `rein init --check` and the ruling link for a linked `.claude` (F-E507-5 and F-E507-4 in `.ai/SECURITY.md`, \"E-507 round 2\"; D-193 r1 and r2). (1) `_init_check` in `src/bin/rein` reads and writes nothing behind a link: where `.claude` or `.claude/rules` of the project is a link, the scratch copy does not hold that link, the linked place is not synced by the check, and one line of the output names it as not checked. Today the scratch sync writes into the link's target. (2) `linkState` in `src/shared/rulings-link.mjs` answers `foreign` when `.claude` is a link, also when the linked directory has no `rules/`. The module run alone then makes nothing there, and `rein init --check` lists no link that `rein init` would not make. (3) One sentence in `docs/commands.md` on what `--check` does with a linked `.claude`. One `security_engineer` round, scoped to these two findings. Second commit of the branch of E-508. Acceptance: (a) four new suite cases exist and pass, E-509.01 to E-509.04: with `.claude` an absolute link to a directory that holds a `settings.json`, that file is byte-identical after `rein init --check` (.01); the same with `.claude/rules` linked (.02); with `.claude` linked to a directory without `rules/`, `node src/shared/rulings-link.mjs sync <root>` makes nothing there (.03); with a relative link at `.claude`, `rein init --check` prints no `link` line (.04); `cat tests/suites/*.sh | grep -c 'E-509\\.0[1-4]'` prints at least 4; (b) `rein ci status <sha>` shows PASS.",
+      "created_at": "2026-12-16T14:40:46.023Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-16T14:40:46.023Z"
     }
   ],
   "stamps": [
@@ -10746,6 +10774,24 @@
       "timestamp": "2026-12-16T14:33:46.892Z",
       "summary": "Round 2 at HEAD d6966ab (source tip 7fc921d), scope b0bef56 and 7fc921d: F-E507-1 fixed (rulings build/check/for, add_stamp, recheck); F-E507-3 fixed for sync/init/clean; the new init --check line writes nothing. Not gating: F-E507-4 (P3, latent module gap); F-E507-5 (P3, outside the scope, same on main): init --check itself writes rules and settings behind an absolute .claude link.",
       "sha": "d6966ab410460023c27d833f0eb29bae1d5350c1",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-497",
+      "timestamp": "2026-12-16T14:40:18.905Z",
+      "summary": "E-497#6 | D-193 | D-193 ends D-187 r5: this project's Architect is launched at high",
+      "sha": "1a3a8224aacf50988458b53cb9aa9319597cce36",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK_RETIRED",
+      "agent": "rein recheck",
+      "task_id": "E-497",
+      "timestamp": "2026-12-16T14:40:19.051Z",
+      "summary": "E-497#7 | D-193 | D-193 ends D-187 r4: the default binding will write high (E-508)",
+      "sha": "1a3a8224aacf50988458b53cb9aa9319597cce36",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

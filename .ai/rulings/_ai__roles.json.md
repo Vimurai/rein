@@ -10,4 +10,4 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 
 - D-171 r2 — Model routing by tier starts with Tier 1 only; Tier 3 and planning never route down; one failed acceptance on the cheaper model sends the task to the stronger one; a cost baseline comes first
 - D-182 r7 — Model routing is configuration (a `model` on a subagent, or the Agent tool's per-call model); no code task is written for it
-- D-187 r5 — This project's Architect runs at effort `max` (checks: E-497#6)
+- D-193 r4 — This project's Architect is launched at effort `high`

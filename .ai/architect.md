@@ -2,7 +2,7 @@
 
 > The top-level description of Rein as it is on `main` from v0.6.0. Decisions are in
 > `.ai/DECISIONS.md`; where this file and a decision differ, the decision wins.
-> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-192, 2026-12-16.
+> Owner: the Architect. Rewritten 2026-11-25 (P-53, D-170, D-174); updated to D-193, 2026-12-16.
 
 ## 1. What Rein is
 Rein adds four things to Claude Code that the platform does not have (D-170). Everything else
@@ -116,11 +116,12 @@ discovery (D-164 r6, D-168 r2). Review is checked at task close, not at commit.
 - **The ruling index** (D-191, D-192, `ruling-index.md`): the table exists (169 rows from D-159
   on). Built on a branch and accepted by the Architect at 7fc921d, not on `main` yet: the views
   by path and the reader (E-505), the check link in `rein recheck` (E-506), the delivery link
-  (E-507, Tier 3). E-507 waits for its second security round and for row C44 of the escape
-  suite. The rows of D-191 r5 to r9 and of D-192 are written after the close (D-192 r8).
+  (E-507, Tier 3). E-507 is `[SEC_CLEARED]` and waits for row C44 of the escape suite.
+  `rein init --check` with a linked `.claude` is fixed after it (E-509, D-193 r2). The rows of D-191 r5 to r9 and of D-192 are written after the close (D-192 r8).
 - **Open**: model routing (P-54) is configuration (D-182 r7) and waits for usage numbers; of
-  the 40 tasks built since E-458 one was Tier 1 (D-188 r10). The operator reports that the
-  5-hour limit is reached fast with the Architect at effort `max` (D-192 r10). rein-app is not ruled (D-182 r8).
+  the 40 tasks built since E-458 one was Tier 1 (D-188 r10). The Architect is launched
+  at effort `high`; a design turn gets `max` from the blueprint skill once E-508 is installed,
+  or from the operator (`ultrathink`, `/effort max`) (D-193 r3, r4). rein-app is not ruled (D-182 r8).
 
 ## 9. Blueprints
 All are in `.ai/blueprints/`. None is moved or deleted: decisions cite them by path, and git

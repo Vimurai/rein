@@ -1312,7 +1312,9 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
 - **Trust boundary**: links committed in a project's `.claude/` (it may be cloned from someone else) → `rein init --check`, which promises a dry run, in the operator's own shell. No sandbox bounds it there.
 - **F-E509-1 (P3)**: the `not checked` line prints `readlink .claude` raw. PoC: a target holding `\e]0;…\a\e[2K\r` sets the window title and overwrites the line with fake output. Mitigation: strip `\000-\037\177` before printing (as T-HITL-001 does).
 - **F-E509-2 (P3, the rest of F-E507-5)**: `cp -Rp` keeps links inside a real `.claude` (`settings.json`, `agents/`, `skills/`, files in `rules/`). The scratch sync writes `settings.json` through such a link and runs `rm` in `agents/`/`skills/` through it, when the target is absolute. PoC: the victim's `settings.json` was modified and its `_SKILLS_INDEX.md` was deleted. Mitigation: delete every link in the scratch `.claude` after the copy (or `cp -RLp`), and name them in the `not checked` line.
-- **Status**: open (E-509 SEC_BLOCKED, 2026-12-21).
+- **Closed (HEAD 035fdb8, 2026-12-21)**: F-E509-1 at ed86358, because the target is no longer printed. F-E509-2 at 035fdb8 (D-194 r3): every link in the scratch `.claude` is deleted before the scratch sync and is counted, not named. The real command, run against 12 hostile layouts, changed nothing behind any of them. D-194 r4: the output passes one C0/DEL filter.
+- **Residuals (P4, accepted pending the Architect)**: C1 controls (U+009B) pass the filter as ruled (R-E510-1). An LF in a file name yields extra lines, and each one is prefixed (R-E510-2).
+- **Status**: mitigated (E-509 and E-510 SEC_CLEARED at 035fdb8, 2026-12-21).
 
 ### T-SANDBOXPROFILE-001 — the operator's sandbox profile widens the Engineer's lane (security_engineer, E-487 review HEAD 1659cc2, 2026-11-28)
 - **Boundary:** `~/.rein/roles/<key>/sandbox.engineer.json`, written only by the operator; merged

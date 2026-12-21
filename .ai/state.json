@@ -10919,6 +10919,105 @@
       "summary": "[ACCEPT_PASS] E-507 at acac903 — 7 PASS, 0 FAIL, 2 UNVERIFIED ‖ 1 | PASS | (a) machine-local.list count: 1 ‖ 2 | PASS | (b) traversal-policy.test.mjs exit 0, 60 pass; E-507.R2b asserts both halves ‖ 3 | PASS | (c) handoff 2026-12-16 13:48 in .ai/COMM.md names the rein_sync, rein_clean, pre_commit_hook cases; all ✓ in the CI log of acac903 ‖ 4 | PASS | (d) C44 count in sandbox_escape_test.sh: 9 ‖ 5 | UNVERIFIED | (e) operator action: the escape suite ran in the operator's terminal, no log here; the draft handoff quotes C44 as ✓ ‖ 6 | UNVERIFIED | (e) operator action: the closing handoff that quotes the C44 line is not sent; only its draft was read ‖ 7 | PASS | (f) T-RULINGINDEX-001 count in THREAT_MODEL.md: 1 ‖ 8 | PASS | (f) rules/rulings count in docs/role-sandbox.md: 1 ‖ 9 | PASS | (g) `rein ci status acac903`: PASS, 3856 passed, 0 failed",
       "sha": "acac903930c8362b800c28bca694aaf5f8011e05",
       "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-21T10:16:26.570Z",
+      "summary": "[CHECKS_PASS] at ce24835 — 36 hold, 6 retired",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:29.094Z",
+      "summary": "[REVIEW_PASS] E-508 at ce24835 — 0 FAIL, 3 notes ‖ c551df9 builds items 1-4 of the task, no scope creep, no Architect-owned file written; acceptance a-d print 1/1/high/1, (e) waits for the operator's CI ‖ tests/suites/role_provisioning_test.sh:320-322 T-5b now asserts high (it is edited, not duplicated); suite PASS=120 FAIL=0 ‖ src/claude/skills/blueprint-writer/SKILL.md:8 effort: max is static data, checked only by the acceptance grep; whether it applies when the model calls the skill is the open risk D-193 names ‖ role_provisioning_test.sh (existing, not this diff) tries api.anthropic.com, which the sandbox denied; the verdict does not depend on it",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:51.116Z",
+      "summary": "E-508#1 | out=1 | grep -c '^effort: max$' src/claude/skills/blueprint-writer/SKILL.md",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:52.219Z",
+      "summary": "E-508#2 | out=1 | grep -c '\"effort\": \"high\"' src/templates/roles.json",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:53.420Z",
+      "summary": "E-508#3 | out=high | node src/shared/resolve-launch.mjs architect .ai | grep -x -A1 -- --effort | tail -1",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:54.325Z",
+      "summary": "E-508#4 | out>=1 | grep -c 'effort' src/templates/ARCHITECT.md",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-509",
+      "timestamp": "2026-12-21T10:17:56.095Z",
+      "summary": "[REVIEW_PASS] E-509 at ce24835 — 0 FAIL, 4 notes ‖ items 1-3 built per D-193 r1/r2; rein_sync_test.sh PASS=268 FAIL=0, E-509.01-.04 (+.01b/.02b) pass and each fails on pre-fix code ‖ src/bin/rein:2412 the not-checked note echoes readlink of an untrusted repo link raw to the terminal (control bytes unfiltered) ‖ src/bin/rein:2369 cp -Rp still copies other links inside .claude (settings.json, agents/, skills/) as links into scratch; outside D-193 scope, for the SEC round ‖ tests/suites/rein_sync_test.sh:948 _o captured in E-509.03 is unused ‖ tests/suites/rein_sync_test.sh:916 pre-existing E-507.08e rmdir prints 'Directory not empty' noise (not E-509)",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-508",
+      "timestamp": "2026-12-21T10:17:57.920Z",
+      "summary": "[ACCEPT_PASS] E-508 at ce24835 — 4 PASS, 0 FAIL, 1 UNVERIFIED ‖ 1 | PASS | grep -c '^effort: max$' src/claude/skills/blueprint-writer/SKILL.md printed 1 ‖ 2 | PASS | grep -c '\"effort\": \"high\"' src/templates/roles.json printed 1 ‖ 3 | PASS | node src/shared/resolve-launch.mjs architect .ai: line after --effort is high; pipeline printed high ‖ 4 | PASS | grep -c 'effort' src/templates/ARCHITECT.md printed 1 (at least 1 required) ‖ 5 | UNVERIFIED | no run recorded: rein ci status c551df9 and ce24835 both say no run",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-509",
+      "timestamp": "2026-12-21T10:18:49.153Z",
+      "summary": "E-509#5 | out>=4 | cat tests/suites/*.sh | grep -c 'E-509\\.0[1-4]'",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-509",
+      "timestamp": "2026-12-21T10:18:53.637Z",
+      "summary": "[ACCEPT_PASS] E-509 at ce24835 — 5 PASS, 0 FAIL, 1 UNVERIFIED ‖ 1 | PASS | bash tests/suites/rein_sync_test.sh exit 0, PASS=268 FAIL=0; E-509.01 and .01b pass (abs-linked .claude settings.json unchanged) ‖ 2 | PASS | same run: E-509.02 and .02b pass (.claude/rules linked, target tree unchanged, not checked line) ‖ 3 | PASS | same run: E-509.03 passes (rulings-link.mjs sync makes nothing in linked .claude without rules/) ‖ 4 | PASS | same run: E-509.04 passes (relative .claude link, --check prints no link line) ‖ 5 | PASS | cat tests/suites/*.sh | grep -c 'E-509\\.0[1-4]' printed 6 (>=4) ‖ 6 | UNVERIFIED | no run recorded: rein ci status ce24835 says no run for ce24835",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "SEC_BLOCKED",
+      "agent": "security_engineer",
+      "task_id": "E-509",
+      "timestamp": "2026-12-21T10:20:50.742Z",
+      "summary": "HEAD ce24835. D-193 r1 and r2 hold (linkState: 6 hostile layouts, all foreign). EXPLOITED F-E509-1 (P3): src/bin/rein:2412 prints readlink .claude raw, so ESC/OSC/CR spoof the output. Fix: tr -d '\\000-\\037\\177' plus a test. F-E509-2 (P3, predates the branch, outside r1, own task): cp -Rp keeps links inside .claude; the scratch sync writes settings.json and rm's in agents/ through them. No P0/P1.",
+      "sha": "ce248351f57adeb7ca86ce5d4bc1a34cefa7d269",
+      "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]
 }

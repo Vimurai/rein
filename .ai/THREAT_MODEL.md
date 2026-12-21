@@ -1278,6 +1278,36 @@ nested-C1 case in tests/suites/git_lane_test.sh E-471.3. Status: closed (securit
 - **Status**: open (E-479 SEC_BLOCKED, 2026-11-25).
 - **Re-probe (D-176 addendum 1 r15, HEAD a8e798d, 2026-11-26)**: F-E479-1 and F-E479-2 re-resist (fixes 4077fe2). The ESC and bidi forms are refused by `add_stamp`, and are left out of the live set when written through `insertStamp` or raw SQL. A `setsid` descendant can no longer hold a run past its limit or its cap. r16 (a8e798d): `add_stamp` refuses CHECKS_PASS, CHECKS_FAIL and CHECK_RETIRED with `[STAMP_RESERVED]`. **New residual (P3, not gating)**: after a run settles, a `setsid` descendant that holds no pipe (for example `setsid sleep 1e9`) keeps running. The group kill does not reach another session. This is availability only, since a command at this trust level could daemonise anyway. **Status**: F-E479-1/2 closed; E-479 SEC_CLEARED.
 
+### T-RULINGINDEX-001 — text from `.ai/` becomes instruction text in the sessions of a project (E-507, D-191, 2026-12-16)
+- **Trust boundary**: `.ai/RULINGS.md` (the Architect's) → `rein rulings build` → `.ai/rulings/*.md`
+  → the link `.claude/rules/rulings` → a session that opens a governed file, the evaluators' among
+  them. Only the operator's `rein sync` / `rein init` makes the link.
+- **Controls**: a closed grammar for ids, paths and checks, and no control, format or bidi character
+  in a rule (`[RULINGS_INVALID]`); the build writes only inside a real `.ai/rulings/` and through no
+  link; any file there that the index does not produce is `[RULINGS_STALE]`, replayed at every later
+  Tier 2/3 close; a diff that touches the index is `SOVEREIGNTY_VIOLATION`.
+- **Residual 1 (accepted, blueprint §Security)**: an Engineer session can write `.ai/`, so it can
+  edit the index, rebuild, and deliver its own line to the reviewer of its own task. The line is in
+  git and in the next `rein review`. Every Architect-owned file under `.ai/` has this residual.
+- **Residual 2 (accepted)**: a row can misstate the ruling it cites: only the decision's heading is
+  checked. The reviewer reads the cited ruling before it relies on a row.
+- **Residual 3 (accepted, D-192 r5; F-E507-2, P3)**: no index edit is needed. An untracked file in
+  `.ai/rulings/` is read through the link at once and is in no diff. `rein rulings check` reports it
+  at every later Tier 2/3 close, and the build of the Architect's handoff removes it. A file taken
+  away before the next close leaves no trace. An untracked `CLAUDE.md` in the Engineer's lane has
+  the same reach, so nothing is built for this.
+- **Edge of the character rule (D-192 r3)**: a blank character with a width (U+2800, U+00A0, U+3000
+  and the other space separators) and a private-use character pass, in a rule and in a check. A
+  reader sees the gap. No session was started, so none was shown to read text from one.
+- **PoC (E-507 round, HEAD f347777, F-E507-1, P2), closed at b0bef56**: a rule with a sentence in tag
+  characters (U+E0000 block) passed build and check, and the view and `rein rulings for` carried it
+  unseen. `UNSAFE_CHAR_RE` now goes by Unicode property. Re-probed at 7fc921d: `build`, `check`,
+  `for`, add_stamp and `rein recheck --retire` refuse it; a stored check that holds it is not replayed.
+- **Linked `.claude` (F-E507-3, P3), closed for the commands at 7fc921d**: `rein sync`, `init` and
+  `clean` neither make nor remove the ruling link behind a linked `.claude` or `.claude/rules`.
+  Latent gap in the module alone: F-E507-4 in SECURITY.md.
+- **Status**: mitigated (E-507 SEC_CLEARED at source tip 7fc921d, 2026-12-16); residuals 1 to 3 accepted.
+
 ### T-SANDBOXPROFILE-001 — the operator's sandbox profile widens the Engineer's lane (security_engineer, E-487 review HEAD 1659cc2, 2026-11-28)
 - **Boundary:** `~/.rein/roles/<key>/sandbox.engineer.json`, written only by the operator; merged
   into `settings.engineer.json` at every `rein pane engineer`.

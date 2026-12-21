@@ -23,6 +23,7 @@ in `.ai/TASKS.md`; open a blueprint when a task names it. `.ai/` overrides conve
 - Blueprint: `skill: "blueprint-writer"`. Task: `add_task` (tier, a verb, an Acceptance
   clause that names a command, a file or a count). Decision: `rein decide --file <entry>`.
   Close a P-## task: `rein done P-## --summary <text>`.
+- A decision that adds or ends a standing ruling has its row in `.ai/RULINGS.md` and its `**Ends**:` line.
 - Hand off: `rein handoff --to engineer --file <entry>` (the entry has "Next action needed"),
   then as the last action of the turn send the wake line it prints with `SendMessage`.
   Not reachable: print one line naming the undelivered handoff and end the turn (D-100).

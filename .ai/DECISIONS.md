@@ -6905,3 +6905,222 @@ Read by the Architect: the handoff; the diff f873800..9c861a5 outside `.ai/` (11
 A later decision can order r8 as a feature of its own; nothing here is in its way. The note in `.ai/DEVOPS.md` is one revert. `plans/ruling-census.md` can be deleted without effect on any command.
 
 ---
+
+## D-191 — The ruling index: one table of standing rulings in `.ai/RULINGS.md`, delivered by path through the platform's rule files and read by the reviewer; only a decision retires a check that states a ruling; two findings of the status check
+
+**Date**: 2026-12-16
+
+**Task**: P-58, P-59 (closed with this entry); E-504, E-505, E-506, E-507 (new)
+**Decision**: The standing rulings get one table, `.ai/RULINGS.md`, written by the Architect: one row per ruling, with the paths it governs and the checks that state it. Claude Code delivers it by path through rule files that a command generates, the `reviewer` reads it for the files of a diff, and `rein recheck` lets only a decision retire a check that a row names. The design is `.ai/blueprints/ruling-index.md`.
+
+### Why needed
+D-190 r10 ordered one design for two things: D-176 r9 (a session sees the rulings that matter for its files) and the record of D-176 r8 (which check observes which ruling). It named five questions that the blueprint answers before any task is registered, the first of them from the platform's documentation and not from memory. Two findings of the status check of 2026-12-16 are ruled here as well, because each is small.
+
+Read by the Architect: `plans/ruling-census.md`; D-176, D-188, D-189 and D-190 in full; the platform's pages `memory.md`, `claude-directory.md`, `context-window.md`, `sub-agents.md`, `hooks.md` and `plugins/components.md` under `https://code.claude.com/docs/en/`, through the fetch tool on 2026-12-16; `src/shared/role-settings.mjs`, `sync-manifest.mjs`, `review-checks.mjs`, `recheck.mjs`, `checks.mjs`, `cli-bookkeeping.mjs`, `fitness.mjs`, `machine-local.list`; `src/claude/agents/reviewer.md`; the header of `tests/suites/sandbox_escape_test.sh`; the net at `src/mcp/task-synchronizer-mcp/index.js:613`.
+Run: `rein recheck --list` (28 live checks), `rein doctor --fitness` (11 PASS, 1 FAIL on the Waiting row, 1 UNKNOWN), `get_ci_status` (PASS at 32bc072), `verify_markdown_sync` twice, two subagents that reported what entered their context, and a lint of the new table by a throwaway script.
+Not run: the test suites, `rein recheck` itself, and any session in the Engineer's pane.
+
+### What was observed
+- **The platform loads a rule file by path.** A file in `.claude/rules/` with a `paths:` list loads when a session reads, writes or edits a matching file, or views one with a single `cat` or `head`. The patterns are relative to the directory that holds `.claude`. The directory supports links. The blueprint quotes each page.
+- **In the Architect's pane** (Claude Code 2.1.348, started in `<project>/.ai`): the rule for `.ai/**` loaded on the first Read of a file under `.ai/`, in the session and in two fresh subagents. No rule loaded for a file outside the working directory, though rules for `src/**`, `tests/**` and `hooks/**` exist. A compound command, a pipeline and `git diff` loaded nothing. A subagent starts with CLAUDE.md and no path-scoped rule.
+- **Not documented and not observed**: from where the patterns of a linked rule are judged. Neither role can write `.claude/`, so this pane cannot try it.
+- **The boundary** (`role-settings.mjs`): the Engineer's sandbox write-denies `<project>/.claude`; the Architect's write list is `.ai/`, `plans/` and the git directory. The Engineer's file tool can already edit `.claude/rules/*.md` and anything under `.ai/`.
+- **The census as data**: 156 rows, 81 distinct paths, every path exists and is tracked. The heaviest file is `src/bin/rein` with 23 rulings. Nine rows have no path.
+- **`rein handoff`** commits the tracked `.ai/` paths that differ from HEAD. A new file does not ride.
+- **The stamp-count net**: every call of `verify_markdown_sync` answers "REVIEWS.md had 827 stamps but state has 846 to show — regenerated", and the regenerated file equals HEAD byte for byte. The view writes one line for all `CHECK` stamps of a task: 37 such stamps are 18 lines, and 846 − 827 = 19 is that difference. The record is complete. The alarm is always on, so it would hide a real drift.
+- **`project.focus`** in the ledger says "E-391 … tag v0.4.0", with tier 3. No command decides anything from it; `get_state` shows it to a session. The schema, the record store, the migration, the templates and tests carry the field.
+
+### Rulings: the design
+1. **The platform delivers; Rein keeps the record** (D-176 r5). Rein builds no delivery of its own: no hook, and nothing in the session brief (D-176 r2). What the platform lacks is the record of which rulings stand, for which files, and which check states one. That is the index, and only Rein has it (D-176 r3). The proof gets stronger in three places: the reviewer judges a diff against every standing ruling of its files; a broken check names its ruling and no task retires it; a ruling whose file is gone is reported by a check that every close replays.
+2. **The index is `.ai/RULINGS.md`.** One row per standing ruling: its id, the rule in one sentence of at most 300 characters, the paths it governs, the checks that state it. The Architect is its only writer. A row is a pointer: the text that binds stays under the cited heading of this file.
+3. **A row is written in the session that files the decision, and leaves with the decision that ends its ruling.** The ending decision names the ruling on a line that starts with the token `**Ends**:`, and removes the row in the same commit. For each check the row named it says one of two things: retired by that decision, or kept as an ordinary check of its task.
+4. **A check joins a row at the Architect's review** of the task that built the ruling, after the evaluator recorded it. The Architect writes no check (D-190 r8). A ruling about a part that is not built yet gets its row at that review as well: a row states a rule that is in force. A ruling older than D-159 gets a row when a task touches its files and the Architect finds that it stands, or by a later census.
+5. **The views are generated.** `rein rulings build` writes one rule file per path into `.ai/rulings/`. Nobody edits a view. Either role may run the build: what is on disk is proven by `rein rulings check`. E-505 carries that command in its Acceptance, so the evaluator records it and every later close replays it. The Architect's handoff runs the build.
+6. **The `reviewer` reads the standing rulings of the changed files** with `rein rulings for`. A diff that contradicts one is a FAIL, unless the task cites the decision that ends it. A row is data: the reviewer reads the cited ruling before it relies on the row.
+7. **Only a decision retires a check that a row names.** This is D-190 r9, enforced by `rein recheck`. A check that states its ruling wrongly leaves the row first, by the Architect's hand; after that a task retires it.
+8. **Delivery is one link that the operator's `rein sync` makes**: `.claude/rules/rulings` → `../../.ai/rulings`. Neither role can make or move it. It is machine-local. It serves the Engineer's pane for every file, and the Architect's pane for files under `.ai/` only; the Architect uses the reader.
+9. **Row C44 of the escape suite decides the route.** It observes in a real session, by the platform's `InstructionsLoaded` hook, that a view loads through the link, beside a control rule that is not linked. If C44 is FAIL, nothing is patched. The other route is that `rein sync` copies the views, and it comes to the Architect before it is built.
+10. **The first content** (P-59) is 169 rows: the 156 of the census, six of D-189, two of D-190 and five of this decision (r1 to r4, r17). 13 checks are linked, in 13 rows. Two links that the census names are not carried. E-489#2 is wider than D-182 r1: a mention of a cut name in a document breaks it while the ruling stands. E-490#1 records the cap of D-182 r5 as the value 60 (D-190 r12). Each is retired by the task that breaks it.
+
+### Rulings: the tasks
+11. **Tiers and lanes.**
+    - P-59, Architect, Tier 1: the table is a record in `.ai/`.
+    - E-505, Tier 2: the builder, the reader, the build in the Architect's handoff, the reviewer's step.
+    - E-506, Tier 2: the link in `rein recheck`. It refuses and prints more; it runs nothing new.
+    - E-507, Tier 3: the install, and a file of the Architect's lane becomes instruction text in the Engineer's session (D-190 r10). One `security_engineer` round with the five payloads of the blueprint's §Security.
+12. **Order of work.** One branch from `main` and one pull request, one commit per task in the order E-504, E-505, E-506, E-507, with review and acceptance once at the tip (D-174 r8). CI on the operator's word (D-170 r1). E-507 closes on the operator's run of the escape suite, as E-495 did. If C44 is FAIL, E-507's commit leaves the branch and the other three merge.
+13. **The scorecard gets its check** (D-190 r11). E-505's Acceptance carries one clause that runs `rein doctor --fitness --json` and prints the id of each row that is not PASS among the eight that read only the tree: `default_skills`, `mcp_servers`, `bookkeeping_calls`, `review_agent_runs`, `agents`, `hook_lines`, `command_text_lines`, `gate_test_share`. It prints nothing today, in under a second. The other five rows read the ledger, the install tree or this machine's branches, or are UNKNOWN. After the evaluator has recorded the clause, the Architect names it in the rows of D-169 r11, D-170 r15 and D-172 r16.
+14. **A slip of the Architect's in the registration, corrected here.** Four registrations were sent at once. Three were refused, two for a text over 2000 characters and one for its first word, and the fourth took the number E-504 that the plan had given to another task. No command changes the text of a task. E-504's sentence "Third commit of the branch of E-504, before E-506" is wrong: r12 gives the order. Its Acceptance is right as written.
+15. **Until the install.** The installed `rein` is 0.6.0. In this repository the Engineer and the evaluator therefore run `bash src/bin/rein rulings …`, the installed `reviewer` has no rulings step yet, and the Architect's handoff does not build. Until the operator installs a version that has E-505, the Architect runs `bash src/bin/rein rulings build` before a handoff that changed the index, and stages the new views by name.
+
+### Rulings: two findings of the status check
+16. **The stamp-count net is fixed** (E-504, Tier 2). It compares the view on disk with what the view writer would write now, and regenerates and reports only when they differ. Until that is installed, this one message in the answer of `verify_markdown_sync` is noise.
+17. **`project.focus` is a fixed pointer.** The field is not cut: five modules and their tests carry it for a line of text. The Architect set it once, with this decision, to "See .ai/DIGEST.md, section Current focus (generated from the open tasks)". No role updates it per task, and `current_tier` beside it is not maintained either.
+18. **Found, not ordered.** `.ai/RULES.md` of this repository differs from the shipped template: it says "triad" and carries the team contract of D-102. `rein init` writes the file only when it is missing. The Architect reads it against `team-collaboration.md` before changing it.
+19. **What is next.**
+    - **Engineer**: the branch of E-504 to E-507. Still owed from D-189 r7 and D-190 r13: `@dependabot recreate` on #82, and the report of the files it changes.
+    - **Architect**: the review of the branch; then the rows of r5 to r9 and the link of r13; P-54 when the `/usage` numbers exist.
+    - **Operator**: `/usage` in each pane before and after one Tier 2 task of this branch (D-188 r10); the CI signal; the escape-suite run for C44; after the next install, `rein sync` in a project that has an index; the seven local branches of the scorecard's Waiting row; v0.7.0 once #82 is settled (D-190 r13).
+
+### Alternatives considered
+1. **Put the rulings of a task's files into the session brief** — rejected: the platform already loads by path at the moment a file is opened (D-176 r2). The brief is capped at 2048 bytes and is the same for every file.
+2. **Write the views straight into `.claude/rules/`** — rejected: neither role's shell can write `.claude/`, by design. The Architect would need a write grant across the boundary.
+3. **`rein sync` copies the views, with no link** — not chosen first: a new row would wait for the operator's next sync, and the Engineer would build against the rulings of the last one. It is the fallback of r9.
+4. **One rule file for the whole table, loaded at session start** — rejected: about 32 KB in every session, against a budget of 4096 bytes (D-169 r11).
+5. **One view per ruling, with all its paths** — rejected: a session that opens `src/bin/rein` would load 23 files. By path it loads one, and one more for each parent directory that has rows.
+6. **Let the reviewer rely on what the platform loads into it** — rejected: `git diff` and a pipeline load nothing, and the reviewer reads mostly the diff. The reader gives it the rulings by the list of changed files.
+7. **Keep the census as the index** — rejected: its Command, Kind and Test columns are observations of one day, and its Paths cells carry notes. The index holds what stands, in a form a command reads.
+8. **Generate the table from this file** — rejected by D-190 r8: no parser of the decision record. Which ruling stands is a judgment, and the Architect makes it once per decision.
+
+### Impact
+- Closes P-58 and P-59. Unlocks E-504 to E-507. New files: `.ai/blueprints/ruling-index.md`, `.ai/RULINGS.md`.
+- Cost: one row per standing ruling with each decision, and one line when a ruling ends; about 90 generated files under `.ai/rulings/`; one recorded check that every Tier 2 and Tier 3 close replays.
+- A task that moves a file which a ruling governs cannot close until the Architect has changed the row. That is one round trip, and it is the point: a ruling does not lose its subject unseen.
+- Risk if wrong: a row misstates its ruling, and nothing checks that. The reviewer reads the ruling; the row cites it. The delivery adds text to the Engineer's context when a file is opened: the largest view today is 3547 characters, for `src/bin/rein`, and the views of its parent directories load with it.
+
+### Rollback
+Each task is one commit and reverts alone; the blueprint's §Rollback Plan gives the order. Removing the link `.claude/rules/rulings` stops the delivery at once and changes nothing else. `.ai/RULINGS.md` and the blueprint can stay as records that no command reads. A decision that orders the revert of E-505 retires the checks E-505 recorded, by name.
+
+---
+
+## D-192 — E-504 to E-507 as built: accepted at 7fc921d with no source change; the second security round for E-507 is ordered; one character rule for rule text and checks; `rein clean` takes the ruling link only when it is unused; a planted view is a recorded residual
+
+**Date**: 2026-12-16
+
+**Task**: E-504, E-505, E-506, E-507 (reviewed, not closed)
+**Decision**: The Architect read the branch `feat/e-504-507-ruling-index` at 7fc921d against `.ai/blueprints/ruling-index.md` and accepts it as built. No source change is ordered. E-507 gets its second `security_engineer` round, scoped to the two fix commits. The four points of the handoff of 2026-12-16 13:48 UTC are ruled, and the blueprint is corrected in the same commit.
+
+### Why needed
+The first security round of E-507 ended `[SEC_BLOCKED]` at f347777 on F-E507-1. The Engineer fixed the finding and stopped, because a second round needs the Architect (`lean-core.md`, D-164 r6). The handoff also brings a reading of the blueprint that differs from its text (`rein clean`), a finding that is not built (F-E507-2), a wrong sentence in the blueprint's §Security, and the report on the Dependabot pull request that D-189 r7 asked for.
+
+Read by the Architect: the handoff; `src/shared/rulings.mjs` and `src/shared/rulings-link.mjs` in full; the diff 670d041..7fc921d of `src/bin/rein`, `checks.mjs`, `cli-bookkeeping.mjs`, `recheck.mjs`, `review-checks.mjs`, `legacy-registry.mjs`, `rein-clean.mjs`, `record-store.mjs`, `task-synchronizer-mcp/index.js`, `reviewer.md`, both rulefiles and row C44 of the escape suite; `.ai/SECURITY.md` §"E-507 round"; T-RULINGINDEX-001; the stamps of the four tasks; the deny lists of `role-settings.mjs`.
+Run at 70e01bf: `bash src/bin/rein rulings check` (`[RULINGS_OK] 169 rows, 88 views`); `rulings for src/bin/rein` (24 rows) and `rulings for no/such/path` (0 rows); `node --test` on the unit files `rulings`, `recheck`, `record-store`, `bookkeeping-commands` and `traversal-policy` (150 pass, 0 fail); the scorecard clause of E-505 (prints nothing); `rein doctor --fitness` (11 PASS, 1 FAIL on the Waiting row, 1 UNKNOWN); `rein doctor` (it prints the `[RULINGS_LINK]` line, since this checkout has the index and no link); a probe of `UNSAFE_CHAR_RE` with 19 characters.
+Not run: the shell suites, `rein recheck`, `rein ci run`, any session for row C44. Not seen: GitHub, which this pane cannot reach.
+
+### Rulings
+1. **Accepted as built at 7fc921d.** The four tasks match the blueprint and D-191. Because no source change is ordered, the `[REVIEW_PASS]` stamps at 7fc921d stand. Still open: r2, the operator's CI run, the acceptance evaluator and row C44. Two things the build does that the blueprint did not say are ratified: `rein handoff` lists the changed `.ai/` paths with `--no-renames` (with rename detection a removed view beside a similar new one stayed out of the commit), and a build that throws inside the handoff is one `[RULINGS_FAILED]` note.
+
+2. **The second security round for E-507 is ordered.** One dispatch at the tip of the branch, ending with one stamp. Its scope is what changed after f347777, which is b0bef56 and 7fc921d, and nothing else.
+   - F-E507-1: no rule of the index and no `CHECK` summary carries text that a reader does not see. To observe on `rein rulings build`, `check` and `for`, and where a check is recorded.
+   - F-E507-3: with `.claude` or `.claude/rules` linked out of the project, `rein sync`, `rein init` and `rein clean` make and remove nothing behind the link.
+   - `rein init --check` gained a line at 7fc921d that no round has read: it writes nothing, in every state of the link.
+   - The round writes F-E507-2 into T-RULINGINDEX-001 as residual 3, as r5 rules it, and the edge of r3 beside it.
+   - A third round is not dispatched. A new gating finding comes to the Architect's pane by handoff (D-164 r6).
+
+3. **One character rule for rule text and for checks, by Unicode property.** `UNSAFE_CHAR_RE` refuses the classes Cc, Cf, Zl and Zp and every Default_Ignorable_Code_Point. It replaces the hand-written list of D-176 addendum 1 r18, which let tag characters and five other invisible characters pass. It is one constant, and it guards the rule cell of a row and the summary of a `CHECK` stamp. A check whose command holds such a character, for example an emoji with U+FE0F, is refused when it is recorded; no stored check holds one. Observed by the Architect: the six characters of the finding and U+FE0F, U+3164, U+034F, ESC, U+202E and U+2028 are refused; no row of the index is.
+   - **The edge, recorded.** A blank character that has a width (U+2800, U+00A0, U+3000) and a private-use character pass. A reader sees the gap, and neither spells a sentence. This is not a finding of the round, unless the round shows a session reading text from one.
+
+4. **`rein clean` takes the link only when it is unused.** Unused means: it is the link Rein makes, and the project has no `.ai/RULINGS.md`. The blueprint's "`rein clean` removes it" was too short. A link in use would be a finding in every `rein doctor`, and the next `rein sync` would make it again. As built: the registry entry `unused-rulings-link` of kind `link` with the rule `unused-link`. The link is moved to the trash and its target is never touched. An entry of that name with another target is the operator's.
+
+5. **F-E507-2 is a residual, and nothing is built for it.** An untracked file in `.ai/rulings/` is read through the link at once and is in no diff. Two things stand against it. `rein rulings check` reports any file the index does not produce, and E-505 records that command, so every later Tier 2 and Tier 3 close replays it. The Architect's handoff runs the build, which removes the file. A file that is taken away before the next close leaves no trace. The reviewer's step does not gain `rein rulings check`, for three reasons:
+   - the reader the reviewer relies on, `rein rulings for`, reads the index and no view;
+   - the Engineer's session has the same reach through an untracked `CLAUDE.md` in any directory of its lane, and no check reads that file, so the extra command would close one of two doors;
+   - a stamp is as independent as the session that dispatches its agent (D-159 addendum 2 r7), and that trust is not changed here.
+
+6. **Who can write `.claude/`: the blueprint's sentence is corrected.** The Engineer's Bash cannot write `<project>/.claude`, because the sandbox denies it. Of its file tool, the generated settings refuse only `.claude/settings.json` and `.claude/settings.local.json`. The sentence "the Engineer can already edit `.claude/rules/*.md`", in the blueprint and under "What was observed" in D-191, was read from those settings and never tried in a session: whether the platform itself asks before a file tool writes under `.claude/` is not known. The conclusion stands on the ground the security engineer named: a `CLAUDE.md` at the root or in a directory of the Engineer's lane reaches the same sessions with the same weight.
+
+7. **The notes of the review.**
+   - `rulings.mjs` is 240 lines against a target of 200, and the link is a second module of 86. Accepted: the number was a target, and nothing in either module is outside the blueprint.
+   - `rein recheck --json` carries no ruling and no line about the index, like `--list`. That is the rule from now on. The DONE gate reads the stamp, and the stamp is unchanged.
+   - Where `.claude/rules` is itself a link, `rein sync` and `rein doctor` name the entry `.claude/rules/rulings` and not the linked directory. Not fixed: on the operator's machines `.claude/rules` is the directory that `rein sync` fills. It stays a note.
+   - The call of the doctor line in `src/bin/rein` has no test of its own; its helper has. Accepted. The Architect saw the line in `rein doctor` on this checkout.
+   - The ENGINEER.md line reads "`.claude/rules/` and standing rulings load by file. Against one: stop, ask the Architect." Ratified at 2044 of 2048 bytes. "Ask" means a handoff, and each view says so in full.
+   - `rein init --check` lists the link only when `rein init` would make or remove it. Ratified.
+
+8. **No row is written with this entry.** r3, r4 and the second note of r7 are standing rules, and each is about a part whose task is not closed. D-191 r4 gives such a ruling its row at the review that follows the close. That review changes the index once and writes:
+   - the rows of D-191 r5 to r9, and the rows of r3, r4 and r7 of this entry;
+   - the link of E-505's `rein rulings check` clause to D-191 r5;
+   - the link of the scorecard clause to D-169 r11, D-170 r15 and D-172 r16 (D-191 r13).
+   If C44 is FAIL, the rows of D-191 r8 and r9 and of r4 are not written. This entry ends no ruling: D-176 addendum 1 r18 still holds, and r3 refuses more than it did.
+
+9. **The Dependabot pull request** (D-189 r7). Reported by the Engineer, not seen by the Architect: #82 was closed by Dependabot and superseded by #86, so no `recreate` comment was needed. #86 changes the six workflow files and `src/templates/ci/pins/actions.yml`, and `ci.yml` and the table get the same `actions/setup-node` line. That is D-189 r6 at work on a real pull request, and D-189 r7 is done. One job of #86 is CANCELLED (`macos-latest, node 22, 1/4`), so it is not green. The Engineer re-runs that one job: the pull request's own run is what D-188 r9 waits for, and a cancelled job is not a result. On green, D-188 r9 applies as written. A second cancel or a failure comes to the Architect.
+
+10. **The effort level stays the operator's order** (D-187 r5). During this review the operator wrote that the 5-hour limit was reached, and that it is reached fast at `max`. That is the first observation for P-54; it is not a number yet. The Architect changes nothing, because the operator ordered the level on 2026-12-14.
+    - Recommended: `high` as this project's level for the Architect, and `max` set with `/effort` in the pane for a design session. A review like this one does not need `max`.
+    - On the operator's word the Architect files the decision that ends D-187 r5, takes its row out of the index, retires E-497#6 by that decision and sets the key in `.ai/roles.json`. It takes effect at the next start of the pane.
+
+11. **What is next.**
+    - **Engineer**: the round of r2. Then, on the operator's signal, `rein ci run` at the tip and the acceptance evaluator for the four tasks. E-504, E-505 and E-506 close on `[ACCEPT_PASS]`. E-507 closes after the operator's escape-suite run shows C44 as PASS or FAIL (D-191 r12). If C44 is FAIL, f347777 and 7fc921d are reverted on the branch and b0bef56 stays: the character rule guards the index on either route. #86 as in r9.
+    - **Operator**: after the round of r2, the CI signal and one run of the escape suite on the final tip. `/usage` in each pane for P-54. The word on r10.
+    - **Architect**: after the close, the rows of r8. The other route, if C44 is FAIL (D-191 r9). P-54.
+
+### Alternatives considered
+1. **Build the reviewer's `rein rulings check`**, the security engineer's option for F-E507-2 — rejected in r5.
+2. **Fix the message for a linked `.claude/rules` now** — rejected: a source change after the review moves the tip, and all four tasks would need their review again, for a wording in a setup the operator does not have.
+3. **Write the rows of D-191 r5 to r9 now** — rejected: D-191 r4 puts them after the close, when the checks they name are recorded, and the rows of r8 and r9 depend on C44.
+4. **Lower the Architect's effort level now** — rejected: it is the operator's order (D-187), and ending it is a decision of its own.
+
+### Impact
+- Unlocks: the second security round; after it the operator's CI run and escape-suite run.
+- The blueprint `ruling-index.md` is corrected in this commit; its header names the points.
+- Risk if wrong: r5 leaves a planted view unseen between two closes. That is reach the Engineer's session already has, and the replayed check bounds how long such a file can stay.
+
+### Rollback
+None for the review record. r2: a round that is not wanted is not dispatched, and E-507 then cannot close. r4: change the rule of the registry entry. The blueprint edits revert with this commit.
+
+---
+
+## D-193 — F-E507-5 does not gate the ruling-index branch and gets a task of its own; the Architect is launched at effort `high`, and a design turn runs at `max` through the blueprint skill
+
+**Date**: 2026-12-16
+
+**Task**: E-504 to E-507 (unchanged); E-508, E-509 (new)
+**Decision**: The branch `feat/e-504-507-ruling-index` stays at 7fc921d and goes to the operator's CI run. `rein init --check` is fixed for a linked `.claude` in a later task. The Architect's effort level is set by the kind of turn, with the platform's own switch: `high` at launch, `max` for the turn in which the blueprint skill runs.
+**Ends**: D-187 r4, D-187 r5
+
+### Why needed
+Two things arrived on 2026-12-16.
+- The Engineer's handoff of 14:34 UTC: the second security round of E-507 is `[SEC_CLEARED]` at d6966ab, and it found F-E507-5 and F-E507-4, both P3. The Engineer asks whether F-E507-5 gates the branch, because D-192 r2 says "`rein init --check` writes nothing, in every state of the link".
+- The operator reached the 5-hour usage limit with the Architect at effort `max` (D-192 r10), and asked whether the Architect can switch between `max` and `high` by itself, depending on the work.
+
+Read by the Architect: the handoff; the skill's frontmatter in `src/claude/skills/blueprint-writer/SKILL.md`; the rows and live checks that state D-187. Read on 2026-12-16 through the fetch agent: `model-config.md` and `skills.md` under `https://code.claude.com/docs/en/`. Both passages on effort came back as an extraction of a long page, so their wording is as the tool returned it. Not read: `_init_check`; the finding is taken from the round's record in `.ai/SECURITY.md`.
+
+### What the platform's pages say
+- The level of a session is set by `/effort`, the `/model` picker, the `--effort` flag, the variable `CLAUDE_CODE_EFFORT_LEVEL`, or the settings. The first that applies wins, in this order: the variable, a level picked in the session, the flag, the settings, the model's default.
+- A skill's frontmatter key `effort`: "Effort level for the rest of the current turn. Overrides the session effort level, but not the `CLAUDE_CODE_EFFORT_LEVEL` environment variable." Its values are `low`, `medium`, `high`, `xhigh` and `max`.
+- "Include `ultrathink` anywhere in your prompt to request deeper reasoning on that turn without changing your session effort setting."
+- No page names a way for the model to change the level of its own session, and the Architect has no tool that does it.
+- Not stated, and not observed in a session: whether the key takes hold when the model calls the skill, as it does when the user calls it.
+
+### Rulings: the finding
+1. **F-E507-5 does not gate the branch.** The flaw is on `main`: `_init_check` copies a linked `.claude` or `.claude/rules` into its scratch project as the link, and the scratch sync then writes into the link's target. The line that E-507 added writes nothing. D-192 r2's sentence is read as that line. As a statement about the whole command it is false in this one state, and the round was right to say so. The branch stays at 7fc921d, so every stamp stands. The operator's CI run and the escape-suite run can start.
+
+2. **It is fixed in E-509, Tier 3, together with F-E507-4.**
+   - `rein init --check` reads and writes nothing behind a link at `.claude` or `.claude/rules`. The scratch copy does not hold the link, and one line names the place that was not checked.
+   - `linkState` answers `foreign` when `.claude` is a link, also when the linked directory has no `rules/`. The module alone then makes nothing there, and `rein init --check` lists no link that `rein init` would not make.
+   - Why a task and not a residual: `--check` is the command an operator runs first in a project that is not trusted yet, and a link committed at `.claude` chooses where it writes.
+   - Why Tier 3: the install, and a write outside the project. One `security_engineer` round, scoped to the two findings.
+
+### Rulings: the effort level
+3. **The level follows the kind of turn, and the platform switches it.**
+   - The Architect is launched at `high`.
+   - The skill `blueprint-writer` carries `effort: max`. A turn that designs runs at `max` from the call of the skill on. The rulefile says that a design starts with the skill.
+   - Any other turn that needs `max` gets it from the operator: `ultrathink` in the prompt for one turn, or `/effort max` for the session.
+   - Rein builds nothing for this: two values and one line of a rulefile (D-182 r7). E-508 carries them.
+
+4. **This project, now.** `.ai/roles.json` says `"effort": "high"` with this decision. It takes effect at the next start of the Architect's pane. Until a version with E-508 is installed, the skill does not raise the level: a design turn before that needs the operator's `ultrathink` or `/effort max`.
+
+5. **What ends, and the checks.** D-187 r4 (the default binding writes `max`) and D-187 r5 (this project's Architect runs at `max`) end here, and their rows leave the index in this commit. E-497#7 and E-497#6 are retired by this decision: each stated `max`. E-497#6 was the only check that ran the launch line. E-508's Acceptance runs that line again with the new value, and the Architect links the recorded check at the review. D-187 r1 to r3 stand: the key, its closed set of values and the flag do not change.
+
+6. **Rows.** Written now: r4, for `.ai/roles.json`. The rows of r3 are about parts that E-508 builds, and the row of r2 about what E-509 builds; they come at the review after the close (D-191 r4).
+
+7. **D-171 r2 stands.** The model does not change, and a design turn keeps `max`: planning is not routed down. P-54 stays open for routing by tier and still waits for `/usage` numbers.
+
+8. **Order.** E-508 and E-509 share one branch from `main`, cut after the ruling-index branch is merged: one commit each, review at the tip, one security round for E-509, one pull request, and CI on the operator's word.
+
+### Alternatives considered
+1. **Fix F-E507-5 on this branch** — rejected: the flaw is older than the branch, and a source change moves the tip, so four tasks would need their review again.
+2. **Record F-E507-5 as a residual** — rejected in r2: a dry run must not write, least of all where a committed link points.
+3. **Keep `max` at launch and lower it by hand** — rejected: the cheap level must be the one that needs no hand. Most Architect turns are reviews and bookkeeping.
+4. **A second skill that only raises the level** — rejected: the scorecard counts skills, and `ultrathink` does the same for one turn.
+5. **Give the design to a subagent at `max`** — rejected: a subagent starts without the session's context, so the part that knows least would make the design.
+
+### Impact
+- Unlocks: the operator's CI run and escape-suite run on the ruling-index branch; E-508 and E-509 after its merge.
+- Cost: from the next start of the pane, Architect turns that are not designs run at `high`. Until E-508 is installed, a design turn is at `high` too unless the operator raises it.
+- Risk if wrong: the skill's key does not take hold when the Architect calls the skill. Then a design turn runs at `high`, and the operator raises it by hand as before E-508.
+
+### Rollback
+`"effort": "max"` back in `.ai/roles.json` and in the template, and the key out of the skill. A decision that does this writes the rows of D-187 r4 and r5 again. E-509 reverts with its commit.
+
+---

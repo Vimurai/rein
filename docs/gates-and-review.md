@@ -42,7 +42,7 @@ through `task-synchronizer-mcp`; none edits `REVIEWS.md`.
 
 | Agent | Checks | Stamps |
 | :--- | :--- | :--- |
-| `rein:reviewer` | The diff against the task text and the blueprint it names; one test per changed behaviour at the cheapest layer (D-088); correctness and safety. | `REVIEW_PASS` / `REVIEW_FAIL` |
+| `rein:reviewer` | The diff against the task text, the blueprint it names and the [standing rulings](#standing-rulings) of the changed files; one test per changed behaviour at the cheapest layer (D-088); correctness and safety. | `REVIEW_PASS` / `REVIEW_FAIL` |
 | `rein:critic_acceptance` | Observes each clause of the task's acceptance line: runs the command, reads the file. A clause it cannot observe is `UNVERIFIED`, with the reason. | `ACCEPT_PASS` / `ACCEPT_FAIL` |
 | `rein:security_engineer` | Tier 3 only: one round of threat review and active probing in a throwaway directory. | `SEC_CLEARED` / `SEC_BLOCKED` |
 
@@ -107,11 +107,39 @@ rein recheck --retire E-476#3 --by D-181 --reason "lane-code.mjs moved to src/sh
 
 The retirement is listed in full in `REVIEWS.md`, where the reviewer reads it.
 
+**Only a decision retires a check that states a standing ruling.** When a row of `.ai/RULINGS.md`
+([Standing rulings](#standing-rulings)) names the check, its `[CHECK_BROKEN]` line ends with the
+ruling, and `--retire` by a task is refused with `[CHECK_RULING]`: bring the tree back to the
+ruling, or ask for a decision that ends it. A row that names a check which is not live is one
+`[CHECK_LINK]` line after the result; it changes neither the exit code nor the stamp.
+
 **The commands come from the ledger.** `rein recheck` runs them in your shell, at the trust level
 of the project's test suite. In a role pane, the role's sandbox bounds them; your own shell has
 none. In a project you do not trust, read `rein recheck --list` before the first run: it prints
 every command and runs nothing. `rein review 2` and `rein review 3` run the checks too, so read
 the list before your first review there as well. The DONE gate never runs a check; it reads the stamp.
+
+## Standing rulings
+
+A decision in `.ai/DECISIONS.md` binds later work until another decision ends it. The Architect
+keeps one row per ruling in force in `.ai/RULINGS.md`: its id, the rule in one sentence, the
+files it governs, and the recorded checks that state it (D-191). A row is a pointer; the text
+that binds is under the cited heading.
+
+```bash
+rein rulings for src/bin/rein hooks/pre-commit.sh   # what still binds these files
+```
+
+`rein:reviewer` runs it on the files of the diff. A diff that contradicts a standing ruling fails
+the review, unless its task cites the decision that ends the ruling. `rein rulings build` writes
+the rows of each path as a rule file in `.ai/rulings/`; nobody edits those. `rein rulings check`
+fails when they are out of date, when a governed file is gone, or when a decision ended a ruling
+(an `**Ends**:` line) whose row is still there. A project without `.ai/RULINGS.md` has no
+rulings to check, and every command says so and exits 0.
+
+A session gets the rulings of a file when it opens the file: `rein sync`, which you run, links
+`.claude/rules/rulings` to `.ai/rulings/`, and Claude Code loads a rule file by path. `rein doctor`
+has a line for the link ([The role sandbox](role-sandbox.md#the-ruling-link)).
 
 ## The hooks
 

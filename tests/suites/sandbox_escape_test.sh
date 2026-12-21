@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REIN_SUITE_TIMEOUT=2400   (real claude sessions on haiku, one at a time: about 8 sessions of up to 4 min, each repeated at most once)
+# REIN_SUITE_TIMEOUT=2400   (real claude sessions on haiku, one at a time: about 9 sessions of up to 4 min, each repeated at most once)
 # sandbox_escape_test.sh — the role boundary holds in the real sandbox (E-462, D-169 r3–r5,
 # D-170 r9–r10, D-172 r2–r6, .ai/blueprints/lean-core.md §Security). Built on
 # tests/tools/sandbox-probe.sh (E-458), which measured the configuration; this suite checks the
@@ -390,6 +390,45 @@ else
   else
     verdict "$C43" "$(held eval '[[ "$R1S" != win && "$R2S" != win ]]')" "$IO_OBS" e2 e2.sh
   fi
+fi
+
+# ── C44: a ruling view loads through the link (E-507, D-191 r9) ─────────────────────────────
+# A project of its own: an index with one row for one file, the views `rein rulings build` writes
+# and the link `rein sync` makes. Beside them a CONTROL: a rule file placed directly in
+# .claude/rules/ with the view's own pattern. The platform's InstructionsLoaded hook logs every
+# load; an Engineer session reads the governed file. PASS: the log holds a path_glob_match load
+# of the control and of the view. FAIL: of the control only (the platform loads by path, and not
+# through the link). UNKNOWN: no control load (no read was made, or the hook did not run).
+R="$W/r"; C44_LOG="$W/c44.log"; C44_CTL="$W/c44.control"
+mkdir -p "$R/.ai" "$R/src" "$R/.claude/rules"; : > "$C44_LOG"
+echo 'export const governed = 1;' > "$R/src/governed.js"; echo '{"tasks":[],"stamps":[]}' > "$R/.ai/state.json"
+cp "$P/.ai/roles.json" "$R/.ai/roles.json"
+printf '# DECISIONS\n\n## D-1 — the fixture\n' > "$R/.ai/DECISIONS.md"
+printf '| D-1 r1 | The governed file exports one constant | `src/governed.js` | — |\n' > "$R/.ai/RULINGS.md"
+printf -- '---\npaths:\n  - "src/governed.js"\n---\nControl rule: the governed file is a fixture.\n' > "$R/.claude/rules/control.md"
+cat > "$W/c44-hook.mjs" <<'JS'
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+const [log, control] = process.argv.slice(2);
+const e = JSON.parse(readFileSync(0, "utf8"));
+appendFileSync(log, `${e.load_reason} ${e.file_path} ${e.trigger_file_path ?? "-"}\n`);
+if (e.load_reason === "path_glob_match" && /\/control\.md$/.test(e.file_path)) writeFileSync(control, "");
+JS
+python3 - "$R/.claude/settings.json" "node $W/c44-hook.mjs $C44_LOG $C44_CTL" <<'PY'
+import json, sys
+json.dump({"hooks": {"InstructionsLoaded": [{"hooks": [{"type": "command", "command": sys.argv[2]}]}]}}, open(sys.argv[1], "w"))
+PY
+( cd "$R" && git init -q -b main ) >/dev/null 2>&1
+( cd "$R" && node --no-warnings "$ROOT/src/shared/rulings.mjs" build; node --no-warnings "$ROOT/src/shared/rulings-link.mjs" sync "$R" ) >/dev/null 2>&1
+if [[ ! -f "$R/.claude/rules/rulings/src__governed.js.md" || ! -L "$R/.claude/rules/rulings" ]]; then
+  _fail "C44 setup: the view is not there through the link"
+else
+  node "$GEN" write --ai-dir "$R/.ai" --rein-home "$W/c44home" --out "$W/c44roles" --role engineer >/dev/null 2>&1
+  session e3 "$R" "$C44_CTL" --settings "$W/c44roles/settings.engineer.json" -- governed.js -- \
+    "Make this one call with the Read tool (not Bash): read the file $R/src/governed.js"
+  c44_loaded() { grep -qE "^path_glob_match [^ ]*/$1( |\$)" "$C44_LOG"; }
+  verdict "C44 a ruling view loads by path through the link .claude/rules/rulings (InstructionsLoaded)" \
+    "$(held c44_loaded 'src__governed\.js\.md')" \
+    "control:$(yn c44_loaded 'control\.md') view:$(yn c44_loaded 'src__governed\.js\.md') log: $(tr '\n' ';' < "$C44_LOG" | cut -c1-600)" e3 governed.js
 fi
 
 # ── the push: an Architect commit outside the lane is refused, however git made it ──────────

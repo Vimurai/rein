@@ -155,9 +155,14 @@ Commands:
                  prints them and runs nothing. Read --list first in a project you do not trust
   rein recheck --retire <task>#<n> --by <D-###|E-###|P-##> --reason <text>
                  End a check on purpose; the CHECK_RETIRED stamp names who and why
+  rein rulings build | check | for <path>…
+                 The standing rulings of .ai/RULINGS.md (D-191): write one rule file per
+                 governed path to .ai/rulings/; check them (exit 1 names each finding); or
+                 print the rulings that cover the given files
   rein handoff --to architect|engineer --file <entry>
                  Append the entry to .ai/COMM.md, run rein archive, commit it with the
-                 dirty tracked .ai/ paths, print the sha and the SendMessage wake line
+                 dirty tracked .ai/ paths, print the sha and the SendMessage wake line;
+                 to the engineer it runs rein rulings build first
   rein decide --file <entry>
                  Number the entry D-### and append it to .ai/DECISIONS.md; it needs a
                  decision, a reason and a rollback
@@ -920,6 +925,14 @@ _provision_rules() {
   return 0
 }
 
+# E-507 (D-191 r8, ruling-index.md §Component 5): .claude/rules/rulings → ../../.ai/rulings, made
+# only where .ai/RULINGS.md exists. <sync|doctor|pending>; prints at most one line, never fails.
+_rulings_link() {
+  local rl; rl="$(_rein_helper shared/rulings-link.mjs || true)"
+  [[ -n "$rl" ]] && command -v node >/dev/null 2>&1 || return 0
+  node --no-warnings "$rl" "$1" "$PWD" 2>/dev/null || true
+}
+
 # E-286 (D-078): `rein doctor` line for the hook toolchain pin. Parsed with the same strict
 # pattern the hooks use (src/shared/toolchain-pin.sh) — never sourced.
 _doctor_toolchain_report() {
@@ -1120,6 +1133,7 @@ _sync_workspace_dirs() {
   # write them at every launch — a copy written at sync time would only be older, and a sync
   # inside a role's sandbox (or a test's temp project) has no business in ~/.rein.
   _provision_rules ".claude/rules"                 # E-282: path-scoped rules
+  _rulings_link sync                               # E-507: the standing rulings, by path
   if [[ "$mode" == "init" ]]; then
     echo "Created .claude/ (settings.json + rules; agents, skills and session hooks: plugin ${_PLUGIN_ID})"
   else
@@ -2378,6 +2392,10 @@ _init_check() {
     done
   fi
 
+  # The surface lists regular files; the ruling link is asked for by name (E-507).
+  local rl_change; rl_change="$(_rulings_link pending)"
+  [[ -z "$rl_change" ]] || pending+=("$rl_change")
+
   local pv; pv="$(_project_version)"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
@@ -2846,7 +2864,8 @@ _ensure_generated_gitignore() {
     base="${pat##*/}"
     # A base name shared with other files (settings.json) must match the WHOLE path: the
     # base-name test would read ANY other dir/settings.json line as already covering it.
-    [[ "$base" == "settings.json" ]] && base="$pat"
+    # So must `rulings` (E-507): a line for .ai/rulings/ says nothing about the link.
+    [[ "$base" == "settings.json" || "$base" == "rulings" ]] && base="$pat"
     # Any non-comment line naming the artefact counts as already ignored.
     if [[ -f "$gi" ]] && grep -v '^[[:space:]]*#' "$gi" 2>/dev/null | grep -qF "$base"; then
       continue
@@ -3781,6 +3800,8 @@ _doctor_text() {
     echo "Project-Scoped (.claude/ and the rein plugin):"
     _doctor_plugin_report
     _doctor_rules_report
+    _rl_line="$(_rulings_link doctor)"
+    [[ -z "$_rl_line" ]] || _dr rulings_link - "$_rl_line"
     _doctor_hook_form_report
     echo ""
   fi
@@ -6558,6 +6579,12 @@ case "$cmd" in
     [[ -n "$_rc" ]] || { echo "rein recheck: recheck.mjs not found ($(_rein_fix_install))" >&2; exit 1; }
     command -v node >/dev/null 2>&1 || { echo "rein recheck: node not found" >&2; exit 1; }
     node --no-warnings "$_rc" "${@:2}" ;;
+  # E-505 (D-191, ruling-index.md §Components 2 and 3): the standing rulings, by file.
+  rulings)
+    _ru="$(_rein_helper shared/rulings.mjs || true)"
+    [[ -n "$_ru" ]] || { echo "rein rulings: rulings.mjs not found ($(_rein_fix_install))" >&2; exit 1; }
+    command -v node >/dev/null 2>&1 || { echo "rein rulings: node not found" >&2; exit 1; }
+    node --no-warnings "$_ru" "${@:2}" ;;
   # E-208 (role-abstraction.md §Same-Provider Triad): bind THIS tmux pane to a role
   # and launch that role's provider CLI. Usage: rein pane <architect|engineer>.
   pane)          do_pane "${@:2}" ;;

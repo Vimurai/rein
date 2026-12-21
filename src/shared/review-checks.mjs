@@ -98,7 +98,7 @@ export function reviewChecks(diff, { cwd = process.cwd(), env = process.env } = 
   }
 
   // Architect-owned files (§35, E-169): the exact files plus everything under .ai/blueprints/.
-  const sovereignExact = [".ai/architect.md", ".ai/BRIEF.md"];
+  const sovereignExact = [".ai/architect.md", ".ai/BRIEF.md", ".ai/RULINGS.md"];
   const sovereignDirs = [".ai/blueprints/"];
   const sovereigntyViolations = [
     ...sovereignExact.filter((f) => diff.includes(`a/${f}`) || diff.includes(`b/${f}`)),

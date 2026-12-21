@@ -104,6 +104,12 @@ test("E-464.R2 (E-169): an Architect-owned file or any blueprint is a P0, and a 
   assert.match(r.text, /none yet — fix the 1 P0 finding/);
   assert.doesNotMatch(r.text, /1\. reviewer/);
 });
+// E-507 (D-191 r2): the ruling index is the Architect's; its views are generated, and not.
+test("E-507.R2b: a diff touching .ai/RULINGS.md is a SOVEREIGNTY_VIOLATION; one touching only .ai/rulings/ is not", () => {
+  const hit = (f) => reviewChecks(diffOf(f, "text"), { env: {} }).find((c) => c.id === "SOVEREIGNTY_VIOLATION");
+  assert.deepEqual([hit(".ai/RULINGS.md")?.severity, hit(".ai/RULINGS.md")?.detail], ["P0", ".ai/RULINGS.md"]);
+  assert.equal(hit(".ai/rulings/hooks.md"), undefined);
+});
 // E-480 (D-176): Tier 2 and 3 print the replay's lines; a broken check is a P0 like R2's.
 test("E-480.R3: rein review prints the recheck lines, and a broken check dispatches nothing", () => {
   const pass = reviewReport(2, "", { env: {}, recheck: { code: 0, out: "✓ [CHECKS_PASS] 3 hold, 0 retired (0.4 s)" } });

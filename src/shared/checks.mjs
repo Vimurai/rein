@@ -18,7 +18,9 @@ const SEP = " | ";
 // E-479 security round (F-E479-1): a control, format or bidi character lets `--list` show one
 // command while another runs (an ESC sequence redraws the line). Refused anywhere in a summary;
 // liveSet re-parses every stored stamp, so one that reached the store another way drops out too.
-export const UNSAFE_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/;
+// E-507 security round (F-E507-1): by Unicode property, not by range, so text no reader sees (tag
+// characters, variation selectors, fillers: Default_Ignorable) is refused with them.
+export const UNSAFE_CHAR_RE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u;
 
 /** "E-476#3" → { id, task: "E-476", n: 3 }, or null. */
 export function parseCheckId(s) {

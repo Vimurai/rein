@@ -74,6 +74,26 @@ each entry and that it prompts at each run.
 `rein pane <role>` passes the file to `claude --settings`. `rein pane` and `rein start` both
 refuse to start when the sandbox is unavailable (`[SANDBOX_MISSING]`, exit 2).
 
+## The ruling link
+
+The Architect's index of standing rulings, `.ai/RULINGS.md`, reaches a session as path-scoped
+rules (D-191): `rein rulings build` writes them to `.ai/rulings/`, and one relative link,
+`.claude/rules/rulings` → `../../.ai/rulings`, puts them where Claude Code looks. So text from the
+Architect's lane becomes project instructions in every session that opens a governed file.
+
+- **Only you make, move or remove the link**, with `rein sync` or `rein init` in your own
+  terminal. The Engineer's sandbox denies `.claude/` and the Architect's write list does not hold
+  it. It exists only where `.ai/RULINGS.md` does; `rein sync` removes it when the index is gone.
+- An entry of that name that is not this link is kept and reported, never replaced.
+- The link is on `machine-local.list`: ignored, and refused at commit.
+- `rein rulings check` fails on any file in `.ai/rulings/` that the index does not produce, so a
+  planted rule does not stay. To stop the delivery at once, remove the link.
+- The Architect's pane starts in `.ai/`, so only files under `.ai/` load rulings there; it reads
+  the others with `rein rulings for <path>`.
+
+**Residual**: an Engineer session can write `.ai/`, so it can edit the index and rebuild. The
+edit shows in git and as `SOVEREIGNTY_VIOLATION` in `rein review` (T-RULINGINDEX-001).
+
 ## What git checks as well
 
 The sandbox stops writes, but git plumbing can record a path without writing it. Two hooks check

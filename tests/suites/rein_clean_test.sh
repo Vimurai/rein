@@ -289,6 +289,25 @@ else
   _skip "E-272.10a-e: watcher fixtures (pgrep or python3 unavailable)"
 fi
 
+# ── E-507 (D-191 r8): the link to the ruling views ────────────────────────────
+# In use while the project has .ai/RULINGS.md, then no finding. Without the index the link is
+# moved and its target stays; a link of that name with another target is the operator's. The
+# fixture's .ai/ is a project of its own, so the counts above do not move.
+RL="$(test_tmpdir clean-rulings)"; mkdir -p "$RL/.ai/rulings" "$RL/.claude/rules" "$RL/mine"
+echo view > "$RL/.ai/rulings/a.md"; echo index > "$RL/.ai/RULINGS.md"
+_rl() { ( cd "$RL" && HOME="$FAKE_HOME" TMPDIR="$FAKE_TMP" bash "$AI" clean "$@" ) 2>&1; }
+ln -s ../../.ai/rulings "$RL/.claude/rules/rulings"
+assert_not_contains "E-507.01: a link in use is no finding" "unused-rulings-link" "$(_rl)"
+rm "$RL/.ai/RULINGS.md"
+_rl --apply >/dev/null
+assert_status 0 "E-507.02: without an index rein clean removes the link and not its target" \
+  bash -c "[[ ! -L '$RL/.claude/rules/rulings' && \"\$(cat '$RL/.ai/rulings/a.md')\" == view ]]"
+_rl --restore "$TODAY" --yes >/dev/null
+assert_status 0 "E-507.03: --restore brings the link back as it was" \
+  test "$(readlink "$RL/.claude/rules/rulings")" = "../../.ai/rulings"
+rm "$RL/.claude/rules/rulings"; ln -s ../../mine "$RL/.claude/rules/rulings"
+assert_not_contains "E-507.04: a link with another target is not ours" "unused-rulings-link" "$(_rl)"
+
 # ── E-272.11: the doctor lines ────────────────────────────────────────────────
 DOC="$( ( cd "$PROJ" && HOME="$FAKE_HOME" TMPDIR="$FAKE_TMP" bash "$AI" doctor ) 2>&1 )"
 assert_contains "E-272.11a: doctor carries the legacy-artefact line" "legacy artefacts:" "$DOC"

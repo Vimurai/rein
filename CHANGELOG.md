@@ -15,6 +15,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Changed
 
+- **The Architect is launched at effort `high`; a design turn runs at `max`** (E-508, D-193 r3).
+  The default binding that `rein init` writes says `"effort": "high"` for a claude Architect
+  (it said `max`). The `blueprint-writer` skill carries `effort: max`, which the platform
+  applies for the rest of the turn in which the skill runs, and ARCHITECT.md says a design
+  starts with that skill. An existing `.ai/roles.json` is not rewritten; the key, its values
+  and `--effort` are unchanged.
 - **`rein handoff` works where `.ai/` is gitignored** (E-477, D-175). The entry is written to
   `.ai/COMM.md` and nothing is staged or committed; the wake line says `not committed` and a
   `[COMM_LOCAL]` note follows. It never runs `git add -f`. The comm-status probe reports

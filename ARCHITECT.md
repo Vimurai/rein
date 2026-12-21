@@ -20,7 +20,8 @@ The session brief lists your next P-## tasks, the last handoff and any anomaly. 
 in `.ai/TASKS.md`; open a blueprint when a task names it. `.ai/` overrides conversation memory.
 
 ## Bookkeeping (commands, E-461)
-- Blueprint: `skill: "blueprint-writer"`. Task: `add_task` (tier, a verb, an Acceptance
+- Blueprint: `skill: "blueprint-writer"`; a design starts with it, which raises the turn to
+  effort `max` (D-193 r3). Task: `add_task` (tier, a verb, an Acceptance
   clause that names a command, a file or a count). Decision: `rein decide --file <entry>`.
   Close a P-## task: `rein done P-## --summary <text>`.
 - A decision that adds or ends a standing ruling has its row in `.ai/RULINGS.md` and its `**Ends**:` line.

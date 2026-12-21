@@ -2358,7 +2358,16 @@ _init_check() {
   for f in roles.json providers.json .gitignore; do
     [[ -f ".ai/$f" ]] && cp -p ".ai/$f" "${scratch}/.ai/$f"
   done
-  [[ -d .claude ]] && cp -Rp .claude "${scratch}/.claude"
+  # E-509 (D-193 r1): a linked .claude or .claude/rules is not this project's to check. The scratch
+  # copy holds no such link, so the scratch sync writes nothing behind it; what that sync makes in
+  # its place is removed before the digests are compared, and one line names the link.
+  local unchecked=""
+  if [[ -L .claude ]]; then unchecked=".claude"
+  elif [[ -L .claude/rules ]]; then unchecked=".claude/rules"; fi
+  if [[ -d .claude && "$unchecked" != ".claude" ]]; then
+    cp -Rp .claude "${scratch}/.claude"
+    [[ -z "$unchecked" ]] || rm -f "${scratch}/${unchecked}"
+  fi
   (
     cd "$scratch" || exit 1
     _upgrade_records merge >/dev/null
@@ -2370,6 +2379,7 @@ _init_check() {
     # E-469: a dry run registers no plugin for its scratch copy in the operator's Claude config.
     REIN_PLUGIN_INSTALL=0 _sync_workspace_dirs sync >/dev/null 2>&1
   ) || true
+  [[ -z "$unchecked" ]] || rm -rf "${scratch:?}/${unchecked}"
   local proj_digest scratch_digest
   proj_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"; scratch_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"
   # Hooks are compared by content below, not through the scratch copy (it has no .git).
@@ -2398,12 +2408,16 @@ _init_check() {
   [[ -z "$rl_change" ]] || pending+=("$rl_change")
 
   local pv; pv="$(_project_version)"
+  local note=""
+  [[ -z "$unchecked" ]] || note="  not checked: ${unchecked} is a link to $(readlink "$unchecked") — rein init writes into what it links to"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
+    [[ -z "$note" ]] || echo "$note"
     return 0
   fi
   echo "rein init --check: project ${pv:-(unstamped)} → installed ${VERSION} — ${#pending[@]} change(s) pending:"
   printf '  %s\n' "${pending[@]}"
+  [[ -z "$note" ]] || echo "$note"
   echo "Run: rein init"
   return 1
 }

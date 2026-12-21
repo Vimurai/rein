@@ -26,8 +26,13 @@ const VIEW_DIR = ".ai/rulings";
  * and any entry reached through a linked .claude or .claude/rules: that place is not this project's).
  */
 export function linkState(root) {
-  const dir = join(root, dirname(LINK));
-  if (existsSync(dir) && realpathSync(dir) !== join(realpathSync(root), dirname(LINK))) return "foreign";
+  // E-509 (D-193 r2, F-E507-4): .claude is asked too, so a linked .claude whose target has no
+  // rules/ is foreign; a link there, even one that resolves to nothing, is never written through.
+  for (const rel of [dirname(dirname(LINK)), dirname(LINK)]) {
+    const st = lstatSync(join(root, rel), { throwIfNoEntry: false });
+    if (!st) break;
+    if (!st.isDirectory() || realpathSync(join(root, rel)) !== join(realpathSync(root), rel)) return "foreign";
+  }
   const st = lstatSync(join(root, LINK), { throwIfNoEntry: false });
   if (!st) return "absent";
   return st.isSymbolicLink() && readlinkSync(join(root, LINK)) === TARGET ? "linked" : "foreign";

@@ -923,6 +923,36 @@ if [[ -f "${_RH}/.rein/shared/rulings-link.mjs" ]]; then
   ( cd "$TL" && HOME="$_RH" bash "$AI_BIN" sync ) >/dev/null 2>&1
   assert_status 0 "E-507.10: rein sync makes the link, and git ignores it" \
     bash -c "[[ \"\$(readlink '$TL/.claude/rules/rulings')\" == ../../.ai/rulings ]] && git -C '$TL' check-ignore -q .claude/rules/rulings"
+
+  # ── E-509 (D-193 r1, r2; F-E507-5, F-E507-4): a linked .claude or .claude/rules is not written
+  # through by the dry run, and the ruling link is not promised there. Extends E-507.10 and 08e.
+  LK="$(mktemp -d)"; on_exit "rm -rf '$LK'"
+  _lk_proj() {  # <dir> — a project with an index, as E-507.10 builds it
+    mkdir -p "$1/.ai"; git -C "$1" init -q .
+    printf '{ "roles": { "architect": {"provider":"claude"}, "engineer": {"provider":"claude"} } }\n' > "$1/.ai/roles.json"
+    echo index > "$1/.ai/RULINGS.md"
+  }
+  _lk_check() { ( cd "$1" && HOME="$_RH" bash "$AI_BIN" init --check 2>&1 ); }
+  _lk_tree() { ( cd "$1" && find . | LC_ALL=C sort && find . -type f -exec cksum {} + | LC_ALL=C sort ); }
+  _lk_proj "$LK/p1"; mkdir -p "$LK/out1"; echo '{"mine":1}' > "$LK/out1/settings.json"
+  ln -s "$LK/out1" "$LK/p1/.claude"
+  _before="$(_lk_tree "$LK/out1")"; _o="$(_lk_check "$LK/p1")"
+  assert_status 0 "E-509.01: --check with .claude an absolute link leaves settings.json there byte-identical, and adds nothing" \
+    test "$(cat "$LK/out1/settings.json")" = '{"mine":1}' -a "$(_lk_tree "$LK/out1")" = "$_before"
+  assert_contains "E-509.01b: …and one line names .claude as not checked" "not checked: .claude is a link" "$_o"
+  _lk_proj "$LK/p2"; mkdir -p "$LK/p2/.claude" "$LK/out2"; echo '{"mine":2}' > "$LK/out2/settings.json"
+  ln -s "$LK/out2" "$LK/p2/.claude/rules"
+  _before="$(_lk_tree "$LK/out2")"; _o="$(_lk_check "$LK/p2")"
+  assert_status 0 "E-509.02: --check with .claude/rules an absolute link writes nothing there" \
+    test "$(cat "$LK/out2/settings.json")" = '{"mine":2}' -a "$(_lk_tree "$LK/out2")" = "$_before"
+  assert_contains "E-509.02b: …and names .claude/rules as not checked" "not checked: .claude/rules is a link" "$_o"
+  _lk_proj "$LK/p3"; mkdir -p "$LK/out3"; ln -s "$LK/out3" "$LK/p3/.claude"
+  _o="$(node --no-warnings "${REPO_ROOT}/src/shared/rulings-link.mjs" sync "$LK/p3" 2>&1)"
+  assert_status 0 "E-509.03: the link module run alone makes nothing in a linked .claude without rules/" \
+    test -z "$(ls -A "$LK/out3")" -a ! -e "$LK/p3/.ai/rulings"
+  _lk_proj "$LK/p4"; mkdir -p "$LK/out4"; ln -s ../out4 "$LK/p4/.claude"
+  _o="$(_lk_check "$LK/p4")"
+  assert_not_contains "E-509.04: with a relative link at .claude, --check lists no link change" "link     .claude/rules/rulings" "$_o"
 else
   _skip "E-507.10: rein sync end to end — the install mirror predates E-507 (run: bash install-rein.sh)"
 fi

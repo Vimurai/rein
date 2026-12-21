@@ -30,6 +30,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Fixed
 
+- **`rein init --check` writes nothing behind a linked `.claude`** (E-509, D-193 r1 and r2). With
+  `.claude` or `.claude/rules` a link, the dry run's scratch copy held the link, so its sync
+  wrote the rules, and `settings.json`, into the linked directory. The scratch copy now leaves
+  the link out, and one `not checked` line names it. The ruling link is not promised or made
+  in a linked `.claude` either, also when the linked directory has no `rules/`.
+
 - **`[LANE_CODE]` is quiet inside a role sandbox** (E-476, D-174 r27). It now reports only
   regular files and symbolic links under `.ai/` and `plans/`. Before this, the sandbox's
   character-device placeholders produced 17 false entries at every session start and handoff.

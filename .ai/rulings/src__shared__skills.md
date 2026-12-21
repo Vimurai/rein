@@ -9,5 +9,5 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-170 r4 — The keep list: one MCP server, the generated views, `critic_acceptance`, the record, the role files, the CLI commands named and the hooks named (3 agents and 3 skills since D-182)
-- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents
+- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents (checks: E-505#10)
 - D-182 r2 — `rein-test` is cut (checks: E-489#1)

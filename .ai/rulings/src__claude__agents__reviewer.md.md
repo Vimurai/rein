@@ -9,3 +9,4 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-182 r4 — `reviewer` and `security_engineer` are kept unchanged; `/code-review` and `/security-review` never replace a stamp
+- D-191 r6 — The `reviewer` reads the standing rulings of the changed files with `rein rulings for`; a diff that contradicts one is a FAIL unless the task cites the decision that ends it, and the reviewer reads the cited ruling before it relies on a row

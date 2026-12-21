@@ -10,3 +10,4 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 
 - D-165 r1 — The machine-local list is one constant that the ignore writer, the commit gate and the doctor all read
 - D-167 r5 — The list is resolved from the install first, then from the hook's own tree, never from the visited repository
+- D-191 r8 — Delivery of the views is one machine-local link that the operator's `rein sync` makes, `.claude/rules/rulings` to `../../.ai/rulings`; neither role makes or moves it

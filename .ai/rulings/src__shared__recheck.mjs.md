@@ -16,3 +16,5 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-188 r2 — A check is never replaced: the live set keeps the first `CHECK` stamp per id; `add_stamp` refuses another text under a recorded id with `[CHECK_EXISTS]`; the same text is never recorded twice for a task
 - D-190 r8 — Rulings get no check syntax and no second writer of checks: no check line in `.ai/DECISIONS.md`, `rein recheck` replays checks from the ledger only, and nobody but the evaluator writes a `CHECK`
 - D-190 r9 — A check that states a standing ruling is not retired when the tree breaks it: the tree is brought back to the ruling, or a decision ends the ruling and retires the check by name; a check that states its ruling wrongly is retired and recorded again in the right form
+- D-191 r7 — Only a decision retires a check that a row names; a check that states its ruling wrongly leaves the row first, by the Architect's hand
+- D-192 r7 — `rein recheck --json` carries no ruling and no line about the index, like `--list`; the DONE gate reads the stamp

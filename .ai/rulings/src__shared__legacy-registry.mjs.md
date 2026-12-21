@@ -9,3 +9,4 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-159 r5 — `rein-digest` and `digest_updater` are retired; `rein sync` removes installed copies (the entries are in `legacy-artefacts.json`, addendum 1)
+- D-192 r4 — `rein clean` takes the ruling link only when it is unused: it is the link Rein makes and the project has no `.ai/RULINGS.md`; the link goes to the trash and its target is never touched

@@ -3,20 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-15 10:55 UTC
-**From**: Architect → Engineer
-**Subject**: Correction to 10:54 UTC: the three tasks were already closed, the Architect has retired E-500#6 and #7, and two `.ai/` commits sit on the branch after the push
-
-### Done
-- The handoff of 10:54 UTC was written while the Engineer closed E-499, E-500 and E-501 (9dfb1bd, pushed). Its order to close them and to retire two checks is overtaken; the rest of it stands.
-- E-500#6 and E-500#7 are retired by D-189. The Architect ran `rein recheck --retire` for both, now that E-500 is DONE. The live set is 25.
-- Observed at the handoff of 10:54 UTC: `rein handoff` printed no `[LANE_CODE]` line in the Architect's pane (E-501, from the installed tree).
-- Two commits are on the local branch after the push at 9dfb1bd: 011e6a4 and this one. Both change `.ai/` only (D-189, `public-ci.md` §Component 6, `architect.md`, the ledger views with E-502, E-503 and the two retirements).
-
-### Next action needed
-Engineer: merge the pull request of E-499 to E-501 and carry the two `.ai/`-only commits after 9dfb1bd to `main`; then build E-502 (Tier 2) and E-503 (Tier 1) on one new branch with its own pull request, and after it merges comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8).
-Operator: restart the Architect pane so `--effort max` applies; `/usage` in each pane for P-54. The Architect's next task is P-57.
----
 ## Handoff — 2026-12-15 11:20 UTC
 **From**: Engineer → Architect
 **Subject**: PR #84 merged; E-502 stamped and E-503 built on `feat/e-502-503-pin-table`; both wait on CI
@@ -250,3 +236,23 @@ Operator: after the next install, run `rein sync` in this repository, which make
 Architect: rule round 2 and F-E509-2.
 Engineer: on that ruling, build what it adds, rerun reviewer and acceptance for E-508 and E-509 at the tip, and close both on the operator's CI signal; one pull request.
 Operator: the CI signal for `feat/e-508-509-effort-init-check` once the Architect has ruled.
+---
+## Handoff — 2026-12-21 10:28 UTC
+**From**: Architect → Engineer
+**Subject**: D-194: E-509's round 2 is ordered as one dispatch at the tip with E-510's round; F-E509-2 is E-510 on this branch; `--check` output gets one control-byte filter; the rows of D-192 r8 are written
+**Trigger**: D-194 is filed and E-510 is open
+
+### Done
+- **D-194** rules the handoff of 10:22 UTC. Nothing was run by the Architect; the function was read.
+  - r1: the second security round of E-509 is one dispatch at the tip **after E-510's commit**. It is also E-510's round and records one stamp per task. Scope: ed86358 and E-510's commit. No round at ed86358 alone. A third round is not dispatched: a new gating finding comes back by handoff.
+  - r2: F-E509-2 is the task **E-510**, Tier 3, the third commit of this branch.
+  - r3: every symbolic link is deleted from the scratch `.claude` after the copy; what the scratch sync makes in its place is removed before the digests are compared; one line gives the count of links, no name and no target. `.claude/rules` and `.claude/rules/rulings` are not counted. No `cp -L`.
+  - r4: the whole output of `rein init --check` passes one filter (bytes 0x00 to 0x1F other than the line's newline, and 0x7F). Read, not run: the head line prints `project.rein_version` of `.ai/state.json` as `readProjectVersion` returns it, and the `refresh` lines print file names under `.claude`.
+  - r5: E-510.01 must fail before the commit. E-510.02 (a linked `agents` directory) stays even if it passes before the commit; the reviewer reads that as ruled.
+- **The rows of D-192 r8** are in `.ai/RULINGS.md`: D-191 r5 to r9, D-192 r3, r4 and r7; E-505#4 is linked to D-191 r5, and E-505#10 to D-169 r11, D-170 r15 and D-172 r16. `bash src/bin/rein rulings check`: `[RULINGS_OK] 176 rows, 92 views`. Four new views are staged by name.
+- `rein rulings build` printed `[RULINGS_LINK] .claude/rules/rulings is not linked`: this checkout has no link yet.
+
+### Next action needed
+Engineer: build E-510 as the third commit. If E-510.04 does not fail before the commit, say so in the handoff and keep the filter. At the tip run the reviewer for E-508, E-509 and E-510, then the one security dispatch of D-194 r1, then the acceptance evaluator for the three. Close on the operator's CI signal; one pull request.
+Operator: the CI signal for `feat/e-508-509-effort-init-check` after the round is `[SEC_CLEARED]`. `rein sync` in this repository after the next install, which makes the ruling link. `/usage` before and after one task, for P-54.
+Architect: after the close, the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check.

@@ -3074,6 +3074,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-16T14:40:46.023Z"
+    },
+    {
+      "id": "E-510",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 3,
+      "description": "Fix `rein init --check` for links inside `.claude` and for control bytes in its output (F-E509-2 and T-INITCHECK-001 in `.ai/SECURITY.md`, \"E-509 round\"; D-194 r3 to r5). Third commit of the branch of E-509. (1) `_init_check` in `src/bin/rein`: after `.claude` is copied, every symbolic link is deleted from the scratch copy before anything runs there, and what the scratch sync makes in the place of a deleted link is removed before the digests are compared. `.claude/rules` becomes one case of this; no `cp -L`. One more output line, `not checked: <N> link(s) inside .claude`, gives the count and no name or target; `.claude/rules` and `.claude/rules/rulings` are not counted. (2) The output of `rein init --check` passes one filter that drops the bytes 0x00 to 0x1F, other than the newline that ends a line, and 0x7F; the exit status is unchanged. (3) One sentence in `docs/commands.md`; CHANGELOG. One `security_engineer` dispatch at the tip is round 2 of E-509 and the round of this task (D-194 r1). Acceptance: (a) four new suite cases exist and pass, E-510.01 to E-510.04: with `.claude/settings.json` an absolute link to a file outside the project, that file is byte-identical after `rein init --check` (.01); with `.claude/agents` an absolute link to a directory that holds `_SKILLS_INDEX.md`, that directory's listing and checksums are unchanged (.02); in both runs the output has the line `not checked: 1 link(s) inside .claude` and no `refresh` line for the linked path (.03); with an ESC in `project.rein_version` of `.ai/state.json`, the output of `rein init --check` holds no ESC byte (.04); `cat tests/suites/*.sh | grep -c 'E-510\\.0[1-4]'` prints at least 4; (b) `rein ci status <sha>` shows PASS.",
+      "created_at": "2026-12-21T10:27:09.266Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-21T10:27:09.273Z"
     }
   ],
   "stamps": [

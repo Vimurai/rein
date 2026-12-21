@@ -10,5 +10,5 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 
 - D-170 r4 — The keep list: one MCP server, the generated views, `critic_acceptance`, the record, the role files, the CLI commands named and the hooks named (3 agents and 3 skills since D-182)
 - D-170 r5 — What is not on the keep list is gone, and `rein sync` and `rein clean` remove installed copies of it
-- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents
+- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents (checks: E-505#10)
 - D-172 a2 r26 — The seatbelt is `src/shared/seatbelt.mjs`; `src/mcp/safe-exec-mcp/` does not exist; the fitness row counts that one file

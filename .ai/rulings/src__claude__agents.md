@@ -10,7 +10,7 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 
 - D-169 r8 — Review by tier: Tier 1 none; Tier 2 `reviewer` then `critic_acceptance`; Tier 3 adds one `security_engineer` round; Tier 3 is the role boundary, the install, hooks, secrets and release signing
 - D-170 r4 — The keep list: one MCP server, the generated views, `critic_acceptance`, the record, the role files, the CLI commands named and the hooks named (3 agents and 3 skills since D-182)
-- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents
+- D-170 r15 — Scorecard targets: at most 1 MCP server, 6 default skills and 4 agents (checks: E-505#10)
 - D-171 r2 — Model routing by tier starts with Tier 1 only; Tier 3 and planning never route down; one failed acceptance on the cheaper model sends the task to the stronger one; a cost baseline comes first
 - D-182 r3 — `test_engineer`, the headless `tester` role and `test-command.mjs` are cut; the stamp types `TESTS_PASS` and `TESTS_FAIL` stay readable (checks: E-489#1)
 - D-182 r7 — Model routing is configuration (a `model` on a subagent, or the Agent tool's per-call model); no code task is written for it

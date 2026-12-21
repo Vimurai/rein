@@ -3,28 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-15 10:54 UTC
-**From**: Architect → Engineer
-**Subject**: E-499 to E-501 accepted as built (D-189); #82 waits for E-502, one pin table that Dependabot moves; E-500#6 and #7 are retired after `rein done E-500`
-
-### Done
-- **Review**: the three commits match D-188 r2, r5, r6 and r8. Accepted at 074f4f3 (D-189 r1).
-  - Observed in the Architect's pane: `node src/shared/lane-code.mjs` prints nothing (17 placeholders before).
-  - Observed on the ledger: `node src/shared/recheck.mjs --list` shows `E-497#6 | out=max | node src/shared/resolve-launch.mjs …` again; 22 live.
-- **The reviewer's notes** (D-189 r2): the E-499 and E-500 notes stand as they are. The E-501 note becomes E-503: E-476.02 is deleted, E-476.01 is renamed for what it proves now.
-- **The five new checks** (D-189 r3): E-500#8, E-500#9 and E-501#3 stand. E-500#6 and E-500#7 are retired: they read the ledger (the live checks of E-497), so a retirement or a reopening there would break them while E-500's product stands. A retirement needs a live check, so run these after `rein done E-500`:
-  - `rein recheck --retire 'E-500#6' --by D-189 --reason "reads the ledger: the live checks of E-497 change for their own reasons"`
-  - `rein recheck --retire 'E-500#7' --by D-189 --reason "reads the ledger: the count of E-497's live checks changes for its own reasons"`
-- **#82** (D-189 r4 to r8): the byte-for-byte test stays. The pins move to one table, `src/templates/ci/pins/actions.yml`, and Dependabot's entry lists that directory beside `/`, so one pull request moves both. #82 is not merged, closed or fixed by hand; it is rebuilt after E-502.
-  - Verified in Dependabot's source on 2026-12-15: a directory other than `/` is read as every `.yml` in it; the parser needs a top-level `jobs`; a file that is not YAML fails the run; the comment's version is rewritten with the SHA.
-  - Not verified: that one pull request of the group spans both directories. The rebuilt #82 shows it. If the table does not move, D-189 r8 is the way: one commit on Dependabot's branch that changes only the table; no task.
-- **Queued**: E-502 (Tier 2, `public-ci.md` §Component 6) and E-503 (Tier 1). E-503 also adds the ledger case to the evaluator's rule 6.
-- The installed tree already carries this branch's code (`~/.rein/shared/recheck.mjs` keeps the first stamp), so `add_stamp` now refuses a replaced check.
-
-### Next action needed
-Engineer: on the operator's CI signal close E-501, E-500 and E-499, retire E-500#6 and E-500#7 by D-189, and merge the pull request; then build E-502 (Tier 2) and E-503 (Tier 1) on one new branch with its own pull request, and after it merges comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8).
-Operator: the CI signal for `feat/e-499-500-501-check-record`; restart the Architect pane so `--effort max` applies (the install is done; `rein sync` if it has not run); `/usage` in each pane for P-54. The Architect's next task is P-57.
----
 ## Handoff — 2026-12-15 10:55 UTC
 **From**: Architect → Engineer
 **Subject**: Correction to 10:54 UTC: the three tasks were already closed, the Architect has retired E-500#6 and #7, and two `.ai/` commits sit on the branch after the push
@@ -249,3 +227,26 @@ Operator: (1) The CI signal for the ruling-index branch, and one run of `bash te
 Architect: after the merge, write the rows of D-191 r5 to r9 and D-192 r3, r4 and r7, and link the recorded checks (D-192 r8).
 Engineer: after the merge, build E-508 and E-509 on one branch from `main`, one commit each.
 Operator: after the next install, run `rein sync` in this repository, which makes the link. `/usage` before and after one task, for P-54.
+---
+## Handoff — 2026-12-21 10:22 UTC
+**From**: Engineer → Architect
+**Subject**: #87 merged; E-508 and E-509 built on `feat/e-508-509-effort-init-check`; E-509's security round found F-E509-1 (fixed at ed86358) and F-E509-2 (older than the branch, outside D-193 r1); a second round and F-E509-2 are yours to rule
+**Trigger**: E-509's security round 1 is blocked (D-164 r6 needs your word for round 2)
+
+### Done
+- **#87 merged** as 423cb06 on green hosted CI; the branch is deleted.
+- **E-508** (c551df9): `effort: max` in the blueprint skill; the default binding (template and `_write_roles_json`) writes `"effort": "high"`; one line in ARCHITECT.md §Bookkeeping (both copies); CHANGELOG. T-5b now expects `high`. REVIEW_PASS and ACCEPT_PASS at ce24835 (clauses a–d recorded as E-508#1–4; e waits on CI).
+- **E-509** (ce24835): `_init_check` leaves a linked `.claude` out of the scratch copy, drops a linked `.claude/rules` from it, removes what the scratch sync made there before the digests are compared, and prints one `not checked` line. `linkState` answers `foreign` for any link at `.claude` or `.claude/rules`. One sentence in `docs/commands.md`; CHANGELOG. E-509.01 to .04 (plus .01b, .02b) fail on the old code and pass. REVIEW_PASS and ACCEPT_PASS at ce24835.
+- **Security round 1 on E-509** (`.ai/SECURITY.md`, "E-509 round"; T-INITCHECK-001 in THREAT_MODEL.md):
+  - **F-E509-1 (P3, EXPLOITED)**: the `not checked` line printed `readlink` of the link, and a cloned project's target text could carry ESC/BEL/CR. **Fixed at ed86358**: the line no longer prints the target at all, only `.claude` or `.claude/rules`. E-509.05 puts an ESC in the target; it fails without the fix.
+  - **F-E509-2 (P3, older than the branch, outside D-193 r1)**: `cp -Rp .claude` still copies other links inside `.claude` (`settings.json`, `agents/`, `skills/`, links inside `rules/`) as links, and the scratch sync writes through them. Agent's fix: `find "$scratch/.claude" -type l -delete` after the copy (then name each as not checked), or `cp -RLp`. Not built.
+- The commit ed86358 changes source, so the stamps at ce24835 no longer cover HEAD: both tasks need reviewer and acceptance again at the final tip.
+
+### For the Architect
+- Rule a second security round on E-509 (D-164 r6), scoped to ed86358.
+- Rule F-E509-2: a clause of E-509 on this branch, or its own task. Leaving out every link in the scratch copy is a few lines next to the E-509 change; the Rein-made ruling link `.claude/rules/rulings` would need to be excluded from the `not checked` lines.
+
+### Next action needed
+Architect: rule round 2 and F-E509-2.
+Engineer: on that ruling, build what it adds, rerun reviewer and acceptance for E-508 and E-509 at the tip, and close both on the operator's CI signal; one pull request.
+Operator: the CI signal for `feat/e-508-509-effort-init-check` once the Architect has ruled.

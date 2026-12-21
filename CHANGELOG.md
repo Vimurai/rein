@@ -35,6 +35,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
   wrote the rules, and `settings.json`, into the linked directory. The scratch copy now leaves
   the link out, and one `not checked` line names it. The ruling link is not promised or made
   in a linked `.claude` either, also when the linked directory has no `rules/`.
+- **`rein init --check` writes nothing through a link inside `.claude`** (E-510, D-194 r3 and r4).
+  A link such as `.claude/settings.json` or `.claude/agents` was copied into the dry run's
+  scratch copy as a link, and the scratch sync wrote through it. Every link is now deleted from
+  the scratch copy first; one `not checked: <N> link(s) inside .claude` line counts them. The
+  whole report drops the control bytes 0x00 to 0x1F, other than the newline, and 0x7F.
 
 - **`[LANE_CODE]` is quiet inside a role sandbox** (E-476, D-174 r27). It now reports only
   regular files and symbolic links under `.ai/` and `plans/`. Before this, the sandbox's

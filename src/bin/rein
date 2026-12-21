@@ -2364,9 +2364,19 @@ _init_check() {
   local unchecked=""
   if [[ -L .claude ]]; then unchecked=".claude"
   elif [[ -L .claude/rules ]]; then unchecked=".claude/rules"; fi
+  # E-510 (D-194 r3): every link inside the scratch .claude is deleted before anything runs there,
+  # .claude/rules being one case; what the scratch sync makes in a link's place is removed below.
+  # Links other than .claude/rules and Rein's .claude/rules/rulings are counted, never named.
+  local -a cut=()
+  local inner=0 l
   if [[ -d .claude && "$unchecked" != ".claude" ]]; then
     cp -Rp .claude "${scratch}/.claude"
-    [[ -z "$unchecked" ]] || rm -f "${scratch}/${unchecked}"
+    while IFS= read -r -d '' l; do
+      l="${l#"${scratch}/"}"
+      cut+=("$l")
+      [[ "$l" == .claude/rules || "$l" == .claude/rules/rulings ]] || inner=$((inner + 1))
+    done < <(find "${scratch}/.claude" -type l -print0)
+    for l in "${cut[@]}"; do rm -f "${scratch:?}/${l}"; done
   fi
   (
     cd "$scratch" || exit 1
@@ -2380,6 +2390,7 @@ _init_check() {
     REIN_PLUGIN_INSTALL=0 _sync_workspace_dirs sync >/dev/null 2>&1
   ) || true
   [[ -z "$unchecked" ]] || rm -rf "${scratch:?}/${unchecked}"
+  for l in "${cut[@]}"; do rm -rf "${scratch:?}/${l}"; done
   local proj_digest scratch_digest
   proj_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"; scratch_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"
   # Hooks are compared by content below, not through the scratch copy (it has no .git).
@@ -2410,6 +2421,8 @@ _init_check() {
   local pv; pv="$(_project_version)"
   local note=""
   [[ -z "$unchecked" ]] || note="  not checked: ${unchecked} is a link (its target is not printed) — rein init writes into what it links to"
+  [[ "$inner" -eq 0 ]] || note="${note:+${note}
+}  not checked: ${inner} link(s) inside .claude"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
     [[ -z "$note" ]] || echo "$note"
@@ -2426,7 +2439,10 @@ do_init() {
   local _arg
   for _arg in "$@"; do
     case "$_arg" in
-      --check) _init_check; return $? ;;
+      # E-510 (D-194 r4): the report carries names and a version read from the project, so the
+      # whole output drops the bytes 0x00-0x1F but the newline, and 0x7F; the status is kept.
+      --check) local _rc; { _init_check 2>&1; } | LC_ALL=C tr -d '\000-\011\013-\037\177'
+               _rc="${PIPESTATUS[0]}"; return "$_rc" ;;
       *) echo "rein init: unknown option '${_arg}' (only --check)" >&2; return 2 ;;
     esac
   done

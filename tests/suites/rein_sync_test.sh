@@ -958,6 +958,26 @@ if [[ -f "${_RH}/.rein/shared/rulings-link.mjs" ]]; then
   _lk_proj "$LK/p4"; mkdir -p "$LK/out4"; ln -s ../out4 "$LK/p4/.claude"
   _o="$(_lk_check "$LK/p4")"
   assert_not_contains "E-509.04: with a relative link at .claude, --check lists no link change" "link     .claude/rules/rulings" "$_o"
+
+  # ── E-510 (D-194 r3 to r5; F-E509-2, T-INITCHECK-001): a link inside .claude is not written
+  # through by the dry run, and its output carries no control byte. Extends E-509.01 to .05.
+  _lk_proj "$LK/p6"; mkdir -p "$LK/p6/.claude" "$LK/out6"; echo '{"mine":6}' > "$LK/out6/settings.json"
+  ln -s "$LK/out6/settings.json" "$LK/p6/.claude/settings.json"
+  _before="$(_lk_tree "$LK/out6")"; _o6="$(_lk_check "$LK/p6")"
+  assert_status 0 "E-510.01: --check with .claude/settings.json an absolute link leaves that file byte-identical" \
+    test "$(cat "$LK/out6/settings.json")" = '{"mine":6}' -a "$(_lk_tree "$LK/out6")" = "$_before"
+  _lk_proj "$LK/p7"; mkdir -p "$LK/p7/.claude" "$LK/out7"; echo 'index' > "$LK/out7/_SKILLS_INDEX.md"
+  ln -s "$LK/out7" "$LK/p7/.claude/agents"
+  _before="$(_lk_tree "$LK/out7")"; _o7="$(_lk_check "$LK/p7")"
+  assert_status 0 "E-510.02: --check with .claude/agents an absolute link leaves that directory's listing and checksums unchanged" \
+    test "$(_lk_tree "$LK/out7")" = "$_before"
+  assert_status 0 "E-510.03: both runs print 'not checked: 1 link(s) inside .claude' and no refresh line for the linked path" \
+    bash -c '[[ "$1" == *"not checked: 1 link(s) inside .claude"* && "$2" == *"not checked: 1 link(s) inside .claude"* \
+      && "$1" != *"refresh  .claude/settings.json"* && "$2" != *"refresh  .claude/agents"* ]]' _ "$_o6" "$_o7"
+  _lk_proj "$LK/p8"; printf '{ "project": { "rein_version": "0.1\\u001b[2K" }, "tasks": [] }\n' > "$LK/p8/.ai/state.json"
+  _o="$(_lk_check "$LK/p8")"
+  assert_status 0 "E-510.04: an ESC in project.rein_version reaches no byte of the --check output" \
+    bash -c '[[ "$1" == *"rein init --check"* && "$1" != *$'"'"'\e'"'"'* ]]' _ "$_o"
 else
   _skip "E-507.10: rein sync end to end — the install mirror predates E-507 (run: bash install-rein.sh)"
 fi

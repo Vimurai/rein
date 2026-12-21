@@ -2409,7 +2409,7 @@ _init_check() {
 
   local pv; pv="$(_project_version)"
   local note=""
-  [[ -z "$unchecked" ]] || note="  not checked: ${unchecked} is a link to $(readlink "$unchecked") — rein init writes into what it links to"
+  [[ -z "$unchecked" ]] || note="  not checked: ${unchecked} is a link (its target is not printed) — rein init writes into what it links to"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
     [[ -z "$note" ]] || echo "$note"

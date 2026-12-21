@@ -940,7 +940,12 @@ if [[ -f "${_RH}/.rein/shared/rulings-link.mjs" ]]; then
   assert_status 0 "E-509.01: --check with .claude an absolute link leaves settings.json there byte-identical, and adds nothing" \
     test "$(cat "$LK/out1/settings.json")" = '{"mine":1}' -a "$(_lk_tree "$LK/out1")" = "$_before"
   assert_contains "E-509.01b: …and one line names .claude as not checked" "not checked: .claude is a link" "$_o"
-  _lk_proj "$LK/p2"; mkdir -p "$LK/p2/.claude" "$LK/out2"; echo '{"mine":2}' > "$LK/out2/settings.json"
+  # F-E509-1: the link's target is the project's text, so the line never prints it.
+  _lk_proj "$LK/p5"; mkdir -p "$LK/out5"$'\e[2K'; ln -s "$LK/out5"$'\e[2K' "$LK/p5/.claude"
+  _o="$(_lk_check "$LK/p5")"
+  assert_status 0 "E-509.05: the not-checked line carries no byte of the link's target (an ESC there)" \
+    bash -c '[[ "$1" == *"not checked: .claude is a link"* && "$1" != *$'"'"'\e'"'"'* && "$1" != *out5* ]]' _ "$_o"
+  _lk_proj "$LK/p2";mkdir -p "$LK/p2/.claude" "$LK/out2"; echo '{"mine":2}' > "$LK/out2/settings.json"
   ln -s "$LK/out2" "$LK/p2/.claude/rules"
   _before="$(_lk_tree "$LK/out2")"; _o="$(_lk_check "$LK/p2")"
   assert_status 0 "E-509.02: --check with .claude/rules an absolute link writes nothing there" \

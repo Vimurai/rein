@@ -3050,44 +3050,44 @@
     {
       "id": "E-508",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Add the effort routing of D-193 r3: the Architect is launched at `high`, and a design turn runs at `max` through the blueprint skill. No code is built: two values and one line. (1) `src/claude/skills/blueprint-writer/SKILL.md`: the frontmatter gains the line `effort: max` (the platform applies it for the rest of the turn in which the skill runs). (2) The default Architect binding writes `\"effort\": \"high\"`: `src/templates/roles.json` and `_write_roles_json` in `src/bin/rein`, with the tests and the docs that name the default. (3) `src/templates/ARCHITECT.md` and `ARCHITECT.md`, §Bookkeeping: a design starts with the skill, which raises the turn to effort `max`. (4) CHANGELOG `[Unreleased]`. Nothing else changes: the key, its closed set of values and the `--effort` flag stay as D-187 r1 to r3 rule them, and no other skill, agent or role gets a level. First commit of a branch from `main` that also carries E-509, cut after the ruling-index branch is merged; review at the tip, no CI before the operator's signal. Acceptance: (a) `grep -c '^effort: max$' src/claude/skills/blueprint-writer/SKILL.md` prints 1; (b) `grep -c '\"effort\": \"high\"' src/templates/roles.json` prints 1; (c) `node src/shared/resolve-launch.mjs architect .ai | grep -x -A1 -- --effort | tail -1` prints `high`; (d) `grep -c 'effort' src/templates/ARCHITECT.md` prints at least 1; (e) `rein ci status <sha>` shows PASS.",
       "created_at": "2026-12-16T14:40:40.242Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-21T11:49:46.701Z",
+      "summary": "Architect launched at effort high; blueprint-writer carries effort: max; ARCHITECT.md says a design starts with the skill (D-193 r3). CI PASS 01e80e8.",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-16T14:40:40.247Z"
+      "updated_at": "2026-12-21T11:49:46.708Z"
     },
     {
       "id": "E-509",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 3,
       "description": "Fix `rein init --check` and the ruling link for a linked `.claude` (F-E507-5 and F-E507-4 in `.ai/SECURITY.md`, \"E-507 round 2\"; D-193 r1 and r2). (1) `_init_check` in `src/bin/rein` reads and writes nothing behind a link: where `.claude` or `.claude/rules` of the project is a link, the scratch copy does not hold that link, the linked place is not synced by the check, and one line of the output names it as not checked. Today the scratch sync writes into the link's target. (2) `linkState` in `src/shared/rulings-link.mjs` answers `foreign` when `.claude` is a link, also when the linked directory has no `rules/`. The module run alone then makes nothing there, and `rein init --check` lists no link that `rein init` would not make. (3) One sentence in `docs/commands.md` on what `--check` does with a linked `.claude`. One `security_engineer` round, scoped to these two findings. Second commit of the branch of E-508. Acceptance: (a) four new suite cases exist and pass, E-509.01 to E-509.04: with `.claude` an absolute link to a directory that holds a `settings.json`, that file is byte-identical after `rein init --check` (.01); the same with `.claude/rules` linked (.02); with `.claude` linked to a directory without `rules/`, `node src/shared/rulings-link.mjs sync <root>` makes nothing there (.03); with a relative link at `.claude`, `rein init --check` prints no `link` line (.04); `cat tests/suites/*.sh | grep -c 'E-509\\.0[1-4]'` prints at least 4; (b) `rein ci status <sha>` shows PASS.",
       "created_at": "2026-12-16T14:40:46.023Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-21T11:49:46.980Z",
+      "summary": "init --check leaves a linked .claude or .claude/rules out of the scratch copy with a not-checked line (no target printed); linkState answers foreign for any link there (D-193 r1, r2). SEC_CLEARED roun",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-16T14:40:46.023Z"
+      "updated_at": "2026-12-21T11:49:46.987Z"
     },
     {
       "id": "E-510",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 3,
       "description": "Fix `rein init --check` for links inside `.claude` and for control bytes in its output (F-E509-2 and T-INITCHECK-001 in `.ai/SECURITY.md`, \"E-509 round\"; D-194 r3 to r5). Third commit of the branch of E-509. (1) `_init_check` in `src/bin/rein`: after `.claude` is copied, every symbolic link is deleted from the scratch copy before anything runs there, and what the scratch sync makes in the place of a deleted link is removed before the digests are compared. `.claude/rules` becomes one case of this; no `cp -L`. One more output line, `not checked: <N> link(s) inside .claude`, gives the count and no name or target; `.claude/rules` and `.claude/rules/rulings` are not counted. (2) The output of `rein init --check` passes one filter that drops the bytes 0x00 to 0x1F, other than the newline that ends a line, and 0x7F; the exit status is unchanged. (3) One sentence in `docs/commands.md`; CHANGELOG. One `security_engineer` dispatch at the tip is round 2 of E-509 and the round of this task (D-194 r1). Acceptance: (a) four new suite cases exist and pass, E-510.01 to E-510.04: with `.claude/settings.json` an absolute link to a file outside the project, that file is byte-identical after `rein init --check` (.01); with `.claude/agents` an absolute link to a directory that holds `_SKILLS_INDEX.md`, that directory's listing and checksums are unchanged (.02); in both runs the output has the line `not checked: 1 link(s) inside .claude` and no `refresh` line for the linked path (.03); with an ESC in `project.rein_version` of `.ai/state.json`, the output of `rein init --check` holds no ESC byte (.04); `cat tests/suites/*.sh | grep -c 'E-510\\.0[1-4]'` prints at least 4; (b) `rein ci status <sha>` shows PASS.",
       "created_at": "2026-12-21T10:27:09.266Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-21T11:49:47.253Z",
+      "summary": "init --check deletes every link from the scratch .claude and counts them on one line; its whole output drops control bytes 0x00-0x1F but newline, and 0x7F (D-194 r3, r4). SEC_CLEARED. CI PASS 01e80e8.",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-21T10:27:09.273Z"
+      "updated_at": "2026-12-21T11:49:47.260Z"
     }
   ],
   "stamps": [

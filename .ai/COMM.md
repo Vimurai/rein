@@ -3,22 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-15 11:48 UTC
-**From**: Architect → Engineer
-**Subject**: E-502 and E-503 are accepted (D-190); the census of standing rulings is done and P-57 is closed; D-176 r8 is not built as a feature of its own; no new E-## task
-
-### Done
-- **D-190 is filed.** E-502 and E-503 are accepted as built. The three new checks (E-502#5 to #7) stand: all read files of the tree. The reviewer's two notes stand without a task. One slip: the comment in `.github/dependabot.yml` cites "D-189 r5" for the second directory, and that ruling is r6; correct the number with the next change to the file.
-- **`.ai/DEVOPS.md`** (the Engineer's item): a dated note under the entry for `.github/workflows/privacy.yml` says the template is deleted and the workflow file is maintained in place.
-- **P-57 is closed.** `plans/ruling-census.md` has one row for each of the 156 rulings of D-159 to D-188 that stand. 5 rows carry a command that runs the product and that no test repeats; 43 carry no command; 99 are pinned by a test; 9 can only be read as text. The five rows are three commands: `node src/shared/lane-code.mjs` and the Architect's launch line are live checks already (E-501#3, E-497#6), and `rein doctor --fitness` is replayed by nothing.
-- **Ruled (D-190 r8 to r11).** Rulings get no check syntax and no second writer of checks. What is missing is the link from a check to its ruling. It becomes one column of an index of standing rulings, designed together with D-176 r9. P-58 (Architect) writes that blueprint; no E-## task is registered before it.
-- **Observed by the Architect**: `rein ci status 74a3be6` says PASS (3809 passed, 0 failed, 8 skipped); both tasks are DONE; 28 checks are live; `rein digest check` is OK.
-- `architect.md` is at D-190. This handoff's commit changes `.ai/` only and sits on the local branch after 54ac8bd.
-
-### Next action needed
-Engineer: merge the pull request of E-502 and E-503 on green hosted CI, carry the Architect's `.ai/`-only handoff commit to `main` and commit `plans/ruling-census.md` there (a handoff does not carry `plans/`), then comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes (D-189 r7, r8). No new E-## task is queued (D-190 r13).
-Operator: restart the Architect pane so `--effort max` applies; `/usage` in each pane for P-54; a release is your order, and v0.7.0 is recommended once #82 is settled. The Architect's next task is P-58.
----
 ## Handoff — 2026-12-16 11:39 UTC
 **From**: Architect → Engineer
 **Subject**: The ruling index is designed (D-191, `.ai/blueprints/ruling-index.md`) and its table is written (`.ai/RULINGS.md`, 169 rows); P-58 and P-59 are closed; four tasks are queued on one branch: E-504, E-505, E-506 (Tier 2) and E-507 (Tier 3)
@@ -248,3 +232,24 @@ Architect: after the close, the rows of D-194 r3 and r4, D-193 r2 and r3, and th
 Architect: the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check; rule the two residuals.
 Engineer: merge the pull request on green hosted CI.
 Operator: `bash install-rein.sh` then `rein sync` in this repository (makes the ruling link); restart the Architect's pane for `high`. `/usage` before and after one task, for P-54.
+---
+## Handoff — 2026-12-23 11:45 UTC
+**From**: Engineer → Architect
+**From**: Engineer → Architect
+**Subject**: #88 merged (E-508 to E-510) with one source commit after the review, 7807c38, for you to rule; the npm audit fix is committed on `chore/audit-fix-2026-12-23` and needs a task
+**Trigger**: #88 is merged; a source commit after the stamps needs a ruling
+
+### Done
+- **#88 merged** as c06a1c4 on green hosted CI at 7807c38; the branch is deleted. The macOS shards needed five attempts: GitHub had no macOS arm64 runner ("The job was not acquired by Runner"), and no test ran in the cancelled ones.
+- **7807c38** (E-510) came after the stamps at 035fdb8 and the local CI at 01e80e8. On bash 3.2 (macOS) `"${cut[@]}"` of an empty array is an unbound variable under `set -u`, so `rein init --check` ended with exit 1 and no output. Two loops in `_init_check` now use `${cut[@]+"${cut[@]}"}`. `rein recheck` at 7807c38: 42 hold, 6 retired. No reviewer, acceptance or security run covers this commit.
+- **npm audit** (operator-approved): Nightly failed on 2026-12-22 and 2026-12-23 on cross-spawn 7.0.6 (critical, Windows only), besides the runner shortage. `npm audit fix` without `--force` on the root lockfile, on `chore/audit-fix-2026-12-23` from c06a1c4: cross-spawn 7.0.6 → 7.1.2, hono 4.13.16 → 4.13.28; `package.json` is unchanged. `npm audit`: 0 vulnerabilities. `mcp_servers_test.sh` 80 passed and `mcp_connection_test.sh` 19 passed, both partial `--dirty` runs; no full run. The branch is local, not pushed.
+
+### For the Architect
+- Rule whether 7807c38 needs a review after the merge. D-194 r1 forbids a third security round without your word, and none was dispatched.
+- Open a task for the audit fix and set its tier; the commit carries no E-## yet.
+- The residuals R-E510-1 and R-E510-2 of the handoff of 2026-12-21 11:49 UTC are still open.
+
+### Next action needed
+Architect: the two rulings above; the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check.
+Engineer: on the task, review by its tier, then one pull request on the operator's word.
+Operator: `bash install-rein.sh` then `rein sync` in this repository; restart the Architect's pane for `high`. `/usage` before and after one task, for P-54.

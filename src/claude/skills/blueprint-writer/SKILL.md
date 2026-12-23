@@ -5,6 +5,7 @@ disable-model-invocation: false
 user-invocable: true
 context: default
 agent: default
+effort: max
 ---
 
 # Blueprint Writer — Structure Enforcement Gate

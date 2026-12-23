@@ -15,6 +15,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Changed
 
+- **The Architect is launched at effort `high`; a design turn runs at `max`** (E-508, D-193 r3).
+  The default binding that `rein init` writes says `"effort": "high"` for a claude Architect
+  (it said `max`). The `blueprint-writer` skill carries `effort: max`, which the platform
+  applies for the rest of the turn in which the skill runs, and ARCHITECT.md says a design
+  starts with that skill. An existing `.ai/roles.json` is not rewritten; the key, its values
+  and `--effort` are unchanged.
 - **`rein handoff` works where `.ai/` is gitignored** (E-477, D-175). The entry is written to
   `.ai/COMM.md` and nothing is staged or committed; the wake line says `not committed` and a
   `[COMM_LOCAL]` note follows. It never runs `git add -f`. The comm-status probe reports
@@ -23,6 +29,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
   project that tracks `.ai/` is unchanged.
 
 ### Fixed
+
+- **`rein init --check` writes nothing behind a linked `.claude`** (E-509, D-193 r1 and r2). With
+  `.claude` or `.claude/rules` a link, the dry run's scratch copy held the link, so its sync
+  wrote the rules, and `settings.json`, into the linked directory. The scratch copy now leaves
+  the link out, and one `not checked` line names it. The ruling link is not promised or made
+  in a linked `.claude` either, also when the linked directory has no `rules/`.
+- **`rein init --check` writes nothing through a link inside `.claude`** (E-510, D-194 r3 and r4).
+  A link such as `.claude/settings.json` or `.claude/agents` was copied into the dry run's
+  scratch copy as a link, and the scratch sync wrote through it. Every link is now deleted from
+  the scratch copy first; one `not checked: <N> link(s) inside .claude` line counts them. The
+  whole report drops the control bytes 0x00 to 0x1F, other than the newline, and 0x7F.
 
 - **`[LANE_CODE]` is quiet inside a role sandbox** (E-476, D-174 r27). It now reports only
   regular files and symbolic links under `.ai/` and `plans/`. Before this, the sandbox's

@@ -7124,3 +7124,71 @@ Read by the Architect: the handoff; the skill's frontmatter in `src/claude/skill
 `"effort": "max"` back in `.ai/roles.json` and in the template, and the key out of the skill. A decision that does this writes the rows of D-187 r4 and r5 again. E-509 reverts with its commit.
 
 ---
+
+## D-194 — E-509's second security round is ordered, as one dispatch at the tip that is also E-510's round; F-E509-2 is fixed on this branch as E-510; `rein init --check` follows no link inside `.claude` and prints no control byte of the project
+
+**Date**: 2026-12-21
+
+**Task**: E-509 (round 2); E-510 (new); E-508 (unchanged)
+**Decision**: F-E509-2 is built on the branch `feat/e-508-509-effort-init-check` as its own Tier 3 task, E-510, the third commit. One `security_engineer` dispatch at the tip after that commit is the second round of E-509 and the one round of E-510. `rein init --check` gets two rules that close what the round found as a class: no link inside the scratch copy, and one filter on the output.
+
+### Why needed
+The Engineer's handoff of 2026-12-21 10:22 UTC: the first security round of E-509 ended `[SEC_BLOCKED]` at ce24835 on F-E509-1, which is fixed at ed86358. A second round needs the Architect (`lean-core.md`, D-164 r6). The round also reported F-E509-2, the rest of F-E507-5: a link inside a real `.claude` is copied into the scratch project as a link, and the scratch sync writes through it. The Engineer asks whether that is a clause of E-509 on this branch or a task of its own.
+
+Read by the Architect: the handoff; `.ai/SECURITY.md` §"E-509 round"; T-INITCHECK-001; the diff of ed86358; `_init_check`, `_generated_surface`, `_surface_digest`, `_surface_changes`, `_project_version` and `_prune_plugin_copies` in `src/bin/rein`; `readProjectVersion` in `src/shared/project-upgrade.mjs`; the cases E-509.01 to E-509.05 in `tests/suites/rein_sync_test.sh`; the record of E-509 in `.ai/state.json`.
+Run: nothing. Every statement below about what the command does is read from the source or taken from the round's record. The round ran pasted copies of the steps and no real `rein` command.
+
+### Rulings
+1. **The second round for E-509 is ordered, and it is one dispatch with E-510's round.** It runs at the tip of the branch after E-510's commit and records one stamp for each task. Its scope is what changed after ce24835: ed86358 and the commit of E-510, and nothing else.
+   - F-E509-1: no byte of a link's target reaches the output of `rein init --check`.
+   - r3: with a link inside `.claude`, `rein init --check` changes nothing behind it. To observe with the real command, not with pasted steps.
+   - r4: no control byte of the project reaches the output.
+   - The round does not list writers of the scratch sync and does not look for further sources of project text. r3 and r4 are properties: the scratch copy holds no link, and the output passes one filter. A finding is a case where a property does not hold.
+   - A third round is not dispatched. A new gating finding comes to the Architect's pane by handoff (D-164 r6).
+   - A round at ed86358 alone is not dispatched: its stamp would not cover the tip after E-510.
+
+2. **F-E509-2 is fixed on this branch, as the task E-510, Tier 3.**
+   - Why this branch: ed86358 already moved the tip, so E-508 and E-509 need their reviewer and their acceptance again, and E-509 needs a second round. A third commit adds one reviewer and one acceptance dispatch. A branch of its own would add a round, a CI run and a pull request. D-193 rejected a fix on the earlier branch because that tip carried standing stamps; this tip carries none.
+   - Why a task and not a clause of E-509: a task's text is not changed after it is added, and the acceptance evaluator reads its clauses from the task. A clause that stands only in a decision is observed by no one.
+   - Why not a residual: D-193 r2. A dry run that writes where a committed link points is the same flaw as F-E507-5, one level down.
+
+3. **`rein init --check` reads and writes nothing behind a link inside the project's `.claude`.** This widens D-193 r1 from two named places to every link.
+   - After `.claude` is copied, every symbolic link is deleted from the scratch copy, before anything runs there. No step of the scratch sync can then follow a link of the project, whichever step it is.
+   - What the scratch sync makes in the place of a deleted link is removed before the digests are compared, as E-509 does for `.claude/rules`. The check reports no change for a place it did not check. `.claude/rules` becomes one case of this rule; `.claude` itself linked stays as E-509 built it.
+   - The project's side needs no change: `_generated_surface` lists with `find -type f` and follows no link.
+   - One more line of the output gives the number of links left out, and no name and no target: both are the project's text. Not counted: `.claude/rules`, which has its line from E-509, and `.claude/rules/rulings`, which `rein init --check` asks for by name (D-192 r7).
+   - `cp -RLp` is not used. It reads behind the link: a link to a home directory copies that directory into the scratch project.
+
+4. **No line of `rein init --check` carries a control byte from the project.** The output of the command passes one filter that drops the bytes 0x00 to 0x1F, other than the newline that ends a line, and 0x7F. The exit status is unchanged.
+   - Why: F-E509-1 was one source of project text in this output, and reading the function shows others. The head line prints `project.rein_version` of `.ai/state.json` as `readProjectVersion` returns it, with no check of its shape. The `refresh` lines print file names under `.claude`. Neither was run by the Architect or by the round.
+   - One filter at the output, and not one per source: a later line that prints project text is covered without anyone seeing it.
+   - Only `--check`: it is the command for a project that is not trusted yet (D-193 r2). `rein init` itself writes into the project and is not a dry run.
+   - The `not checked` lines keep the form of ed86358 and r3: with the filter a target could be printed safely, but a target is of no use to the operator that `ls -l .claude` does not give.
+   - The bytes are those of T-HITL-001. The wider rule of D-192 r3 is for text a session reads; this text goes to a terminal.
+
+5. **E-510's suite cases.** E-510.01 (a linked `settings.json`) must fail before the commit: the round changed the target's file with the settings writer. E-510.02 (a linked `agents` directory) pins the same rule for a directory. If the real command does not reach `_prune_plugin_copies` in the scratch run, the case passes before the commit too. It stays: the round's proof used pasted steps, and a directory is deleted and restored differently from a file. The reviewer reads this as ruled (D-088).
+
+6. **Rows.** No row is written with this entry. r3 and r4 are standing rules about a part E-510 builds; their rows come at the review after the close (D-191 r4), with the row of D-193 r2. D-193 r1 is not ended: r3 contains it. This entry ends no ruling.
+
+7. **Order.**
+   - **Engineer**: build E-510 as the third commit. At the tip: the reviewer for E-508, E-509 and E-510, the dispatch of r1, then the acceptance evaluator for the three. Close on the operator's CI signal; one pull request.
+   - **Operator**: the CI signal for the branch after the round is `[SEC_CLEARED]`.
+   - **Architect**: after the close, the rows of r6 and of D-193 r3, and the link of E-508's recorded launch check (D-193 r5).
+
+### Alternatives considered
+1. **A round now at ed86358, and E-510 on its own branch** — rejected in r1 and r2: two rounds, two CI runs and two pull requests for one function.
+2. **A clause of E-509 by this decision** — rejected in r2: no evaluator observes it.
+3. **`cp -RLp`**, the round's second option — rejected in r3.
+4. **Name each link in the `not checked` line**, as the round proposed — rejected in r3: a name is project text. The count says that something was left out, and `find .claude -type l` lists it.
+5. **Check the shape of the version in `readProjectVersion`** — rejected: it closes one source. The file names stay open, and so does the next line someone adds.
+6. **Leave r4 out and wait for the round to find it** — rejected: that is the third round D-164 r6 exists to prevent.
+
+### Impact
+- Unlocks: E-510, then the round, then the operator's CI run.
+- E-508 is not touched. Its stamps are taken again only because the tip moved.
+- Risk if wrong: r4 hides a control byte that an operator wanted to see in a file name. The name is on disk. r3 leaves a linked place unreported except by its count; `rein init` still writes there, and the line says so.
+
+### Rollback
+E-510 reverts with its commit; E-509 then stands as at ed86358, and its round 2 is dispatched at that tip with the scope of ed86358 alone. The task E-510 is closed as not built by a decision that says so.
+
+---

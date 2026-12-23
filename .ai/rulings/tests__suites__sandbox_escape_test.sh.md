@@ -12,3 +12,4 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-183 r1 — The escape suite is a step of every release: PASS with 0 FAIL and 0 UNKNOWN on the operator's machine at the commit to be tagged, or no tag
 - D-185 r4 — Escape-suite row C43: from inside the Engineer's sandbox, with no profile entry, no Windows process starts through WSL interop; a FAIL comes to the Architect and is not patched in place (checks: E-495#1)
 - D-186 r7 — C43 generates its settings from an empty profile home and keeps a hand copy of `BUILTIN_EXCLUDES`
+- D-191 r9 — Row C44 of the escape suite observes in a real session that a view loads through the link; if it fails nothing is patched, and the route that copies the views comes to the Architect before it is built

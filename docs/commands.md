@@ -8,7 +8,7 @@ Claude Code panes. `rein help` prints every command with its flags.
 | Command | What it does |
 | :--- | :--- |
 | `rein install` | Install the Claude Code configuration, build the `rein` plugin and add its marketplace. `bash install-rein.sh` runs it for you. |
-| `rein init [--check]` | Create `.ai/` in a project or upgrade it; enable the plugin there; write the role settings files. `--check` is a dry run. |
+| `rein init [--check]` | Create `.ai/` in a project or upgrade it; enable the plugin there; write the role settings files. `--check` is a dry run; where `.claude` or `.claude/rules` is a link, it reads and writes nothing behind it and prints a `not checked` line for it; a link inside `.claude` is not checked either and is counted on one line, and the report carries no control byte. |
 | `rein sync` | Refresh the rulefiles, `.mcp.json`, `.claude/settings.json`, the rules and the git hooks; enable the plugin. |
 | `rein doctor [--json] [--repair] [--env] [--compliance]` | Diagnose the install and the project; every `✗` names its fix. |
 | `rein doctor --fitness [--json]` | The lean-core scorecard: one row per measure with its value, target and PASS, FAIL or UNKNOWN. |

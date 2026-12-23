@@ -485,9 +485,10 @@ _write_roles_json() {
   local aline="" eline=""
   [[ -n "$amod" ]] && aline=",
       \"model\": \"${amod}\""
-  # D-187 r4: a claude Architect runs at effort max; the Engineer gets no key.
+  # D-193 r3: a claude Architect runs at effort high (a design turn reaches max through the
+  # blueprint skill); the Engineer gets no key.
   [[ "$apr" == "claude" ]] && aline="${aline},
-      \"effort\": \"max\""
+      \"effort\": \"high\""
   [[ -n "$emod" ]] && eline=",
       \"model\": \"${emod}\""
   cat > ".ai/roles.json" <<EOF
@@ -2357,7 +2358,26 @@ _init_check() {
   for f in roles.json providers.json .gitignore; do
     [[ -f ".ai/$f" ]] && cp -p ".ai/$f" "${scratch}/.ai/$f"
   done
-  [[ -d .claude ]] && cp -Rp .claude "${scratch}/.claude"
+  # E-509 (D-193 r1): a linked .claude or .claude/rules is not this project's to check. The scratch
+  # copy holds no such link, so the scratch sync writes nothing behind it; what that sync makes in
+  # its place is removed before the digests are compared, and one line names the link.
+  local unchecked=""
+  if [[ -L .claude ]]; then unchecked=".claude"
+  elif [[ -L .claude/rules ]]; then unchecked=".claude/rules"; fi
+  # E-510 (D-194 r3): every link inside the scratch .claude is deleted before anything runs there,
+  # .claude/rules being one case; what the scratch sync makes in a link's place is removed below.
+  # Links other than .claude/rules and Rein's .claude/rules/rulings are counted, never named.
+  local -a cut=()
+  local inner=0 l
+  if [[ -d .claude && "$unchecked" != ".claude" ]]; then
+    cp -Rp .claude "${scratch}/.claude"
+    while IFS= read -r -d '' l; do
+      l="${l#"${scratch}/"}"
+      cut+=("$l")
+      [[ "$l" == .claude/rules || "$l" == .claude/rules/rulings ]] || inner=$((inner + 1))
+    done < <(find "${scratch}/.claude" -type l -print0)
+    for l in ${cut[@]+"${cut[@]}"}; do rm -f "${scratch:?}/${l}"; done
+  fi
   (
     cd "$scratch" || exit 1
     _upgrade_records merge >/dev/null
@@ -2369,6 +2389,8 @@ _init_check() {
     # E-469: a dry run registers no plugin for its scratch copy in the operator's Claude config.
     REIN_PLUGIN_INSTALL=0 _sync_workspace_dirs sync >/dev/null 2>&1
   ) || true
+  [[ -z "$unchecked" ]] || rm -rf "${scratch:?}/${unchecked}"
+  for l in ${cut[@]+"${cut[@]}"}; do rm -rf "${scratch:?}/${l}"; done
   local proj_digest scratch_digest
   proj_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"; scratch_digest="$(mktemp "${TMPDIR:-/tmp}/rein-dig.XXXXXX")"
   # Hooks are compared by content below, not through the scratch copy (it has no .git).
@@ -2397,12 +2419,18 @@ _init_check() {
   [[ -z "$rl_change" ]] || pending+=("$rl_change")
 
   local pv; pv="$(_project_version)"
+  local note=""
+  [[ -z "$unchecked" ]] || note="  not checked: ${unchecked} is a link (its target is not printed) — rein init writes into what it links to"
+  [[ "$inner" -eq 0 ]] || note="${note:+${note}
+}  not checked: ${inner} link(s) inside .claude"
   if [[ "${#pending[@]}" -eq 0 ]]; then
     echo "rein init --check: project ${pv:-(unstamped)} is current with installed ${VERSION} — nothing to do."
+    [[ -z "$note" ]] || echo "$note"
     return 0
   fi
   echo "rein init --check: project ${pv:-(unstamped)} → installed ${VERSION} — ${#pending[@]} change(s) pending:"
   printf '  %s\n' "${pending[@]}"
+  [[ -z "$note" ]] || echo "$note"
   echo "Run: rein init"
   return 1
 }
@@ -2411,7 +2439,10 @@ do_init() {
   local _arg
   for _arg in "$@"; do
     case "$_arg" in
-      --check) _init_check; return $? ;;
+      # E-510 (D-194 r4): the report carries names and a version read from the project, so the
+      # whole output drops the bytes 0x00-0x1F but the newline, and 0x7F; the status is kept.
+      --check) local _rc; { _init_check 2>&1; } | LC_ALL=C tr -d '\000-\011\013-\037\177'
+               _rc="${PIPESTATUS[0]}"; return "$_rc" ;;
       *) echo "rein init: unknown option '${_arg}' (only --check)" >&2; return 2 ;;
     esac
   done

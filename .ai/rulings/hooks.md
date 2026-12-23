@@ -9,5 +9,5 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-170 r4 — The keep list: one MCP server, the generated views, `critic_acceptance`, the record, the role files, the CLI commands named and the hooks named (3 agents and 3 skills since D-182)
-- D-172 r16 — The hook scripts total at most 950 lines
+- D-172 r16 — The hook scripts total at most 950 lines (checks: E-505#10)
 - D-174 a1 r12 — Rein has no telemetry of its own: under `src`, `hooks` and the installer the word appears only in four named files, and the release layout keeps the old file names as operator-owned

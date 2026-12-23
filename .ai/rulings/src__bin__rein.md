@@ -17,7 +17,7 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-165 r5 — `rein doctor` fails hard on a tracked listed path; `rein sync` reports it and never rewrites the index
 - D-169 r3 — The role boundary is the settings file that `rein pane` passes to `claude --settings`: sandbox on, no unsandboxed retry, the write list, the `Edit` deny rules, no bypass mode
 - D-169 r8 — Review by tier: Tier 1 none; Tier 2 `reviewer` then `critic_acceptance`; Tier 3 adds one `security_engineer` round; Tier 3 is the role boundary, the install, hooks, secrets and release signing
-- D-169 r11 — The bar is a command: `rein doctor --fitness` prints the scorecard, and a row is done when it says PASS
+- D-169 r11 — The bar is a command: `rein doctor --fitness` prints the scorecard, and a row is done when it says PASS (checks: E-505#10)
 - D-170 r4 — The keep list: one MCP server, the generated views, `critic_acceptance`, the record, the role files, the CLI commands named and the hooks named (3 agents and 3 skills since D-182)
 - D-171 r1 — Pane mode is the only mode: no solo settings file, rulefile or command path
 - D-172 r2a — The Architect's session starts in `<project>/.ai`; the sandbox makes that directory writable, with `plans/` and `.git` on the write list

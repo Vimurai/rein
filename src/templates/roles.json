@@ -4,7 +4,7 @@
       "provider": "claude",
       "pane_identifier": "1",
       "model": "fable",
-      "effort": "max"
+      "effort": "high"
     },
     "engineer": {
       "provider": "claude",

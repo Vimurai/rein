@@ -13,3 +13,4 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-188 r2 — A check is never replaced: the live set keeps the first `CHECK` stamp per id; `add_stamp` refuses another text under a recorded id with `[CHECK_EXISTS]`; the same text is never recorded twice for a task
 - D-188 r6 — Two expect forms: `out<=<n>` and `out>=<n>` (checks: E-500#9)
 - D-190 r8 — Rulings get no check syntax and no second writer of checks: no check line in `.ai/DECISIONS.md`, `rein recheck` replays checks from the ledger only, and nobody but the evaluator writes a `CHECK`
+- D-192 r3 — One character rule, `UNSAFE_CHAR_RE`, guards the rule cell of a row and the summary of a `CHECK` stamp: it refuses the classes Cc, Cf, Zl and Zp and every Default_Ignorable_Code_Point

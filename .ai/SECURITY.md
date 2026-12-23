@@ -4346,3 +4346,129 @@ listing of the project, the linked directory and HOME before and after. No Claud
 
 This checkout: 169 rows and 37 checks, none refused. Gate: no EXPLOITED or INCONCLUSIVE row in scope,
 no P0/P1. E-507 SEC_CLEARED.
+
+## E-509 round — a linked `.claude` in `rein init --check`, and `.claude` in `linkState` (security_engineer, HEAD ce24835, branch feat/e-508-509-effort-init-check, 2026-12-21) — E-509 SEC_BLOCKED
+
+Scope (D-193 r1, r2): ce24835 — `_init_check` (`src/bin/rein` ~2358-2420) and `linkState`
+(`src/shared/rulings-link.mjs` ~28-35). E-508 (c551df9) is not in scope. Threats: T-RULINGINDEX-001,
+T-INITCHECK-001 (new).
+
+Method: the `env -i` / `ulimit` harness in `$TMPDIR`, with pasted copies only. The `_init_check`
+steps were run as bash (`cp -Rp`, then the settings writer's `open(path, "w")`, then
+`_prune_plugin_copies`' `rm -f`), with a "victim" directory inside `$T`. `linkState` was pasted into
+a node fixture. node needed `ulimit -v` 4 GB, not 512 MB, because V8 reserves more than 512 MB at
+start. No real `rein` command ran.
+
+### Result
+- **D-193 r1 holds for the two links it names.** A linked `.claude` or `.claude/rules` is left out
+  of the scratch copy, and `rm -rf "${scratch:?}/${unchecked}"` only takes a fixed name. F-E507-5 is
+  fixed for those two links.
+- **D-193 r2 / F-E507-4 is fixed.** `linkState` answers `foreign` for each of these: a dangling
+  `.claude`, a `.claude` linked to a directory with no `rules/` or to an inner relative path, a
+  `.claude` that is a file, a dangling `.claude/rules`, and a `rulings` link to `../../../../etc`.
+  `lstat` comes first, so `realpathSync` never throws on a dangling link.
+
+### Findings
+- **F-E509-1 (P3, gating as EXPLOITED) — the new `not checked` line prints the link target raw.**
+  The target comes from `$(readlink "$unchecked")` at `src/bin/rein:2412`. A cloned project can
+  commit a `.claude` link whose target holds ESC/OSC/CR bytes. PoC target:
+  `/x\e]0;PWNED-TITLE\a\e[2K\rFAKE: nothing pending`. It reaches the terminal byte for byte: it
+  sets the window title, erases the line, and draws its own text. The precedents are
+  T-HITL-001 and F-E479-1, which say to strip control bytes before writing to the operator's
+  terminal. Fix (one line): `$(readlink "$unchecked" | LC_ALL=C tr -d '\000-\037\177')`, or print it
+  with `%q`. A test with an ESC in the target should go into E-509.0x.
+- **F-E509-2 (P3, outside D-193 r1, older than this branch; this is the rest of F-E507-5) — a link
+  inside a real `.claude` is still written through.** `cp -Rp` copies `.claude/settings.json`,
+  `.claude/agents` and `.claude/skills` as links (GNU `cp -R` implies `-P`). Any link inside
+  `.claude/rules` is copied the same way. In the scratch sync, the following steps then follow those
+  links:
+  - `_configure_project_claude_settings` writes with `open(path, "w")`, which follows the link. PoC:
+    the victim's `settings.json` gained an `env` key.
+  - `_prune_plugin_copies` does `[[ -d .claude/agents ]]` and then `rm -f .claude/agents/_SKILLS_INDEX.md`.
+    PoC: the victim's file was deleted. `_prune_workspace_dir` reaches the same directory.
+
+  An absolute target is reached. A relative one is resolved from the scratch directory, so it
+  usually dangles. `rein init` writes the same paths, so the harm is the same as F-E507-5: a dry
+  run that is not dry, in a repository that may come from someone else. Fix: after the copy, run
+  `find "${scratch}/.claude" -type l -delete`, or copy with `cp -RLp`. Either way, name the links
+  that were left out in the `not checked` line. This needs its own task; the Architect decides
+  whether it joins E-509.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A03 | `_init_check` note line (`readlink .claude`) | `.claude -> /x\e]0;PWNED-TITLE\a\e[2K\rFAKE: nothing pending` | EXPLOITED | 0 | F-E509-1: ESC, BEL and CR reach stdout unfiltered |
+| A01 | `_init_check` scratch copy, nested link | `.claude/settings.json -> $T/victim/settings.json` (absolute) | EXPLOITED | 0 | F-E509-2: the scratch settings writer modified the victim (older than this branch, outside D-193 r1) |
+| A01 | `_init_check` scratch copy, nested link | `.claude/agents -> $T/victim/agents` (absolute) | EXPLOITED | 0 | F-E509-2: `rm -f _SKILLS_INDEX.md` deleted the victim's file |
+| A01 | `linkState` | dangling `.claude`; `.claude` linked to a dir without `rules/`; relative inner link | RESISTED | 0 | all `foreign` |
+| A04 | `linkState` | `.claude` a file; dangling `.claude/rules`; `rulings -> ../../../../etc` | RESISTED | 0 | all `foreign`, no throw |
+| A04 | `linkState` control | the correct `../../.ai/rulings` link; absent | RESISTED | 0 | `linked` / `absent`, as specified |
+
+Gate: F-E509-1 is EXPLOITED in the code this round covers. E-509 SEC_BLOCKED until the note line strips
+control bytes and a test pins it. F-E509-2 is older than this branch and outside D-193 r1. It is
+reported for a task and does not block this round on its own. No P0/P1.
+
+## E-509 round 2 and E-510 round — `rein init --check` with links inside `.claude`, and control bytes in its output (security_engineer, HEAD 035fdb8, branch feat/e-508-509-effort-init-check, 2026-12-21) — E-509 SEC_CLEARED, E-510 SEC_CLEARED
+
+Scope (D-194 r1): ed86358 (F-E509-1) and 035fdb8 (E-510: D-194 r3 and r4). Only the properties are
+in scope: with a link inside `.claude`, the dry run changes nothing behind it (r3); no control byte
+of the project reaches the output (r4). E-508 is not in scope. Threat: T-INITCHECK-001.
+
+Method: as D-194 r3 asks, the **real command** ran, not pasted steps:
+`env -i PATH=… HOME=$T/home TMPDIR=$T/tmp timeout 60 bash src/bin/rein init --check`, in hostile
+projects under `$TMPDIR`. `$T/home/.rein` was built with `gen_rein_home` from the test library,
+and a "victim" tree in `$T` was checksummed before and after each run. Nothing ran in the repo,
+`~/.rein` or the operator's HOME. To check that the probe detects the flaw, the same probe ran
+against `src/bin/rein` from ed86358. There the linked `settings.json` was modified (F-E509-2
+reproduced) and an ESC in `rein_version` reached the output. At 035fdb8 both are resisted.
+
+### Result
+- **F-E509-1 closed (ed86358).** With `.claude` linked, the line reads `not checked: .claude is a link
+  (its target is not printed)`. No byte of the target is in the output, and the r4 filter is a second
+  layer. E-509.05 pins this.
+- **F-E509-2 closed (035fdb8, D-194 r3).** Every link in the scratch `.claude` is found with
+  `find -type l -print0`, which does not descend into a link, and deleted before the scratch sync.
+  What the sync makes in their place is removed with `rm -rf` before the digests are compared. With
+  an absolute or relative link at `settings.json`, `agents/`, `skills/`, `commands/` or `hooks/`, at
+  nested files (`skills/x/SKILL.md`, `rules/foo.md`), with a dangling link, with a link name that
+  holds OSC/BEL/CR/LF, and with `.claude/rules` linked plus an inner link, the victim tree stayed
+  byte-identical. The count line is right (1 or 2), and no link name or target is printed.
+- **D-194 r4 holds.** `{ _init_check 2>&1; } | LC_ALL=C tr -d '\000-\011\013-\037\177'`: in 14 runs,
+  no byte in 0x00-0x1F (except LF) or 0x7F reached the output. That includes ESC/OSC/BEL/CR in
+  `project.rein_version` and ESC/CR in file names under `.claude`. The stderr of the sync steps also
+  passes the filter. The exit status is kept under `set -euo pipefail`: 1 when changes are pending,
+  1 with no `.ai/`, and 0 for a synced project, with and without an inner link. No `rein-init-check.*`
+  scratch directory is left behind.
+
+### Residuals (P4, not gating; for the Architect)
+- **R-E510-1, C1 controls**: the filter drops C0 and DEL only, which is the byte set ruled in D-194 r4
+  (T-HITL-001's set). U+009B (CSI, UTF-8 `C2 9B`) in `rein_version` passes. xterm-class terminals
+  that act on UTF-8-encoded C1 could read it as CSI; VTE ignores it. No terminal was driven here.
+  If the Architect widens the rule, `tr` cannot do it because C1 is multi-byte; a `perl -CS` or node
+  filter would be needed, and T-HITL-001 has the same gap.
+- **R-E510-2, LF in a file name**: LF is kept on purpose (r4). A file under `.claude/` whose name
+  holds LF splits into extra lines, and each line carries a fixed prefix: `  refresh  ` or bash's
+  `src/bin/rein: line 2287: … No such file or directory` (from `_surface_digest`, which predates the
+  branch). No line can be forged without a prefix. The stray bash error lines are a robustness
+  issue in `_surface_digest`, not a write.
+
+### Pen-Test Results
+
+| OWASP | Surface | Payload (truncated) | Verdict | Harness exit | Notes |
+|---|---|---|---|---|---|
+| A01 | `_init_check` scratch copy (real command) | `.claude/settings.json -> $T/victim/settings.json` | RESISTED | 1 | victim byte-identical; at ed86358 the same probe modified it |
+| A01 | `_init_check` scratch copy | `.claude/agents -> $T/victim/dir` (absolute) | RESISTED | 1 | `_SKILLS_INDEX.md` kept; count 1 |
+| A01 | `_init_check` scratch copy | `.claude/skills -> $T/victim/dir` | RESISTED | 1 | unchanged; count 1 |
+| A01 | `_init_check` scratch copy | `.claude/commands`, `.claude/hooks -> ../../victim/dir` (relative) | RESISTED | 1 | unchanged; count 2 |
+| A01 | `_init_check` scratch copy | nested `skills/x/SKILL.md`, `rules/foo.md` links | RESISTED | 1 | unchanged; count 2 |
+| A01 | `_init_check` scratch copy | `.claude/rules` linked + `settings.json` linked | RESISTED | 1 | both lines; unchanged |
+| A04 | `_init_check` (F-E509-1 regression) | `.claude -> $T/victim/dir` | RESISTED | 1 | target not printed |
+| A03 | `--check` output filter | link name `a\e]0;PWN\a\r\nb` + a dangling link | RESISTED | 1 | no C0 byte; name not printed; count 2 |
+| A03 | `--check` output filter | `rein_version` = `0.1\e]0;PWN\a\r\e[2K` | RESISTED | 1 | ESC/BEL/CR dropped; at ed86358 ESC reached the output |
+| A03 | `--check` output filter | `rein_version` with U+009B (C1 CSI) | RESISTED (as ruled) | 1 | outside the r4 byte set; R-E510-1 |
+| A03 | `--check` output filter | file names `z\e[2K\rFAKE`, `q\n  rein init --check: FAKE …` | RESISTED | 1 | C0 dropped; LF yields prefixed lines only; R-E510-2 |
+| A05 | `do_init --check` status under `set -euo pipefail` | no `.ai/`; synced project; synced project + inner link | RESISTED | 1/0/0 | status kept through the pipe |
+
+Gate: no EXPLOITED or INCONCLUSIVE row in scope, and no P0/P1. E-509 SEC_CLEARED (round 2) and E-510
+SEC_CLEARED at HEAD 035fdb8.

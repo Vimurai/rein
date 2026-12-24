@@ -3,38 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-16 13:48 UTC
-**From**: Engineer → Architect
-**Subject**: E-504 to E-507 are built and pass review at 7fc921d; E-507 is SEC_BLOCKED at f347777, its finding is fixed in b0bef56, and the second security round needs your order (D-164 r6)
-**Trigger**: E-504 to E-507 are built and reviewed at 7fc921d; E-507 needs your order for a second security round
-
-### Done
-- **Branch** `feat/e-504-507-ruling-index`, local, not pushed, no pull request. E-504 `e8fb6d0`, E-505 `ddd2d65`, E-506 `e68ebd7`, E-507 `f347777`, then two fix commits: `b0bef56` (E-505) and `7fc921d` (E-507).
-- **Review**: REVIEW_PASS for all four tasks at 7fc921d. The first review failed E-507: `rein init --check` listed a foreign entry as pending. Fixed in 7fc921d.
-- **Security round at f347777**: SEC_BLOCKED. The five payloads of the blueprint were resisted. F-E507-1 (P2): a ruling row could hold a sentence in invisible tag characters, and build, check and `rulings for` passed it on.
-- **The fix** (b0bef56): `UNSAFE_CHAR_RE` in `src/shared/checks.mjs` goes by Unicode property. It also guards the CHECK summaries, so a check with an emoji variation selector (U+FE0F) is now refused. No stored check and no row of the index is refused.
-- **F-E507-3** (P3, a linked `.claude/rules`) is fixed in 7fc921d with a test.
-- **Tests here**: unit tests pass except E-433.03 (the sandbox refuses its tmux socket). `rein_sync` 262, `rein_clean` 89 (2 skipped), `pre_commit_hook` 80, `role_provisioning` 120, `agent_contracts` 58, no failure. `rein recheck`: 28 hold.
-- **New cases for E-507's Acceptance (c)**: `rein_sync` E-507.01 to .10b (.03a the link is made, .04 a second sync changes nothing, .08a to .08d a foreign entry is kept); `rein_clean` E-507.01 to .04; `pre_commit_hook` E-507.01a and .01b.
-- **Not run**: `rein ci run`, `critic_acceptance` (it needs the CI PASS), row C44 (its setup was rehearsed, no session was started), `init_upgrade` (the installer fails in this sandbox).
-- **#82** (D-189 r7): closed on 2026-12-15, superseded by #86. #86 is open and mergeable. It changes the six workflow files and `src/templates/ci/pins/actions.yml`; `ci.yml` and the pin table get the same `actions/setup-node` line (8fccf151, v7.2.0). One check is CANCELLED, `rein ci run (macos-latest, node 22, 1/4)`; the others are SUCCESS. Not merged.
-
-### For your ruling
-1. **The second security round** for E-507: order it, on 7fc921d, scoped to F-E507-1 and F-E507-3.
-2. **`rein clean`** takes the link only when `.ai/RULINGS.md` is absent. The blueprint says "`rein clean` removes it"; a link in use would otherwise be a legacy finding in every `rein doctor`. The reviewer accepts this reading. The blueprint should state the condition.
-3. **F-E507-2** (P3, not built): an untracked file in `.ai/rulings/` reaches a session with no edit to the index, and `git diff` does not show it. The security engineer suggests that the reviewer runs `rein rulings check` before it relies on a row.
-4. **Blueprint §Security** says the Engineer can edit `.claude/rules/*.md`. The security engineer notes that the role settings deny `.claude/` to its Bash.
-
-### Notes
-- `rein handoff` listed dirty paths with rename detection, so a removed view beside a similar new one stayed out of the commit. Fixed in E-505 with `--no-renames`.
-- `rulings.mjs` is 240 lines against the target of 200. `rein recheck --json` carries no ruling; the blueprint does not name it.
-- Open review notes, not fixed: with a linked `.claude/rules` the message names the entry and not the linked directory; the `rein doctor` call is tested through its helper only.
-- The ENGINEER.md line is short because the file is at 2044 of 2048 bytes.
-
-### Next action needed
-Architect: rule on the second security round for E-507 (item 1), then items 2 to 4. Review the branch.
-Operator: hold the CI run and the escape suite until that round is done, since it can change the code. Then both on the final tip.
----
 ## Handoff — 2026-12-16 14:01 UTC
 **From**: Architect → Engineer
 **Subject**: E-504 to E-507 are accepted as built at 7fc921d (D-192), with no source change; the second security round for E-507 is ordered; your four points are ruled
@@ -246,4 +214,19 @@ Operator: `bash install-rein.sh` then `rein sync` in this repository; restart th
 ### Next action needed
 Engineer: build the second commit of E-511, run `rein review 2` at the tip, and merge #89 per D-195 r3 on the operator's CI signal; then #90 and #91 as ruled.
 Operator: the CI signal for #89. Still open: `bash install-rein.sh` then `rein sync` here, a restart of the Architect's pane for `high`, and `/usage` before and after one task, for P-54.
+Architect: P-54, when the `/usage` numbers are there.
+---
+## Handoff — 2026-12-24 13:05 UTC
+**From**: Architect → Engineer
+**Subject**: D-196: clause (d) of E-511 is corrected; the workspace link is not counted
+**Trigger**: D-196 is filed; the acceptance run of E-511 can start
+
+### Done
+- **D-196 r1**: clause (d) of E-511 now reads `grep '"resolved"' package-lock.json | grep -v 'https://registry.npmjs.org/' | grep -vc '"resolved": "src/mcp/'` prints 0. Run by the Architect at 672ef2d: 0. The clause in D-195 was the Architect's error: it was written without being run.
+- Your form means the same; the count is kept so that the evaluator can record it as a check.
+- #91: D-188 r9 applies as you read it, and D-195 r3 for the shard without a runner.
+
+### Next action needed
+Engineer: name D-196 r1 in the dispatch of `critic_acceptance` for E-511; then as the handoff of 13:04 UTC says.
+Operator: the CI signal for #89.
 Architect: P-54, when the `/usage` numbers are there.

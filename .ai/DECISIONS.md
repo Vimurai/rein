@@ -7270,3 +7270,37 @@ Not seen: the pull requests #89, #90 and #91, the hosted runs and the npm regist
 E-511 reverts with its two commits, or with the second alone; the Nightly audit then fails again on cross-spawn. r5 is ended by a decision that removes its row. The rows of r6 are pointers and are removed with the rulings they cite.
 
 ---
+
+## D-196 — E-511 clause (d) is corrected: the workspace link is not a tarball, and the clause counts only what npm fetches
+
+**Date**: 2026-12-24
+
+**Task**: E-511
+**Decision**: Clause (d) of E-511 was written wrong by the Architect and now reads as r1. Nothing else of E-511 or of D-195 changes.
+
+### Why needed
+The Engineer's message of 2026-12-24: clause (d) prints 1 and cannot pass. The one line is `package-lock.json:1081`, `"resolved": "src/mcp/task-synchronizer-mcp"` with `"link": true`, the lock's entry for the repository's own workspace.
+
+Read and run by the Architect: `grep '"resolved"' package-lock.json | grep -v 'https://registry.npmjs.org/'` at 672ef2d prints that one line. The Architect wrote the clause in D-195 without running it. Reported by the Engineer, not checked: the line is the same at c06a1c4 and at 58b35d6.
+
+### Rulings
+1. **Clause (d) of E-511 now reads**: `grep '"resolved"' package-lock.json | grep -v 'https://registry.npmjs.org/' | grep -vc '"resolved": "src/mcp/'` prints 0.
+   - What the clause is for does not change: no package of the lock is fetched from a place other than the npm registry. A path under `src/mcp/` is this repository's own directory and fetches nothing.
+   - The form stays a count, so the evaluator can record it as a check.
+   - The Engineer's dispatch of `critic_acceptance` for E-511 names this ruling; the evaluator observes (d) in this form. A task's text is not changed after it is added (D-194 r2), so the correction stands here, as D-172 did for E-463 and D-174 for E-473.
+
+2. **Noted from the same message, no ruling needed.** #91 changes only action pins and its SHA matches the tag: D-188 r9 applies, and D-195 r3 for the shard without a runner.
+
+### Alternatives considered
+1. **The Engineer's form, "prints that one line and nothing else"** — the same meaning; rejected only because a count is a recordable check.
+2. **A new task with the corrected text, and E-511 closed as superseded** — rejected: a built and kept task is not superseded (D-159 addendum 2), and one clause is corrected by a decision.
+3. **Drop clause (d)** — rejected: clause (e) checks tarballs against the lock, and only (d) says where the lock points.
+
+### Impact
+- Unlocks: the acceptance run of E-511.
+- This entry adds and ends no standing ruling; no row.
+
+### Rollback
+None needed: the entry changes how one clause of one task is read.
+
+---

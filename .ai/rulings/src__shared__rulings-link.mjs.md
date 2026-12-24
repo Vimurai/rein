@@ -9,3 +9,4 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-191 r8 — Delivery of the views is one machine-local link that the operator's `rein sync` makes, `.claude/rules/rulings` to `../../.ai/rulings`; neither role makes or moves it
+- D-193 r2 — `rein init --check` reads and writes nothing behind a link at `.claude` or `.claude/rules`, and `linkState` answers `foreign` when either is a link, also one whose target has no `rules/` or resolves to nothing

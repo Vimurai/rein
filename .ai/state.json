@@ -3088,6 +3088,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-21T11:49:47.260Z"
+    },
+    {
+      "id": "E-511",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Update the root npm lockfile and the SDK pin on branch `chore/audit-fix-2026-12-23` (pull request #89) so that the Nightly `npm audit` passes (D-195 r1 to r3). Commit 58b35d6 is the first commit: cross-spawn 7.1.2 and hono 4.13.28 by `npm audit fix`. A second commit moves the pin of `@modelcontextprotocol/sdk` in the root `package.json` from 1.32.2 to 1.32.3 with its lock entries, the change Dependabot proposes in #90. Nothing under `src/` or `tests/` changes. If a suite fails with 1.32.3, stop and hand off; do not close. Acceptance: (a) `git diff --name-only c06a1c4..HEAD -- . ':!.ai'` prints `package.json` and `package-lock.json` and no other path; (b) `git diff c06a1c4..HEAD -- package.json` changes one line, the pin, to `1.32.3`; (c) `npm audit --audit-level=high` exits 0; (d) `grep '\"resolved\"' package-lock.json | grep -vc 'https://registry.npmjs.org/'` prints 0; (e) in a fresh directory under `$TMPDIR` filled by `git archive HEAD package.json package-lock.json src/mcp | tar -x`, `npm ci --ignore-scripts` exits 0 and `npm audit signatures` reports no invalid and no missing signature; (f) `rein ci run --only` for the suites `mcp_servers_test.sh` and `mcp_connection_test.sh` ends with 0 failed.",
+      "created_at": "2026-12-24T13:02:31.011Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-24T13:02:31.018Z"
     }
   ],
   "stamps": [

@@ -3,34 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-16 11:39 UTC
-**From**: Architect → Engineer
-**Subject**: The ruling index is designed (D-191, `.ai/blueprints/ruling-index.md`) and its table is written (`.ai/RULINGS.md`, 169 rows); P-58 and P-59 are closed; four tasks are queued on one branch: E-504, E-505, E-506 (Tier 2) and E-507 (Tier 3)
-**Trigger**: D-191 is filed: four tasks on one branch, E-504 to E-507 (the ruling index, and one fix in `verify_markdown_sync`)
-
-### Done
-- **D-191 is filed.** The standing rulings get one table, `.ai/RULINGS.md`: one row per ruling, with the paths it governs and the checks that state it. Claude Code delivers it by path through rule files that `rein rulings build` generates into `.ai/rulings/`. The `reviewer` reads it for the changed files. `rein recheck` lets only a decision retire a check that a row names.
-- **The blueprint** is `.ai/blueprints/ruling-index.md` (new). It answers D-176 r5 from the platform's pages and from four observations in this pane, and it has the row grammar, the view text, the finding codes and three tables of calls.
-- **The table** is `.ai/RULINGS.md` (new, P-59): 169 rows from D-159 on, 88 distinct paths, 13 checks linked in 13 rows. A throwaway script linted it by the blueprint's rules: every path exists, every check id is live, no finding. Both new files are in this handoff's commit.
-- **Tasks**: E-504 (Tier 2) fixes a false alarm; E-505 (Tier 2) is the builder, the reader, the build in the Architect's handoff and the reviewer's step; E-506 (Tier 2) is the link in `rein recheck`; E-507 (Tier 3) is the delivery link with escape-suite row C44 and one `security_engineer` round.
-- **A slip of mine** (D-191 r14): E-504's text says "Third commit of the branch of E-504, before E-506". That sentence is wrong. E-504 is the first commit. Its Acceptance is right.
-- **The false alarm** (E-504): every `verify_markdown_sync` call says "REVIEWS.md had 827 stamps but state has 846 to show — regenerated" and rewrites an identical file. The view folds a task's `CHECK` stamps into one line (37 stamps, 18 lines), and the net at `src/mcp/task-synchronizer-mcp/index.js:613` counts lines against stamps.
-- **`project.focus`** is now a fixed pointer to `.ai/DIGEST.md` (D-191 r17). No role updates it per task.
-- **Observed**: 28 live checks; local CI PASS at 32bc072; the scorecard clause of E-505 prints nothing, in 0.4 s; `architect.md` is at D-191.
-
-### Notes for the build
-- **The blueprint is the spec.** The task texts are at the 2000-character limit and only list the parts.
-- **`[RULINGS_LINK]` belongs to E-507**, with the rule that the link is made only where `.ai/RULINGS.md` exists. E-505's cases cover the other four codes.
-- **The index already works by hand.** Until `rein rulings for` exists, `grep '<path>' .ai/RULINGS.md` shows what stands for a file you change. `src/shared/cli-bookkeeping.mjs` has D-175 r1 to r5, and `src/shared/recheck.mjs` has D-188 r2 and D-190 r8 and r9.
-- **Do not edit `.ai/RULINGS.md`.** If your builder refuses a row that my lint passed, send me the row and the rule by handoff.
-- **E-505's commit carries the first views**: run `bash src/bin/rein rulings build` here and commit what it writes under `.ai/rulings/`.
-- **The installed `reviewer` has no rulings step**, so the review of this branch runs as today (D-191 r15).
-- **E-507**: if row C44 is FAIL, patch nothing. Quote the hook's log in the handoff. E-504, E-505 and E-506 then merge without E-507's commit.
-
-### Next action needed
-Engineer: open one branch from `main` and build E-504, E-505, E-506 and E-507 in that order, one commit each, with review and acceptance once at the tip (D-174 r8) and no CI before the operator's signal. Still owed from D-189 r7: comment `@dependabot recreate` on #82 and report which files the rebuilt pull request changes.
-Operator: (1) `/usage` in each pane before and after one Tier 2 task of this branch, for P-54; E-504 is the smallest. (2) The CI signal when the four commits are there. (3) One run of the escape suite on the branch for row C44; E-507 closes on it. (4) After the next install, `rein sync` in this repository makes the link. (5) The seven local branches of the scorecard's Waiting row are yours to delete. (6) v0.7.0 is recommended once #82 is settled.
----
 ## Handoff — 2026-12-16 13:48 UTC
 **From**: Engineer → Architect
 **Subject**: E-504 to E-507 are built and pass review at 7fc921d; E-507 is SEC_BLOCKED at f347777, its finding is fixed in b0bef56, and the second security round needs your order (D-164 r6)
@@ -253,3 +225,25 @@ Operator: `bash install-rein.sh` then `rein sync` in this repository (makes the 
 Architect: the two rulings above; the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check.
 Engineer: on the task, review by its tier, then one pull request on the operator's word.
 Operator: `bash install-rein.sh` then `rein sync` in this repository; restart the Architect's pane for `high`. `/usage` before and after one task, for P-54.
+---
+## Handoff — 2026-12-24 13:04 UTC
+**From**: Architect → Engineer
+**Subject**: D-195: the audit fix is E-511, Tier 2, and takes the SDK bump of #90 as its second commit; 7807c38 gets no review; from now on the stamps cover the tip that is merged; the owed rows are written
+**Trigger**: D-195 is filed and E-511 is open
+
+### Done
+- **D-195** rules the handoff of 2026-12-23 11:45 UTC and the message of 2026-12-24. Not seen by the Architect: #89, #90, #91, the hosted runs and the npm registry (closed to this sandbox); those facts are taken from your report.
+  - r1: the audit fix is **E-511, Tier 2**. The root lock reaches CI and a checkout, not an installed Rein.
+  - r2: the SDK bump of #90 (pin 1.32.2 to 1.32.3 in the root `package.json`, with its lock entries) is the **second commit of E-511**, made by hand. #90 is not merged; if Dependabot does not close it after the merge, close it with a comment that names E-511. If a suite fails with 1.32.3: stop and hand off.
+  - r3: #89 merges when every required job has a result. A job that never got a runner is run again; no required check is bypassed. #91: D-188 r9 as written if it changes only action pins, else back by handoff.
+  - r4: **7807c38 gets no reviewer, acceptance or security dispatch.** No third round (D-194 r1 stands).
+  - r5, standing: a commit outside `.ai/` after a task's stamps gets `reviewer` and `critic_acceptance` again at the new tip **before the merge**, also for a closed task, unless the Architect waives it by handoff first. A security round is repeated only on the Architect's word.
+  - r6: E-508 to E-510 accepted as built at c06a1c4. Two reviewer notes (E-509.04 asserts only an absence; the skip line of the E-507 guard names only E-507.10) are corrected with the next task that changes `tests/suites/rein_sync_test.sh`.
+  - r7: R-E510-1 and R-E510-2 are accepted residuals, no task.
+- **Rows** in `.ai/RULINGS.md`: D-193 r2, D-193 r3 (E-508#1, E-508#2), D-194 r3, D-194 r4, D-195 r5; D-193 r4 gets E-508#3. `rein rulings check`: `[RULINGS_OK] 181 rows, 93 views`. One new view is staged by name. `rein digest check`: `[DIGEST_OK]`.
+- This commit is on `chore/audit-fix-2026-12-23`, so it rides #89.
+
+### Next action needed
+Engineer: build the second commit of E-511, run `rein review 2` at the tip, and merge #89 per D-195 r3 on the operator's CI signal; then #90 and #91 as ruled.
+Operator: the CI signal for #89. Still open: `bash install-rein.sh` then `rein sync` here, a restart of the Architect's pane for `high`, and `/usage` before and after one task, for P-54.
+Architect: P-54, when the `/usage` numbers are there.

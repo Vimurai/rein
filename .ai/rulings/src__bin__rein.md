@@ -30,3 +30,7 @@ that contradicts a line needs a new decision first: stop and hand off to the Arc
 - D-180 r1 — `rein ci run` keeps `git worktree add`; no export is built
 - D-182 r6 — `rein pane` and the tmux layout stay as they are; the wake is the platform's `SendMessage`; nothing more is built on tmux
 - D-184 r4 — One door for tests: `rein ci run --only <name>` runs single suites or unit files, also on a dirty tree, and certifies nothing (checks: E-493#1, E-493#3)
+- D-193 r2 — `rein init --check` reads and writes nothing behind a link at `.claude` or `.claude/rules`, and `linkState` answers `foreign` when either is a link, also one whose target has no `rules/` or resolves to nothing
+- D-193 r3 — The default binding writes effort `high` for a claude Architect, and the skill `blueprint-writer` carries `effort: max`: a design turn starts with the skill (checks: E-508#1, E-508#2)
+- D-194 r3 — `rein init --check` follows no link inside the project's `.claude`: every link is deleted from the scratch copy before anything runs there, what the scratch sync makes in its place is removed before the digests are compared, and one line gives the count with no name and no target; no `cp -L`
+- D-194 r4 — The whole output of `rein init --check`, its stderr included, passes one filter that drops the bytes 0x00 to 0x1F other than the newline, and 0x7F; the exit status is kept

@@ -9,3 +9,4 @@ that still binds this path; its text is under the cited heading in `.ai/DECISION
 that contradicts a line needs a new decision first: stop and hand off to the Architect.
 
 - D-182 r3 — `test_engineer`, the headless `tester` role and `test-command.mjs` are cut; the stamp types `TESTS_PASS` and `TESTS_FAIL` stay readable (checks: E-489#1)
+- D-193 r3 — The default binding writes effort `high` for a claude Architect, and the skill `blueprint-writer` carries `effort: max`: a design turn starts with the skill (checks: E-508#1, E-508#2)

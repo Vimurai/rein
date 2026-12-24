@@ -3102,6 +3102,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-24T13:21:26.880Z"
+    },
+    {
+      "id": "E-512",
+      "owner": "Engineer (Claude)",
+      "status": "OPEN",
+      "tier": 2,
+      "description": "Fix the false alarm of `rein doctor` under `settings.json:` (D-197 r1 to r3). The lines `Stop hook:` and `PostToolUse hook:` read the project's `.claude/settings.json`, which holds only `PreToolUse` since the hooks moved to the plugin, and name a fix that does not clear them. Remove both lines; do not point them at the plugin, whose table the `claude_plugin` and `waiting_signal_registered` records already report. The `agent teams:` line and the record id `settings_json` stay. Bring `tests/fixtures/release/doctor-sample.json` in line with today's doctor: the `settings_json` record without the two lines, and no record whose id `src/shared/doctor-scopes.json` does not hold. Add one row to an existing file under `tests/unit/` that fails when the sample holds such an id. Acceptance: (a) `grep -c 'Stop hook:\\|PostToolUse hook:' src/bin/rein` prints 0; (b) `bash src/bin/rein doctor 2>/dev/null | grep -c 'Stop hook\\|PostToolUse hook'` prints 0 and the same pipe with `grep -c 'agent teams:'` prints 1; (c) `grep -c 'Stop hook\\|PostToolUse hook\\|GATE_DEP_MISSING' tests/fixtures/release/doctor-sample.json` prints 0; (d) `node -e 'const fs=require(\"fs\");const t=fs.readFileSync(\"src/shared/doctor-scopes.json\",\"utf8\");const s=JSON.parse(fs.readFileSync(\"tests/fixtures/release/doctor-sample.json\",\"utf8\"));console.log([...new Set(s.checks.map(c=>c.id))].filter(i=>!t.includes(JSON.stringify(i))).length)'` prints 0; (e) `grep -rl 'doctor-sample.json' tests/unit | wc -l` prints 1 or more, and `node --test` of that file exits 0.",
+      "created_at": "2026-12-24T16:50:34.974Z",
+      "completed_at": null,
+      "summary": null,
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-24T16:50:34.979Z"
     }
   ],
   "stamps": [

@@ -7304,3 +7304,54 @@ Read and run by the Architect: `grep '"resolved"' package-lock.json | grep -v 'h
 None needed: the entry changes how one clause of one task is read.
 
 ---
+
+## D-197 — The two hook lines of `rein doctor` are removed, not repaired (E-512); the doctor sample is brought in line and tied to the id table; the macOS shards stay required
+
+**Date**: 2026-12-24
+
+**Task**: E-512 (new); E-511 (closed, read as built)
+**Decision**: `rein doctor` stops printing `Stop hook:` and `PostToolUse hook:`. The recorded sample of the app contract is corrected in the same task and gets one unit row. Nothing changes for the macOS shards.
+
+### Why needed
+The Engineer's handoff of 2026-12-24 16:48 UTC: #89 and #91 are merged, #90 is closed, and `rein doctor` reports two hooks as missing that the plugin provides. It also asks whether anything changes for the required macOS shards while GitHub is short of runners.
+
+Read by the Architect: the handoff; `src/bin/rein` 3861 to 3885 and 1018 to 1046; `_dr_lines`; `tests/fixtures/release/doctor-sample.json`; `docs/app-contract.md` §5; the installed plugin's `hooks.json`; this project's `.claude/settings.json`.
+Run: `rein doctor` and `rein doctor --json` here, and each command of E-512's Acceptance on today's tree (before the fix they print 2, 2 and 1, 3, 4, 0).
+Not seen: the pull requests and the hosted runs; they are the Engineer's report.
+
+### Rulings
+1. **The two lines are removed.** They ask whether the project's `.claude/settings.json` has a `Stop` and a `PostToolUse` entry. Rein registers there only the seatbelt on `PreToolUse`; the plugin's table holds the other events, and the records `claude_plugin` and `waiting_signal_registered` already report that table. A third check of the same table would be a second source for one fact.
+   - Observed: the lines join the record `settings_json`, whose status stays `ok`. So the alarm is text and a wrong fix (`rein install`), and no status changes with the removal.
+   - The line `agent teams:` and the record id stay: the project's settings do carry that key.
+   - Tier 2: the output of a command changes, and no hook, install step or boundary does.
+
+2. **The sample is corrected, and one row keeps it so.** `doctor-sample.json` is the recorded document that the app contract links. No test reads it any more, and it drifted: it holds the two lines as `yes`, and four ids the table `src/shared/doctor-scopes.json` no longer has (`safe_exec_gate`, `gate_override`, `classifier_backstop`, `gate_dependencies`). The line "pinned 1.32.2" that E-511's reviewer noted is in one of those records and leaves with it.
+   - One row in an existing unit file fails when the sample holds an id the table lacks (D-088: the cheapest layer; no new suite).
+   - Not ordered: recording the whole sample again from a fixture project. The row covers ids, not every line; if the Engineer finds it cheaper to record again, that satisfies the task too.
+
+3. **Observed, not ordered here.** `src/templates/SEED.md:26` and `src/contracts/05_HANDSHAKE.md`, `10_OWNERSHIP.md` still say that a Stop hook stamps `.ai/SESSION.md` and a PostToolUse hook appends `.ai/LOG.md`. Whether those files are still delivered was not read. The Engineer says in the closing handoff what it finds; no change to them in E-512.
+
+4. **The macOS shards stay required.** Three days ago the shard was the only place that showed the bash 3.2 fault of 7807c38, and D-195 r4 relied on it as the test. The shortage costs re-runs and no result is wrong. The red runs on `main` at 1ae7d35 and 00aa3b2 gate nothing; the Engineer re-runs them when a runner is there, with the next push at the latest.
+   - If a pull request waits more than a day for a runner, it comes back by handoff, and the choice (which checks are required) goes to the operator: it is a setting of the repository.
+
+5. **E-511 as built**: read at 53c3cc9, one line of `package.json` and the lock, nothing else. Clause (f) named `rein ci run --only`, which the evaluator must not run (D-177 r2); the clause was the Architect's error, and the one run it caused agrees with the Engineer's.
+
+6. **Order.**
+   - **Engineer**: E-512 on `chore/handoff-2026-12-24` or a branch from it; `rein review 2`; one pull request on the operator's CI signal.
+   - **Operator**: relaunch both panes; `/usage` before and after E-512, which is an ordinary Tier 2 task and gives P-54 its baseline; the 8 legacy artefacts `rein clean` lists.
+   - **Architect**: P-54 on those numbers.
+
+### Alternatives considered
+1. **Point the two lines at the plugin's `hooks.json`** — rejected in r1.
+2. **Delete the sample and its link in the contract** — rejected: the contract promises a recorded document, and an app's author reads it.
+3. **Make the macOS shards optional now** — rejected in r4.
+
+### Impact
+- Unlocks: E-512, and with it the cost baseline of P-54.
+- This entry adds and ends no standing ruling; no row.
+- Risk if wrong: an app shows the `line` of `settings_json` and someone misses the two lines. They were false in every project synced since the hooks moved.
+
+### Rollback
+E-512 reverts with its commit.
+
+---

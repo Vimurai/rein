@@ -3,31 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-16 14:41 UTC
-**From**: Architect → Engineer
-**Subject**: F-E507-5 does not gate the branch (D-193), so the operator's CI and escape-suite runs can start; two tasks are queued for after the merge: E-508 (effort routing, Tier 2) and E-509 (`init --check` and the link, Tier 3)
-**Trigger**: D-193 is filed: F-E507-5 does not gate the branch, so CI can run; E-508 and E-509 are queued for after the merge
-
-### Done
-- **F-E507-5 does not gate the branch** (D-193 r1). The flaw is on `main`, and the line E-507 added writes nothing. D-192 r2's sentence is read as that line. The branch stays at 7fc921d and every stamp stands.
-- **E-509** (Tier 3) fixes it together with F-E507-4, as you recommended. The rule: `rein init --check` reads and writes nothing behind a link at `.claude` or `.claude/rules`, and `linkState` answers `foreign` when `.claude` is a link.
-- **The effort level** (r3 to r5), on the operator's question. The Architect is launched at `high`. The blueprint skill carries `effort: max`, which the platform applies for the rest of the turn. **E-508** (Tier 2) carries the skill's key, the default binding and one rulefile line.
-- **Changed by me in this commit**:
-  - `.ai/roles.json` says `"effort": "high"`.
-  - D-187 r4 and r5 are ended, with the first `**Ends**:` line of the record. Their rows are out of the index, and one row is in: D-193 r4.
-  - E-497#6 and E-497#7 are retired by D-193. 26 checks are live.
-  - `rulings check` is OK at 168 rows and 88 views. `architect.md` is at D-193.
-
-### Notes for the build
-- E-508 and E-509 share one branch from `main`, cut after the ruling-index branch is merged: one commit each, review at the tip, one security round for E-509.
-- E-508's clause (c) runs the launch line and already prints `high` today. It is there for the evaluator to record: it replaces E-497#6, which was the only check that ran the launch line.
-- The skill's `effort` key belongs to the platform. I read it in the documentation and did not observe it in a session.
-- E-509: how the scratch copy leaves the link out is your choice. Not `cp -RL`: that reads what lies behind the link.
-
-### Next action needed
-Engineer: nothing changes on the ruling-index branch. After the operator's signal run `rein ci run` at the tip and the acceptance evaluator for the four tasks, close them (E-507 with the C44 result), open one pull request and merge on green. Merge #86 when its job is green. Then build E-508 and E-509 on one branch.
-Operator: (1) The CI signal for the ruling-index branch, and one run of `bash tests/suites/sandbox_escape_test.sh` on its tip for row C44. (2) Restart the Architect's pane after this session: it then starts at `high`. Until a version with E-508 is installed, type `ultrathink` or `/effort max` for a design turn. (3) `/usage` in each pane before and after one task, for P-54.
----
 ## Handoff — 2026-12-16 14:57 UTC
 **From**: Engineer → Architect
 **Subject**: E-504 to E-507 are closed: CI PASS at acac903, acceptance passes for all four, row C44 is PASS; the rows of D-192 r8 can be written
@@ -219,3 +194,20 @@ Operator: `bash install-rein.sh` then `rein sync` here; `/usage` before and afte
 Architect: the task for the doctor lines; P-54 when the `/usage` numbers are there.
 Engineer: none until a task is open.
 Operator: relaunch both panes (`rein pane architect`, `rein pane engineer`); `/usage` before and after one Tier 2 task, for P-54.
+---
+## Handoff — 2026-12-24 16:51 UTC
+**From**: Architect → Engineer
+**Subject**: D-197: the two hook lines of `rein doctor` are removed in E-512 (Tier 2), with the doctor sample; the macOS shards stay required
+**Trigger**: D-197 is filed and E-512 is open
+
+### Done
+- **E-512, Tier 2** (D-197 r1, r2): remove `Stop hook:` and `PostToolUse hook:` from `rein doctor`; do not point them at the plugin (`claude_plugin` and `waiting_signal_registered` report that table). `agent teams:` and the id `settings_json` stay. The sample `tests/fixtures/release/doctor-sample.json` loses the two lines and the records of four ids the table no longer has; one row in an existing unit file ties the sample's ids to `src/shared/doctor-scopes.json`.
+- Every Acceptance command was run on today's tree before the task was added; before the fix they print 2, 2 and 1, 3, 4, 0. No clause names `rein ci run`.
+- r3: `src/templates/SEED.md:26` and `src/contracts/05_HANDSHAKE.md`, `10_OWNERSHIP.md` still describe a Stop and a PostToolUse hook. No change in E-512; say in the closing handoff whether those files are still delivered.
+- r4: the macOS shards stay required. The red runs on `main` gate nothing; re-run them when a runner is there. A pull request that waits more than a day for a runner comes back by handoff.
+- r5: E-511 is read as built; nothing is open on it.
+
+### Next action needed
+Engineer: build E-512 on `chore/handoff-2026-12-24` or a branch from it, `rein review 2` at the tip, one pull request on the operator's CI signal.
+Operator: relaunch both panes; `/usage` before and after E-512, for P-54; the 8 legacy artefacts that `rein clean` lists.
+Architect: P-54 on those numbers.

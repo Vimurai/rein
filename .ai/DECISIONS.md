@@ -7192,3 +7192,115 @@ Run: nothing. Every statement below about what the command does is read from the
 E-510 reverts with its commit; E-509 then stands as at ed86358, and its round 2 is dispatched at that tip with the scope of ed86358 alone. The task E-510 is closed as not built by a decision that says so.
 
 ---
+
+## D-195 — The npm audit fix is E-511, Tier 2, and carries the SDK bump of #90; 7807c38 gets no review after the merge; the stamps cover the tip that is merged; E-508 to E-510 as built: accepted, with their rows
+
+**Date**: 2026-12-24
+
+**Task**: E-511 (new); E-508, E-509, E-510 (closed, reviewed as built)
+**Decision**: The lockfile change of 58b35d6 is the task E-511, Tier 2, on its branch and pull request #89, and the SDK bump that Dependabot proposes in #90 is its second commit. The commit 7807c38, which reached `main` after the stamps of E-510, gets no reviewer, acceptance or security dispatch. From now on the stamps cover the tip that is merged. E-508 to E-510 are accepted as built and the rows owed since D-193 and D-194 are written.
+
+### Why needed
+The Engineer's handoff of 2026-12-23 11:45 UTC and its message of 2026-12-24 ask for two rulings: a task and a tier for the npm audit fix, and whether 7807c38 needs a review now. The message adds that the branch is pull request #89, that two macOS shards of its hosted run never got a runner, and that Dependabot opened #90 (npm) and #91 (actions). Owed by the Architect since 2026-12-21: the rows of D-194 r3 and r4 and of D-193 r2 and r3, the link of E-508's launch check, and a ruling on the residuals R-E510-1 and R-E510-2.
+
+Read by the Architect: the two handoffs; the diffs of 58b35d6 and 7807c38; the diff 423cb06..c06a1c4 of `src/bin/rein`, `src/shared/rulings-link.mjs`, `src/templates/roles.json` and the blueprint skill; the titles of the suite cases E-509.01 to .05 and E-510.01 to .04, not their bodies; `package.json`, the SDK's entry in `package-lock.json`, `.github/dependabot.yml`, the audit job of `nightly.yml`; `rein recheck --list` for E-508 to E-510.
+Run: the array idiom of 7807c38 on bash 5.3.9, with an empty and a two-element array. Nothing else.
+Not seen: the pull requests #89, #90 and #91, the hosted runs and the npm registry. GitHub and the registry are closed to the Architect's sandbox. What this entry says about them is the Engineer's report.
+
+### Rulings: the audit fix
+1. **The audit fix is E-511, Tier 2.**
+   - Not Tier 1: the lock decides which code CI and a checkout load. That is a change of behaviour, even when no file of Rein's changes.
+   - Not Tier 3: the root lock does not reach an installed Rein. No `src/mcp/*/package-lock.json` is tracked, the one server's `package.json` asks for the SDK as `*`, and the install resolves it on the operator's machine. The root lock reaches CI (`npm ci --ignore-scripts`) and the checkout.
+   - Read, not run: Rein imports `server/index.js`, `server/stdio.js` and `types.js` of the SDK. cross-spawn is imported by the SDK's `client/stdio.js`, and hono by its HTTP transport. So neither updated package should be loaded by Rein's server.
+   - Precedent: bd5ae28, `[TIER_2]`, cleared an earlier audit and moved the SDK to 1.32.2 in one commit.
+   - The supply-chain question is a clause the evaluator runs, not a security round: every `resolved` line is on `registry.npmjs.org`, `npm ci` checks each tarball against the lock, and `npm audit signatures` checks the registry's signatures.
+
+2. **The SDK bump of #90 is the second commit of E-511.** The root `package.json` pins the SDK exactly, so the bump is one line there with its lock entries. It reaches the same places as r1, and it changes the same lockfile, so #90 would need a rebase, a task, a review and a hosted run of its own after #89.
+   - The Engineer makes the commit by hand, to the version #90 names. #90 is not merged. If Dependabot does not close it after the merge, the Engineer closes it with a comment that names E-511.
+   - If a suite fails with 1.32.3, the Engineer stops and hands off. The fix of 58b35d6 does not wait long for it: the Architect then rules the bump out of the branch.
+
+3. **The merge of #89 waits for a result of every required job.** A job that never got a runner has no result; it is run again, as D-192 r9 ruled for a cancelled job. No required check is bypassed, and nobody is asked to.
+   - #91: D-188 r9 as written, if it changes only action pins. Anything else in it comes back by handoff.
+
+### Rulings: 7807c38
+4. **No reviewer, acceptance or security dispatch for 7807c38.**
+   - The diff is two lines of `_init_check`: `"${cut[@]}"` becomes `${cut[@]+"${cut[@]}"}` in both loops. For an array with elements the two forms give the same words; run on bash 5.3.9, an element with a space stays one word. For an empty array the new form gives nothing on every bash, where the old one ended the command on bash 3.2. `cut` is the only array of the function that is expanded while it may be empty.
+   - The acceptance clauses were observed again at this commit: the Engineer reports `rein recheck` at 7807c38 with 42 holding, and E-508#1 to #4, E-509#5 and E-510#5 are among the recorded checks.
+   - The behaviour was observed on both shells: reported, hosted CI green at 7807c38 on Linux and on macOS, where the suite failed before the commit.
+   - D-194 r3 and r4 are properties, and the commit changes neither: the same names are deleted, and the filter is not touched. So there is no finding, and D-194 r1 stands: no third round.
+   - What a reviewer could still add is a missing test. There is none to add at a cheaper layer (D-088): the macOS shard is the test, and it failed.
+
+5. **The stamps cover the tip that is merged** (standing, row written). A commit that changes a file outside `.ai/` after a task's `[REVIEW_PASS]` or `[ACCEPT_PASS]` gets `reviewer` and `critic_acceptance` again at the new tip, for the task the commit names, before the merge. This holds also when the task is closed.
+   - The Engineer may ask the Architect by handoff to waive it, before the merge. r4 is such a waiver, given late.
+   - A security round is repeated only on the Architect's word (D-164 r6); for a Tier 3 task the handoff asks before the merge.
+   - Why: D-169 r1 merges on `[ACCEPT_PASS]` recorded, and D-172 r22 checks review at the close. A commit after the close passed both. #88 was merged with a tip no stamp covered, and the question came after the merge, when a FAIL could only open a new task.
+   - Not built: no gate refuses such a merge. If it happens again, the Architect rules on a check in `rein done` or in the merge step.
+
+### Rulings: E-508 to E-510 as built
+6. **Accepted as built at c06a1c4.** The tree matches D-193 r2 and r3 and D-194 r3 and r4: the default binding and the template write `high`; the skill carries `effort: max`; `_init_check` leaves a linked `.claude` out, deletes every link from the scratch copy before the scratch sync and removes what the sync made there before the digests; one line gives the count; the output of `--check`, stderr included, passes one `tr` filter and the status is kept through `PIPESTATUS`; `linkState` asks `.claude` and `.claude/rules` with `lstat`.
+   - Rows written: D-193 r2, D-193 r3 (checks E-508#1 and E-508#2), D-194 r3, D-194 r4. The row of D-193 r4 gets E-508#3, the launch line of this project (D-193 r5).
+   - E-509#5 and E-510#5 join no row: each counts the names of suite cases and states no ruling (D-191 r7).
+   - The reviewer's note that no suite pins E-508's two values is answered by the two linked checks.
+   - Corrected with the next task that changes `tests/suites/rein_sync_test.sh`, no task now: E-509.04 asserts only an absence, and the skip line of the E-507 guard names only E-507.10 while the E-509 and E-510 cases sit inside it.
+   - Not ruled: the failures of concurrent runs of `rein_sync_test.sh` during the review. Every lone run and the CI run passed. A failure of a lone run or of a CI run comes back by handoff.
+
+7. **R-E510-1 and R-E510-2 are accepted residuals, P4, no task.**
+   - R-E510-1: U+009B passes the byte filter. D-194 r4 chose the bytes of T-HITL-001, which carries the same residual; a filter that knew UTF-8 would have to decode names that need not be UTF-8.
+   - R-E510-2: a newline in a file name under `.claude` splits one report line. Every piece keeps a fixed prefix, so no piece reads as a line of another kind.
+
+8. **Order.**
+   - **Engineer**: the second commit of E-511 (r2); `rein review 2` at the tip; the pull request #89 on the operator's CI signal, merged per r3; then #90 per r2 and #91 per r3.
+   - **Operator**: the CI signal for #89. Still open from 2026-12-21: `bash install-rein.sh` then `rein sync` in this repository, a restart of the Architect's pane for `high`, and `/usage` before and after one task, for P-54.
+   - **Architect**: nothing is owed after this entry but P-54.
+
+### Alternatives considered
+1. **Tier 3 for the lockfile, as "the install"** — rejected in r1: the root lock does not reach an install, and the evaluator's clause observes what a round would.
+2. **Tier 1, a chore** — rejected in r1.
+3. **#90 as its own task after #89** — rejected in r2: a second review and a second hosted run, with macOS runners short, for one line of the same file.
+4. **One `reviewer` dispatch for E-510 at `main`** — rejected in r4: the diff is two lines the Architect read in full, and both behaviours are observed at the commit.
+5. **A third security round scoped to 7807c38** — rejected in r4: no property of D-194 changed.
+6. **Leave late commits to the Engineer's judgement of size** — rejected in r5: the judgement of what needs no review is the Architect's, and it costs one handoff.
+
+### Impact
+- Unlocks: E-511, then the Nightly audit, then #91.
+- This entry ends no ruling. Five rows are added and one gets its check.
+- Risk if wrong: r1's reading of what the SDK loads is not run; if Rein's server does load cross-spawn or hono, clause (f) of E-511 and the hosted run are what observe it. r4 rests in part on reported runs the Architect did not see.
+
+### Rollback
+E-511 reverts with its two commits, or with the second alone; the Nightly audit then fails again on cross-spawn. r5 is ended by a decision that removes its row. The rows of r6 are pointers and are removed with the rulings they cite.
+
+---
+
+## D-196 — E-511 clause (d) is corrected: the workspace link is not a tarball, and the clause counts only what npm fetches
+
+**Date**: 2026-12-24
+
+**Task**: E-511
+**Decision**: Clause (d) of E-511 was written wrong by the Architect and now reads as r1. Nothing else of E-511 or of D-195 changes.
+
+### Why needed
+The Engineer's message of 2026-12-24: clause (d) prints 1 and cannot pass. The one line is `package-lock.json:1081`, `"resolved": "src/mcp/task-synchronizer-mcp"` with `"link": true`, the lock's entry for the repository's own workspace.
+
+Read and run by the Architect: `grep '"resolved"' package-lock.json | grep -v 'https://registry.npmjs.org/'` at 672ef2d prints that one line. The Architect wrote the clause in D-195 without running it. Reported by the Engineer, not checked: the line is the same at c06a1c4 and at 58b35d6.
+
+### Rulings
+1. **Clause (d) of E-511 now reads**: `grep '"resolved"' package-lock.json | grep -v 'https://registry.npmjs.org/' | grep -vc '"resolved": "src/mcp/'` prints 0.
+   - What the clause is for does not change: no package of the lock is fetched from a place other than the npm registry. A path under `src/mcp/` is this repository's own directory and fetches nothing.
+   - The form stays a count, so the evaluator can record it as a check.
+   - The Engineer's dispatch of `critic_acceptance` for E-511 names this ruling; the evaluator observes (d) in this form. A task's text is not changed after it is added (D-194 r2), so the correction stands here, as D-172 did for E-463 and D-174 for E-473.
+
+2. **Noted from the same message, no ruling needed.** #91 changes only action pins and its SHA matches the tag: D-188 r9 applies, and D-195 r3 for the shard without a runner.
+
+### Alternatives considered
+1. **The Engineer's form, "prints that one line and nothing else"** — the same meaning; rejected only because a count is a recordable check.
+2. **A new task with the corrected text, and E-511 closed as superseded** — rejected: a built and kept task is not superseded (D-159 addendum 2), and one clause is corrected by a decision.
+3. **Drop clause (d)** — rejected: clause (e) checks tarballs against the lock, and only (d) says where the lock points.
+
+### Impact
+- Unlocks: the acceptance run of E-511.
+- This entry adds and ends no standing ruling; no row.
+
+### Rollback
+None needed: the entry changes how one clause of one task is read.
+
+---

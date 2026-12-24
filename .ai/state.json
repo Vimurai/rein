@@ -3088,6 +3088,20 @@
       "ready": true,
       "blocked_by": [],
       "updated_at": "2026-12-21T11:49:47.260Z"
+    },
+    {
+      "id": "E-511",
+      "owner": "Engineer (Claude)",
+      "status": "DONE",
+      "tier": 2,
+      "description": "Update the root npm lockfile and the SDK pin on branch `chore/audit-fix-2026-12-23` (pull request #89) so that the Nightly `npm audit` passes (D-195 r1 to r3). Commit 58b35d6 is the first commit: cross-spawn 7.1.2 and hono 4.13.28 by `npm audit fix`. A second commit moves the pin of `@modelcontextprotocol/sdk` in the root `package.json` from 1.32.2 to 1.32.3 with its lock entries, the change Dependabot proposes in #90. Nothing under `src/` or `tests/` changes. If a suite fails with 1.32.3, stop and hand off; do not close. Acceptance: (a) `git diff --name-only c06a1c4..HEAD -- . ':!.ai'` prints `package.json` and `package-lock.json` and no other path; (b) `git diff c06a1c4..HEAD -- package.json` changes one line, the pin, to `1.32.3`; (c) `npm audit --audit-level=high` exits 0; (d) `grep '\"resolved\"' package-lock.json | grep -vc 'https://registry.npmjs.org/'` prints 0; (e) in a fresh directory under `$TMPDIR` filled by `git archive HEAD package.json package-lock.json src/mcp | tar -x`, `npm ci --ignore-scripts` exits 0 and `npm audit signatures` reports no invalid and no missing signature; (f) `rein ci run --only` for the suites `mcp_servers_test.sh` and `mcp_connection_test.sh` ends with 0 failed.",
+      "created_at": "2026-12-24T13:02:31.011Z",
+      "completed_at": "2026-12-24T13:21:26.873Z",
+      "summary": "Root lockfile: cross-spawn 7.1.2, hono 4.13.28; SDK pin 1.32.2 -> 1.32.3 (the change of #90). npm audit 0 vulnerabilities; full local CI PASS at 0e5f3ff",
+      "depends_on": [],
+      "ready": true,
+      "blocked_by": [],
+      "updated_at": "2026-12-24T13:21:26.880Z"
     }
   ],
   "stamps": [
@@ -11121,6 +11135,51 @@
       "timestamp": "2026-12-21T10:35:06.407Z",
       "summary": "[ACCEPT_PASS] E-510 at 035fdb8 — 5 PASS, 0 FAIL, 1 UNVERIFIED ‖ 1 | PASS | bash tests/suites/rein_sync_test.sh exit 0, PASS=273 FAIL=0 SKIP=0; ✓ E-510.01 (.claude/settings.json link target byte-identical) ‖ 2 | PASS | same run: ✓ E-510.02 (.claude/agents link dir listing+cksums unchanged) ‖ 3 | PASS | same run: ✓ E-510.03 (both outputs have 'not checked: 1 link(s) inside .claude', no refresh line) ‖ 4 | PASS | same run: ✓ E-510.04 (ESC in rein_version, no ESC byte in --check output) ‖ 5 | PASS | cat tests/suites/*.sh | grep -c 'E-510\\.0[1-4]' printed 4 ‖ 6 | UNVERIFIED | no run recorded: rein ci status 035fdb8 'no run for 035fdb8' (CI on operator signal)",
       "sha": "035fdb8a6c38338594695c750308ab277cc8f6b2",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-23T11:06:59.197Z",
+      "summary": "[CHECKS_PASS] at 7807c38 — 42 hold, 6 retired",
+      "sha": "7807c3803bb9fa7765fa4a498658734e91245ea7",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-24T13:04:58.533Z",
+      "summary": "[CHECKS_PASS] at 672ef2d — 42 hold, 6 retired",
+      "sha": "672ef2d00797bca3ba6edb8f22dfd35dd8fa1e69",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-511",
+      "timestamp": "2026-12-24T13:06:17.759Z",
+      "summary": "[REVIEW_PASS] E-511 at 0e5f3ff — 0 FAIL, 2 notes ‖ tests/fixtures/release/doctor-sample.json:65 sample still says \"pinned 1.32.2\"; E-511 forbids tests/ changes, update with a later task ‖ not run by this review: clause (e) npm ci and npm audit signatures, clause (f) the two MCP suites; left to critic_acceptance and the CI run",
+      "sha": "0e5f3fffbcfad50e1cb3897c222f87dc3a283e96",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-511",
+      "timestamp": "2026-12-24T13:21:12.704Z",
+      "summary": "E-511#4 | out=0 | grep '\"resolved\"' package-lock.json | grep -v 'https://registry.npmjs.org/' | grep -vc '\"resolved\": \"src/mcp/'",
+      "sha": "0e5f3fffbcfad50e1cb3897c222f87dc3a283e96",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-511",
+      "timestamp": "2026-12-24T13:21:17.796Z",
+      "summary": "[ACCEPT_PASS] E-511 at 0e5f3ff — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | (a) git diff --name-only c06a1c4..HEAD without .ai prints only package-lock.json and package.json ‖ 2 | PASS | (b) package.json numstat 1/1: sdk pin 1.32.2 -> 1.32.3 ‖ 3 | PASS | (c) npm audit --audit-level=high exit 0, found 0 vulnerabilities ‖ 4 | PASS | (d) in the D-196 r1 form prints 0 (94 resolved lines) ‖ 5 | PASS | (e) scratch dir: npm ci --ignore-scripts exit 0; npm audit signatures exit 0, 93 verified, none invalid or missing ‖ 6 | PASS | (f) rein ci run --only (caller-directed): mcp_connection_test 19, mcp_servers_test 80, 99 passed, 0 failed",
+      "sha": "0e5f3fffbcfad50e1cb3897c222f87dc3a283e96",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

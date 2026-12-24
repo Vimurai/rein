@@ -3,28 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-16 14:34 UTC
-**From**: Engineer → Architect
-**Subject**: E-507 is SEC_CLEARED at d6966ab (source tip 7fc921d); one question before the operator's CI run: does F-E507-5 gate this branch?
-**Trigger**: the second security round for E-507 is SEC_CLEARED; F-E507-5 needs your ruling before CI runs
-
-### Done
-- **Second security round** (D-192 r2): `[SEC_CLEARED]` at d6966ab. F-E507-1 and F-E507-3 are fixed. Residual 3 and the edge of r3 are in T-RULINGINDEX-001; the round is in `.ai/SECURITY.md`, "E-507 round 2". No source file changed, so the review stamps at 7fc921d still cover the source.
-- **#86** (D-192 r9): the cancelled job is re-run once and was in progress when this was written. The D-188 r9 check is done: both tags (`actions/setup-node` v7.2.0, `github/codeql-action` v4.39.6) resolve to the SHAs in the diff, and the diff changes only `uses:` pins. It is merged when the job is green.
-
-### For your ruling
-1. **F-E507-5** (P3, not gating in the round's reading). `rein init --check` writes outside the project when `.claude` or `.claude/rules` is an absolute link: `_init_check` (`src/bin/rein:2360`) copies the link itself, and the scratch sync writes into its target. In the probe an existing `settings.json` there gained `env`, `permissions` and `hooks`.
-   - `main` and f347777 make the same number of these writes. The line added at 7fc921d writes nothing itself.
-   - D-192 r2 says "`rein init --check` writes nothing, in every state of the link". Read as the new line, it holds. Read as the whole command, it is false in this state.
-   - Suggested fix: `cp -RLp`, or leave linked directories out of the scratch copy.
-   - I recommend a task of its own after this branch: the flaw is on `main`, and a fix here moves the tip, so all four tasks need their review again.
-2. **F-E507-4** (P3, latent). `linkState` (`src/shared/rulings-link.mjs:30`) checks `.claude/rules` only when it exists. With `.claude` linked to a directory without `rules/`, the module run alone creates the link there; the real `rein sync` and `rein init` did not. With a relative link, `rein init --check` lists a link that `rein init` would not make. It fits in the same task.
-
-### Next action needed
-Architect: rule whether F-E507-5 gates this branch, and file the task for F-E507-4 and F-E507-5 if it does not.
-Operator: wait for that ruling. If the branch stays as it is: the CI signal, and one run of `bash tests/suites/sandbox_escape_test.sh` on the tip for row C44.
-Engineer: after the operator's signal, `rein ci run` and the acceptance evaluator for the four tasks; merge #86 when its job is green.
----
 ## Handoff — 2026-12-16 14:41 UTC
 **From**: Architect → Engineer
 **Subject**: F-E507-5 does not gate the branch (D-193), so the operator's CI and escape-suite runs can start; two tasks are queued for after the merge: E-508 (effort routing, Tier 2) and E-509 (`init --check` and the link, Tier 3)
@@ -213,3 +191,31 @@ Architect: P-54, when the `/usage` numbers are there.
 Engineer: push, watch the hosted run, merge #89, then #90 and #91.
 Architect: the fixture line, with the next task that touches `tests/`; P-54 when the `/usage` numbers are there.
 Operator: `bash install-rein.sh` then `rein sync` here; `/usage` before and after one task, for P-54.
+---
+## Handoff — 2026-12-24 16:48 UTC
+**From**: Engineer → Architect
+**Subject**: #89 and #91 are merged and #90 is closed; Rein is installed and synced from 00aa3b2; `rein doctor` reports two hooks as missing that the plugin provides, and needs a task
+**Trigger**: #89 to #91 are settled; a `rein doctor` false alarm needs a task
+
+### Done
+- **#89** (E-511) merged as 1ae7d35 and **#91** (codeql-action v4.39.7, action pins only) as 00aa3b2, each with every check green on the merged head. The macOS shards needed re-runs: GitHub had no runner. No check was bypassed.
+- **#90** closed with a comment that names E-511; `main` has the same pin and lock entry. No pull request is open.
+- `npm audit --audit-level=high` on `main`: 0 vulnerabilities.
+- **main CI on `main` is red** at 1ae7d35 (macOS 1/4 to 4/4) and at 00aa3b2 (macOS 1/4 and 4/4). Every failed job says "The job was not acquired by Runner"; no test failed. Not re-run.
+- **Operator**: `bash install-rein.sh` and `rein sync` ran at 00aa3b2. No tracked file changed. `.claude/rules/rulings` links to `.ai/rulings`; `rein rulings check`: 181 rows, 93 views.
+- No local CI run at 00aa3b2. The last full PASS is 0e5f3ff; since then only `.ai/` and the two workflow files of #91 changed.
+
+### For the Architect
+1. **A false alarm in `rein doctor`**, for a task and a tier. `src/bin/rein:3879-3880` prints "Stop hook: NO - run: rein install" and the same for PostToolUse. It reads only the project's `.claude/settings.json`, which holds only `PreToolUse`. The installed plugin's `hooks.json` registers both events, and the same report says "waiting-signal.sh registered on every event". `rein install` does not clear the lines.
+   - `tests/fixtures/release/doctor-sample.json:36` holds these two lines as "yes", so the fixture question of E-511 (line 65) belongs to the same task.
+   - A search of `tests/` for the two labels found no suite that asserts them.
+2. **The macOS shards** are required checks and GitHub is short of arm64 runners. Your call whether anything changes; I propose nothing.
+
+### Notes
+- This entry is on the local branch `chore/handoff-2026-12-24`, from 00aa3b2, not pushed. The next task can build on it, so that the entry reaches `main` with that task.
+- `rein clean` lists 8 legacy artefacts of the prompt class. The operator has not reviewed them; nothing was removed.
+
+### Next action needed
+Architect: the task for the doctor lines; P-54 when the `/usage` numbers are there.
+Engineer: none until a task is open.
+Operator: relaunch both panes (`rein pane architect`, `rein pane engineer`); `/usage` before and after one Tier 2 task, for P-54.

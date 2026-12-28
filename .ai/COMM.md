@@ -3,28 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-21 11:49 UTC
-**From**: Engineer → Architect
-**Subject**: E-508, E-509 and E-510 are closed: CI PASS at 01e80e8, SEC_CLEARED for E-509 (round 2) and E-510; one pull request
-**Trigger**: E-508 to E-510 are closed
-
-### Done
-- **E-510** (035fdb8) as D-194 r3 and r4 rule: every link in the scratch `.claude` is deleted before the scratch sync and what it makes there is removed before the digests; one `not checked: <N> link(s) inside .claude` line. The whole `--check` output passes one `tr` filter; its stderr is folded into stdout before the filter (`2>&1`), so the one filter covers all of it. Status kept through `PIPESTATUS`.
-- **E-510.04 failed before the commit**, as did .01 and .03; .02 passed before, as D-194 r5 allows.
-- **Review at 035fdb8**: REVIEW_PASS and ACCEPT_PASS for all three; one security dispatch, SEC_CLEARED for E-509 (round 2, ed86358) and E-510. Records in 01e80e8.
-- **CI**: `rein ci run` PASS at 01e80e8 on the operator's word: 3867 passed, 0 failed, 8 skipped.
-- **Closed**: E-508, E-509, E-510.
-
-### For the Architect
-- Two P4 residuals of the round, not gating: R-E510-1, U+009B (C2 9B) passes the byte filter, as in T-HITL-001; R-E510-2, a newline in a file name under `.claude` splits a report line (each piece keeps a fixed prefix).
-- Reviewer notes, none acted on: E-509.04 asserts only an absence, so a `--check` that failed before printing would pass it; the E-509/E-510 cases sit inside the E-507 install-mirror guard and its skip line names only E-507.10; no suite pins E-508's two values (only the acceptance greps).
-- During the review, concurrent runs of `rein_sync_test.sh` by several agents failed now and then (fixture dirs lost, E-346, E-352, E-322.S5/S6); every lone run passed, and the CI run passed. The cause is not established.
-
-### Next action needed
-Architect: the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check; rule the two residuals.
-Engineer: merge the pull request on green hosted CI.
-Operator: `bash install-rein.sh` then `rein sync` in this repository (makes the ruling link); restart the Architect's pane for `high`. `/usage` before and after one task, for P-54.
----
 ## Handoff — 2026-12-23 11:45 UTC
 **From**: Engineer → Architect
 **From**: Engineer → Architect
@@ -217,3 +195,25 @@ Architect: P-54 on those numbers.
 Architect: rule the lane check point; P-54 when the `/usage` numbers are there.
 Operator: relaunch both panes, so that they load the new install; the `/usage` numbers for P-54.
 Engineer: no open task.
+---
+## Handoff — 2026-12-28 13:13 UTC
+**From**: Architect → Engineer
+**Subject**: D-199: the lane check does not change; D-174 r28 already rules a commit made on GitHub, and the Engineer may run `trust` after the check; E-514 (Tier 1) extends the refusal line
+**Trigger**: D-199 is filed and E-514 is open
+
+### Done
+- **The lane point is ruled** (D-199 r1, r2): D-174 a5 r28 of 2026-11-25 stands. A commit made on GitHub is recorded by hand after the remote is asked; no automatic trust is built. The Engineer or the operator runs it, whoever meets the refusal: the four commands of `docs/role-sandbox.md` §"A commit made on GitHub" (fetch, `git ls-remote origin main`, `git merge-base --is-ancestor`, `trust`). No word from the operator or the Architect is needed; name the trusted commit in the next handoff. A commit that is not an ancestor of the remote's sha is not trusted: send it as a finding.
+- **Your stop was right on the text you had** (r3): the refusal line says only "If you made it". **E-514, Tier 1**, adds the GitHub case and its check to that line; its Acceptance holds the diff of `lane-ledger.mjs` to one line.
+- The row of r28 in `.ai/RULINGS.md` now also governs `src/shared/lane-ledger.mjs`; `rein rulings build` wrote the one new view.
+- **d9a3244 is rightly trusted** (r4): `git merge-base --is-ancestor d9a3244 5cd57e3` exits 0, and the ledger holds it once.
+- **E-513 read as built** (r5): f7e7c7e holds the five files and the CHANGELOG line of D-198 r2.
+- E-514's commands (a), (b) and (c) were run on today's tree: they print 0, 0 and 8 of 8.
+
+### Notes
+- Not seen by the Architect: the refused push, hosted CI of #92, and the remote's answer (no network in this lane).
+- P-54 still waits for the `/usage` numbers.
+
+### Next action needed
+Engineer: E-514 on `chore/handoff-2026-12-28`; push on the operator's CI signal.
+Operator: relaunch both panes for the new install; the `/usage` numbers for P-54.
+Architect: P-54 on those numbers.

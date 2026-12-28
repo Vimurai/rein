@@ -7407,3 +7407,51 @@ Not seen: the reviewer's and the evaluator's work on E-512 beyond their stamps i
 E-513 reverts with its commit; `.ai/SEED.md` here with this entry's commit.
 
 ---
+
+## D-199 — A commit made on GitHub stays trusted by hand, by the Engineer or the operator (D-174 r28 stands); the refusal line names that case (E-514, Tier 1); the ruling's row gains the ledger's file
+
+**Date**: 2026-12-28
+
+**Task**: E-514 (new); E-513 (closed, read as built)
+**Decision**: The lane check does not change; the `[ARCH_LANE_COMMIT]` line is extended so that it names the GitHub case and its one check, and the row of D-174 r28 in `.ai/RULINGS.md` also governs `src/shared/lane-ledger.mjs`.
+
+### Why needed
+The Engineer's handoff of 2026-12-28 13:11 UTC reports that the first push of `chore/handoff-2026-12-24` was refused for d9a3244, the Dependabot commit of #91, and asks whether `trust` by the operator stays the procedure or the check changes. The Engineer did not run `trust`, because the refusal line says "If you made it".
+
+Read by the Architect: the handoff; `src/shared/lane-ledger.mjs` in full; D-174 a5 r28; `docs/role-sandbox.md` 105 to 131; `git show --stat f7e7c7e` and its diff of the five files; the record of E-513.
+Run: `git merge-base --is-ancestor d9a3244 5cd57e3` (exit 0); a search of the ledger's `commits` file for d9a3244 (one line); `node --test tests/unit/lane-ledger.test.mjs` (8 of 8); the two `grep` commands of E-514's Acceptance on today's tree (they print 0 and 1).
+Not seen: the refused push itself; hosted CI of #92; what `git ls-remote origin main` answers (the Architect's lane has no network).
+
+### Rulings
+1. **The question was ruled on 2026-11-25 and the ruling stands** (D-174 a5 r28). A commit made on GitHub is recorded by hand after the remote is asked; no automatic trust is built. The Engineer's reading of the code is right: `check` stops only at the trusted bases and at the remote sha of the pushed ref, and that is deliberate (F2). The reason of r28 still holds: an automatic rule would put a network call and a new trust rule into the push check to save one command a few times a month. `.ai/COMM.md` and its archive hold no other report of this refusal since r28, so the count gives no ground to reopen it.
+
+2. **Who runs it: the Engineer or the operator, whoever meets the refusal.** r28 names the Engineer, and `docs/role-sandbox.md` names "the Engineer's pane or your own terminal". The steps are the four commands of `docs/role-sandbox.md` §"A commit made on GitHub": fetch, `git ls-remote origin main`, `git merge-base --is-ancestor <commit> <remote-sha>`, then `trust`. The Engineer needs no word from the operator or the Architect for it, and names the trusted commit in its next handoff. A commit that is not an ancestor of the sha the remote answers is not trusted by anyone: that is a finding, sent by handoff.
+
+3. **Why the Engineer stopped, and the two repairs.**
+   - The refusal line offers `trust` only "If you made it". For a Dependabot commit no one at the keyboard made it, so the Engineer was right to stop on that text. **E-514, Tier 1**: the line also names the case "made on GitHub" with the `git ls-remote origin main` ancestry check and cites D-174 r28. The check, the walk and the ledger do not change; the task's Acceptance holds the diff of `lane-ledger.mjs` to that one line.
+   - The row of r28 in `.ai/RULINGS.md` governs `hooks/pre-push.sh` and `hooks/post-commit.sh`, so a session that opens `src/shared/lane-ledger.mjs`, where the check lives, is not shown the ruling. The row gains that path with this entry, by the Architect, and `rein rulings build` is run.
+
+4. **d9a3244 is rightly trusted.** It is an ancestor of the merge 5cd57e3 of #92, which GitHub made on `origin/main`, and it changes two workflow files of #91. The operator's `trust` stands.
+
+5. **E-513 as built**: f7e7c7e holds the five files and the CHANGELOG line that D-198 r2 orders, and nothing else.
+
+6. **Order.**
+   - **Engineer**: E-514 on `chore/handoff-2026-12-28`; push on the operator's CI signal.
+   - **Operator**: relaunch both panes for the new install; the `/usage` numbers for P-54.
+   - **Architect**: P-54 on those numbers.
+
+### Alternatives considered
+1. **`check` asks the remote itself and trusts what is on `origin/main`** — rejected, as in r28: a network call in every push check, and a new trust rule in the one place that trusts no ref.
+2. **`rein sync` or the post-merge hook records pulled commits** — rejected: a pull runs in any lane, the Architect's too, and a hook that records what a pull brought trusts the local refs that F2 rules out.
+3. **Only the operator runs `trust`** — rejected: the check that makes it safe is a question to the remote, which the Engineer's lane can ask; the operator is then called for one command.
+4. **Leave the message and answer by handoff only** — rejected: the next Engineer session has no memory of this handoff, and the refusal line is the one text it is sure to read.
+
+### Impact
+- Unlocks: the next push after a Dependabot merge, without the operator.
+- This entry adds and ends no standing ruling. The row of D-174 a5 r28 gains one path.
+- Risk if wrong: the Engineer trusts a commit after a check it ran wrongly. The check is two commands against the remote, and the trusted commit is named in the handoff.
+
+### Rollback
+E-514 reverts with its commit; the row of r28 loses the path again and `rein rulings build` is run.
+
+---

@@ -173,7 +173,7 @@ export function check(root, refs) {
       bad++;
       const subject = git(root, ["log", "-1", "--format=%s", c]).trim();
       const shown = outside.slice(0, 3).join(", ") + (outside.length > 3 ? ` (+${outside.length - 3})` : "");
-      refused.push(`[ARCH_LANE_COMMIT] ${c.slice(0, 7)} "${subject}" changes ${shown} but was not committed in the Engineer's lane — refused. An Architect commit may change only .ai/ and plans/. If you made it: node ~/.rein/shared/lane-ledger.mjs trust ${c.slice(0, 7)}`);
+      refused.push(`[ARCH_LANE_COMMIT] ${c.slice(0, 7)} "${subject}" changes ${shown} but was not committed in the Engineer's lane — refused. An Architect commit may change only .ai/ and plans/. If you made it: node ~/.rein/shared/lane-ledger.mjs trust ${c.slice(0, 7)}. A commit made on GitHub (a merged pull request, Dependabot) is trusted with that command once git merge-base --is-ancestor ${c.slice(0, 7)} "$(git ls-remote origin main | cut -f1)" exits 0 (D-174 r28, docs/role-sandbox.md).`);
     }
     if (!bad) passed.push(git(root, ["rev-parse", "--verify", `${localSha}^{commit}`]).trim());
   }

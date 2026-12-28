@@ -3106,16 +3106,16 @@
     {
       "id": "E-512",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 2,
       "description": "Fix the false alarm of `rein doctor` under `settings.json:` (D-197 r1 to r3). The lines `Stop hook:` and `PostToolUse hook:` read the project's `.claude/settings.json`, which holds only `PreToolUse` since the hooks moved to the plugin, and name a fix that does not clear them. Remove both lines; do not point them at the plugin, whose table the `claude_plugin` and `waiting_signal_registered` records already report. The `agent teams:` line and the record id `settings_json` stay. Bring `tests/fixtures/release/doctor-sample.json` in line with today's doctor: the `settings_json` record without the two lines, and no record whose id `src/shared/doctor-scopes.json` does not hold. Add one row to an existing file under `tests/unit/` that fails when the sample holds such an id. Acceptance: (a) `grep -c 'Stop hook:\\|PostToolUse hook:' src/bin/rein` prints 0; (b) `bash src/bin/rein doctor 2>/dev/null | grep -c 'Stop hook\\|PostToolUse hook'` prints 0 and the same pipe with `grep -c 'agent teams:'` prints 1; (c) `grep -c 'Stop hook\\|PostToolUse hook\\|GATE_DEP_MISSING' tests/fixtures/release/doctor-sample.json` prints 0; (d) `node -e 'const fs=require(\"fs\");const t=fs.readFileSync(\"src/shared/doctor-scopes.json\",\"utf8\");const s=JSON.parse(fs.readFileSync(\"tests/fixtures/release/doctor-sample.json\",\"utf8\"));console.log([...new Set(s.checks.map(c=>c.id))].filter(i=>!t.includes(JSON.stringify(i))).length)'` prints 0; (e) `grep -rl 'doctor-sample.json' tests/unit | wc -l` prints 1 or more, and `node --test` of that file exits 0.",
       "created_at": "2026-12-24T16:50:34.974Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-28T10:32:14.039Z",
+      "summary": "rein doctor no longer prints 'Stop hook:' and 'PostToolUse hook:'; doctor-sample.json loses both lines and the records of four retired ids; unit row E-512.01 ties its ids to doctor-scopes.json. 424002",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-24T16:50:34.979Z"
+      "updated_at": "2026-12-28T10:32:14.046Z"
     }
   ],
   "stamps": [
@@ -11194,6 +11194,87 @@
       "timestamp": "2026-12-24T13:21:17.796Z",
       "summary": "[ACCEPT_PASS] E-511 at 0e5f3ff — 6 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | (a) git diff --name-only c06a1c4..HEAD without .ai prints only package-lock.json and package.json ‖ 2 | PASS | (b) package.json numstat 1/1: sdk pin 1.32.2 -> 1.32.3 ‖ 3 | PASS | (c) npm audit --audit-level=high exit 0, found 0 vulnerabilities ‖ 4 | PASS | (d) in the D-196 r1 form prints 0 (94 resolved lines) ‖ 5 | PASS | (e) scratch dir: npm ci --ignore-scripts exit 0; npm audit signatures exit 0, 93 verified, none invalid or missing ‖ 6 | PASS | (f) rein ci run --only (caller-directed): mcp_connection_test 19, mcp_servers_test 80, 99 passed, 0 failed",
       "sha": "0e5f3fffbcfad50e1cb3897c222f87dc3a283e96",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECKS_PASS",
+      "agent": "rein recheck",
+      "task_id": null,
+      "timestamp": "2026-12-28T10:08:46.774Z",
+      "summary": "[CHECKS_PASS] at 4240024 — 43 hold, 6 retired",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "REVIEW_PASS",
+      "agent": "reviewer",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:09:21.523Z",
+      "summary": "[REVIEW_PASS] E-512 at 4240024 — 0 FAIL, 2 notes ‖ src/bin/rein:3877 no automated test guards the removal of the two lines; acceptance (a)/(b) checked by hand (0; 0 and 1), adequate for a pure deletion ‖ src/contracts/10_OWNERSHIP.md:22 still says a PostToolUse hook appends LOG.md; out of scope by D-197 r3, the Engineer owes its finding in the closing handoff",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:07.217Z",
+      "summary": "E-512#1 | out=0 | grep -c 'Stop hook:\\|PostToolUse hook:' src/bin/rein",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:07.328Z",
+      "summary": "E-512#4 | out=0 | grep -c 'Stop hook\\|PostToolUse hook\\|GATE_DEP_MISSING' tests/fixtures/release/doctor-sample.json",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:07.431Z",
+      "summary": "E-512#5 | out=0 | node -e 'const fs=require(\"fs\");const t=fs.readFileSync(\"src/shared/doctor-scopes.json\",\"utf8\");const s=JSON.parse(fs.readFileSync(\"tests/fixtures/release/doctor-sample.json\",\"utf8\"));console.log([...new Set(s.checks.map(c=>c.id))].filter(i=>!t.includes(JSON.stringify(i))).length)'",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:07.537Z",
+      "summary": "E-512#6 | out>=1 | grep -rl 'doctor-sample.json' tests/unit | wc -l",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:11.004Z",
+      "summary": "E-512#2 | out=0 | bash src/bin/rein doctor 2>/dev/null | grep -c 'Stop hook\\|PostToolUse hook'",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "CHECK",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:12.104Z",
+      "summary": "E-512#3 | out=1 | bash src/bin/rein doctor 2>/dev/null | grep -c 'agent teams:'",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
+      "author": "32126521+Vimurai@users.noreply.github.com"
+    },
+    {
+      "type": "ACCEPT_PASS",
+      "agent": "critic_acceptance",
+      "task_id": "E-512",
+      "timestamp": "2026-12-28T10:10:14.929Z",
+      "summary": "[ACCEPT_PASS] E-512 at 4240024 — 7 PASS, 0 FAIL, 0 UNVERIFIED ‖ 1 | PASS | (a) grep -c of both hook labels in src/bin/rein printed 0 ‖ 2 | PASS | (b) doctor pipe, grep -c 'Stop hook\\|PostToolUse hook' printed 0 ‖ 3 | PASS | (b) doctor pipe, grep -c 'agent teams:' printed 1 ‖ 4 | PASS | (c) grep -c on doctor-sample.json printed 0 ‖ 5 | PASS | (d) node -e id comparison printed 0, exit 0 ‖ 6 | PASS | (e) grep -rl printed 1 file: tests/unit/doctor-json.test.mjs ‖ 7 | PASS | (e) node --test tests/unit/doctor-json.test.mjs exit 0, 6 pass, 0 fail",
+      "sha": "4240024308c3242945fb8117d10ad5e30434c0da",
       "author": "32126521+Vimurai@users.noreply.github.com"
     }
   ]

@@ -3875,9 +3875,6 @@ with open('$settings') as f:
     d = json.load(f)
 env = d.get('env', {})
 print('  agent teams:', env.get('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', 'NOT SET'))
-hooks = d.get('hooks', {})
-print('  Stop hook:', 'yes ✓' if hooks.get('Stop') else 'NO - run: rein install')
-print('  PostToolUse hook:', 'yes ✓' if hooks.get('PostToolUse') else 'NO - run: rein install')
 " 2>/dev/null | _dr_lines settings_json || _dr settings_json - "  ✗ could not parse settings.json"
   else
     _dr settings_json - "  ✗ missing — run: rein install"

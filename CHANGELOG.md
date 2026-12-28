@@ -30,6 +30,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Fixed
 
+- **`rein doctor` no longer reports two plugin hooks as missing** (E-512, D-197). The lines
+  `Stop hook:` and `PostToolUse hook:` under `settings.json:` are removed: they read the
+  project's settings, while the plugin registers both events, and `rein install` did not clear
+  them. No check id and no status changes.
 - **`rein init --check` writes nothing behind a linked `.claude`** (E-509, D-193 r1 and r2). With
   `.claude` or `.claude/rules` a link, the dry run's scratch copy held the link, so its sync
   wrote the rules, and `settings.json`, into the linked directory. The scratch copy now leaves

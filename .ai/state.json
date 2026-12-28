@@ -3120,16 +3120,16 @@
     {
       "id": "E-513",
       "owner": "Engineer (Claude)",
-      "status": "OPEN",
+      "status": "DONE",
       "tier": 1,
       "description": "Correct the stale hook and ownership texts in five delivered files (D-198 r2), text only. (1) src/templates/SEED.md: remove the section \"Session Stamp\". (2) src/contracts/05_HANDSHAKE.md: remove rule 2 (session stamp) and renumber the rules. (3) src/contracts/10_OWNERSHIP.md: the section \"Auto-managed\" names only .ai/LOG.md, appended by `rein done`; .ai/DECISIONS.md moves from the Engineer's list to the Architect's (`rein decide`); .ai/DIGEST.md moves from \"Human-fills\" to \"Generated\" (`rein digest build`); the stamp names under Rules become REVIEW_PASS and ACCEPT_PASS. (4) src/templates/RULES.md line 24: the Engineer closes a task with `rein done`, which appends the LOG.md line and regenerates TASKS.md; drop the stray \"es.\" on line 25. (5) src/contracts/21_TOKEN_SAVER_MODE.md line 15: drop the sentence on four preflight reads. One CHANGELOG line under Changed. No change to src/templates/_gitignore or ROTATED_LOGS. Acceptance: from the repo root, (a) `cat src/templates/SEED.md src/contracts/05_HANDSHAKE.md src/contracts/10_OWNERSHIP.md | grep -c 'Stop hook\\|PostToolUse hook\\|SESSION\\.md'` prints 0 (today 5); (b) `grep -c 'rein done' src/contracts/10_OWNERSHIP.md` prints 1 or more (today 0); (c) `grep -c 'CRITIC_STAMP\\|ARCH_PASS\\|BRIEF\\.md.*DIGEST\\.md' src/contracts/10_OWNERSHIP.md` prints 0 (today 2); (d) `awk '/^## Architect OWNS/,/^## Engineer OWNS/' src/contracts/10_OWNERSHIP.md | grep -c DECISIONS` prints 1 (today 0) and `awk '/^## Engineer OWNS/,/^## Generated/' src/contracts/10_OWNERSHIP.md | grep -c DECISIONS` prints 0 (today 1); (e) `grep -c 'MUST update' src/templates/RULES.md` prints 0 (today 1) and `grep -c 'rein done' src/templates/RULES.md` prints 1 or more (today 0); (f) `grep -c preflight src/contracts/21_TOKEN_SAVER_MODE.md` prints 0 (today 1); (g) CHANGELOG.md names this task's id; (h) `git show --stat --format=` of the task's commit lists only those five files and CHANGELOG.md.",
       "created_at": "2026-12-28T10:35:45.715Z",
-      "completed_at": null,
-      "summary": null,
+      "completed_at": "2026-12-28T11:38:19.513Z",
+      "summary": "Stale hook, ownership and preflight texts corrected in five delivered contracts and templates (D-198 r2), text only; commit f7e7c7e, all eight Acceptance clauses hold",
       "depends_on": [],
       "ready": true,
       "blocked_by": [],
-      "updated_at": "2026-12-28T10:35:45.723Z"
+      "updated_at": "2026-12-28T11:38:19.520Z"
     }
   ],
   "stamps": [

@@ -21,6 +21,3 @@ Nothing to run; read further files only when a task needs them.
 ## Memory Rule
 The `.ai/` directory is the FINAL source of truth. `state.sqlite` is the primary store.
 Do not depend on session history or external context beyond this seeding.
-
-## Session Stamp
-The Stop hook auto-stamps `.ai/SESSION.md`. Manual stamp only if the hook fails.

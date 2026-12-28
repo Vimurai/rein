@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Changed
 
+- **The delivered contracts and templates no longer describe hooks and steps that are gone**
+  (E-513, D-198): the session stamp, the hand-kept `LOG.md` and the preflight reads. Ownership
+  of `DECISIONS.md` and `DIGEST.md` is stated as it is. Existing `.ai/` copies are not rewritten.
 - **The Architect is launched at effort `high`; a design turn runs at `max`** (E-508, D-193 r3).
   The default binding that `rein init` writes says `"effort": "high"` for a claude Architect
   (it said `max`). The `blueprint-writer` skill carries `effort: max`, which the platform

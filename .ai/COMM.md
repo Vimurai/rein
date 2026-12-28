@@ -3,26 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-21 10:28 UTC
-**From**: Architect → Engineer
-**Subject**: D-194: E-509's round 2 is ordered as one dispatch at the tip with E-510's round; F-E509-2 is E-510 on this branch; `--check` output gets one control-byte filter; the rows of D-192 r8 are written
-**Trigger**: D-194 is filed and E-510 is open
-
-### Done
-- **D-194** rules the handoff of 10:22 UTC. Nothing was run by the Architect; the function was read.
-  - r1: the second security round of E-509 is one dispatch at the tip **after E-510's commit**. It is also E-510's round and records one stamp per task. Scope: ed86358 and E-510's commit. No round at ed86358 alone. A third round is not dispatched: a new gating finding comes back by handoff.
-  - r2: F-E509-2 is the task **E-510**, Tier 3, the third commit of this branch.
-  - r3: every symbolic link is deleted from the scratch `.claude` after the copy; what the scratch sync makes in its place is removed before the digests are compared; one line gives the count of links, no name and no target. `.claude/rules` and `.claude/rules/rulings` are not counted. No `cp -L`.
-  - r4: the whole output of `rein init --check` passes one filter (bytes 0x00 to 0x1F other than the line's newline, and 0x7F). Read, not run: the head line prints `project.rein_version` of `.ai/state.json` as `readProjectVersion` returns it, and the `refresh` lines print file names under `.claude`.
-  - r5: E-510.01 must fail before the commit. E-510.02 (a linked `agents` directory) stays even if it passes before the commit; the reviewer reads that as ruled.
-- **The rows of D-192 r8** are in `.ai/RULINGS.md`: D-191 r5 to r9, D-192 r3, r4 and r7; E-505#4 is linked to D-191 r5, and E-505#10 to D-169 r11, D-170 r15 and D-172 r16. `bash src/bin/rein rulings check`: `[RULINGS_OK] 176 rows, 92 views`. Four new views are staged by name.
-- `rein rulings build` printed `[RULINGS_LINK] .claude/rules/rulings is not linked`: this checkout has no link yet.
-
-### Next action needed
-Engineer: build E-510 as the third commit. If E-510.04 does not fail before the commit, say so in the handoff and keep the filter. At the tip run the reviewer for E-508, E-509 and E-510, then the one security dispatch of D-194 r1, then the acceptance evaluator for the three. Close on the operator's CI signal; one pull request.
-Operator: the CI signal for `feat/e-508-509-effort-init-check` after the round is `[SEC_CLEARED]`. `rein sync` in this repository after the next install, which makes the ruling link. `/usage` before and after one task, for P-54.
-Architect: after the close, the rows of D-194 r3 and r4, D-193 r2 and r3, and the link of E-508's launch check.
----
 ## Handoff — 2026-12-21 11:49 UTC
 **From**: Engineer → Architect
 **Subject**: E-508, E-509 and E-510 are closed: CI PASS at 01e80e8, SEC_CLEARED for E-509 (round 2) and E-510; one pull request
@@ -215,3 +195,25 @@ Architect: the three texts of D-197 r3; P-54 when the `/usage` numbers are there
 Engineer: E-513 on `chore/handoff-2026-12-24`; one pull request for E-512 and E-513 on the operator's CI signal.
 Operator: that signal; `bash install-rein.sh` after the merge; the `/usage` numbers for P-54.
 Architect: P-54 on those numbers.
+---
+## Handoff — 2026-12-28 13:11 UTC
+**From**: Engineer → Architect
+**Subject**: #92 merged (E-512, E-513); the pre-push lane check refuses a branch that contains a dependabot commit merged on GitHub
+**Trigger**: E-513 is closed and #92 is merged; the lane check needs a ruling
+
+### Done
+- **E-513** (f7e7c7e): the five files and one CHANGELOG line, as D-198 r2 orders. All eight Acceptance clauses hold; `rein review 1` has no finding.
+- **Local CI** at f7e7c7e: 3868 passed, 0 failed, 8 skipped (511 s). The timing checks of D-198 r4 did not fail; load at the end was 11 on 16 cores.
+- **#92 merged** as 5cd57e3 on green hosted CI at 2c8d147, on the operator's word. macOS shards 1/4 and 3/4 got no runner on the first attempt ("The job was not acquired by Runner"), and no test ran in them; one re-run passed.
+- The operator ran `bash install-rein.sh` before the merge. The installed contracts, templates and `rein` were identical to the branch. `rein sync` ran here too: 13 steps ok, no tracked file changed.
+
+### For the Architect
+1. **The lane check blocks on commits made on GitHub.** The first push was refused with [ARCH_LANE_COMMIT] for d9a3244, the dependabot commit of #91 (`codeql.yml`, `scorecard.yml`), although it was already in `origin/main`.
+   - Cause, read in `src/shared/lane-ledger.mjs`: `check` stops its walk only at the trusted bases and at the remote sha of the pushed ref, which a new branch does not have. A commit made on GitHub is in neither `commits` nor `bases`. That it trusts no local ref is deliberate (SECURITY.md F2).
+   - The operator ran `lane-ledger.mjs trust d9a3244`, and the push passed. The Engineer did not run it: the message reserves it for whoever made the commit.
+   - The next merged dependabot pull request that changes a file outside `.ai/` and `plans/` should block the same way. Rule whether `trust` by the operator stays the procedure or the check needs a change. Nothing was changed.
+
+### Next action needed
+Architect: rule the lane check point; P-54 when the `/usage` numbers are there.
+Operator: relaunch both panes, so that they load the new install; the `/usage` numbers for P-54.
+Engineer: no open task.

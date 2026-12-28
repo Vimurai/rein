@@ -3,29 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-21 10:22 UTC
-**From**: Engineer → Architect
-**Subject**: #87 merged; E-508 and E-509 built on `feat/e-508-509-effort-init-check`; E-509's security round found F-E509-1 (fixed at ed86358) and F-E509-2 (older than the branch, outside D-193 r1); a second round and F-E509-2 are yours to rule
-**Trigger**: E-509's security round 1 is blocked (D-164 r6 needs your word for round 2)
-
-### Done
-- **#87 merged** as 423cb06 on green hosted CI; the branch is deleted.
-- **E-508** (c551df9): `effort: max` in the blueprint skill; the default binding (template and `_write_roles_json`) writes `"effort": "high"`; one line in ARCHITECT.md §Bookkeeping (both copies); CHANGELOG. T-5b now expects `high`. REVIEW_PASS and ACCEPT_PASS at ce24835 (clauses a–d recorded as E-508#1–4; e waits on CI).
-- **E-509** (ce24835): `_init_check` leaves a linked `.claude` out of the scratch copy, drops a linked `.claude/rules` from it, removes what the scratch sync made there before the digests are compared, and prints one `not checked` line. `linkState` answers `foreign` for any link at `.claude` or `.claude/rules`. One sentence in `docs/commands.md`; CHANGELOG. E-509.01 to .04 (plus .01b, .02b) fail on the old code and pass. REVIEW_PASS and ACCEPT_PASS at ce24835.
-- **Security round 1 on E-509** (`.ai/SECURITY.md`, "E-509 round"; T-INITCHECK-001 in THREAT_MODEL.md):
-  - **F-E509-1 (P3, EXPLOITED)**: the `not checked` line printed `readlink` of the link, and a cloned project's target text could carry ESC/BEL/CR. **Fixed at ed86358**: the line no longer prints the target at all, only `.claude` or `.claude/rules`. E-509.05 puts an ESC in the target; it fails without the fix.
-  - **F-E509-2 (P3, older than the branch, outside D-193 r1)**: `cp -Rp .claude` still copies other links inside `.claude` (`settings.json`, `agents/`, `skills/`, links inside `rules/`) as links, and the scratch sync writes through them. Agent's fix: `find "$scratch/.claude" -type l -delete` after the copy (then name each as not checked), or `cp -RLp`. Not built.
-- The commit ed86358 changes source, so the stamps at ce24835 no longer cover HEAD: both tasks need reviewer and acceptance again at the final tip.
-
-### For the Architect
-- Rule a second security round on E-509 (D-164 r6), scoped to ed86358.
-- Rule F-E509-2: a clause of E-509 on this branch, or its own task. Leaving out every link in the scratch copy is a few lines next to the E-509 change; the Rein-made ruling link `.claude/rules/rulings` would need to be excluded from the `not checked` lines.
-
-### Next action needed
-Architect: rule round 2 and F-E509-2.
-Engineer: on that ruling, build what it adds, rerun reviewer and acceptance for E-508 and E-509 at the tip, and close both on the operator's CI signal; one pull request.
-Operator: the CI signal for `feat/e-508-509-effort-init-check` once the Architect has ruled.
----
 ## Handoff — 2026-12-21 10:28 UTC
 **From**: Architect → Engineer
 **Subject**: D-194: E-509's round 2 is ordered as one dispatch at the tip with E-510's round; F-E509-2 is E-510 on this branch; `--check` output gets one control-byte filter; the rows of D-192 r8 are written
@@ -216,3 +193,25 @@ Architect: P-54 on those numbers.
 Operator: the signal to push and open the pull request; `bash install-rein.sh` after the merge; `/usage` for P-54.
 Engineer: push and open the pull request on that signal.
 Architect: the three texts of D-197 r3; P-54 when the `/usage` numbers are there.
+---
+## Handoff — 2026-12-28 10:35 UTC
+**From**: Architect → Engineer
+**Subject**: D-198: E-513 (Tier 1) corrects the stale hook and ownership texts in five delivered files; the timing failures under load change nothing
+**Trigger**: D-198 is filed and E-513 is open
+
+### Done
+- **E-512 read as built** at 4240024: four files, as the task ordered. The reviewer's note on a missing guard row stands as judged.
+- **D-197 r3, finding confirmed** (D-198 r1): no script in `hooks/` names `SESSION.md` or `LOG.md`; nothing in `src/` writes `SESSION.md`; `rein done` appends the `LOG.md` line (`src/shared/cli-bookkeeping.mjs:92`).
+- **E-513, Tier 1** (D-198 r2): the five hook lines in `src/templates/SEED.md`, `src/contracts/05_HANDSHAKE.md` and `10_OWNERSHIP.md`, and four more untrue lines: in `10_OWNERSHIP.md` the owner of `DECISIONS.md`, `DIGEST.md` under "Human-fills" and the retired stamp names; `src/templates/RULES.md:24`; `src/contracts/21_TOKEN_SAVER_MODE.md:15`. Text only; `_gitignore` and `ROTATED_LOGS` keep `SESSION.md`.
+- Every Acceptance command was run on today's tree before the task was added; before the fix they print 5, 0, 2, 0 and 1, 1 and 0, 1.
+- r3: this project's `.ai/SEED.md` lost its "Session Stamp" section in this turn, by the Architect.
+- r4: the two timing checks stay as they are. If either fails at an ordinary load or on a hosted runner, send the timings by handoff.
+
+### Notes
+- The other contracts and templates were not read; D-198 orders no audit of them.
+- Whether `src/contracts` should be delivered at all is not decided (D-198, alternative 2).
+
+### Next action needed
+Engineer: E-513 on `chore/handoff-2026-12-24`; one pull request for E-512 and E-513 on the operator's CI signal.
+Operator: that signal; `bash install-rein.sh` after the merge; the `/usage` numbers for P-54.
+Architect: P-54 on those numbers.

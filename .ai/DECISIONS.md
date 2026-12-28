@@ -7304,3 +7304,106 @@ Read and run by the Architect: `grep '"resolved"' package-lock.json | grep -v 'h
 None needed: the entry changes how one clause of one task is read.
 
 ---
+
+## D-197 — The two hook lines of `rein doctor` are removed, not repaired (E-512); the doctor sample is brought in line and tied to the id table; the macOS shards stay required
+
+**Date**: 2026-12-24
+
+**Task**: E-512 (new); E-511 (closed, read as built)
+**Decision**: `rein doctor` stops printing `Stop hook:` and `PostToolUse hook:`. The recorded sample of the app contract is corrected in the same task and gets one unit row. Nothing changes for the macOS shards.
+
+### Why needed
+The Engineer's handoff of 2026-12-24 16:48 UTC: #89 and #91 are merged, #90 is closed, and `rein doctor` reports two hooks as missing that the plugin provides. It also asks whether anything changes for the required macOS shards while GitHub is short of runners.
+
+Read by the Architect: the handoff; `src/bin/rein` 3861 to 3885 and 1018 to 1046; `_dr_lines`; `tests/fixtures/release/doctor-sample.json`; `docs/app-contract.md` §5; the installed plugin's `hooks.json`; this project's `.claude/settings.json`.
+Run: `rein doctor` and `rein doctor --json` here, and each command of E-512's Acceptance on today's tree (before the fix they print 2, 2 and 1, 3, 4, 0).
+Not seen: the pull requests and the hosted runs; they are the Engineer's report.
+
+### Rulings
+1. **The two lines are removed.** They ask whether the project's `.claude/settings.json` has a `Stop` and a `PostToolUse` entry. Rein registers there only the seatbelt on `PreToolUse`; the plugin's table holds the other events, and the records `claude_plugin` and `waiting_signal_registered` already report that table. A third check of the same table would be a second source for one fact.
+   - Observed: the lines join the record `settings_json`, whose status stays `ok`. So the alarm is text and a wrong fix (`rein install`), and no status changes with the removal.
+   - The line `agent teams:` and the record id stay: the project's settings do carry that key.
+   - Tier 2: the output of a command changes, and no hook, install step or boundary does.
+
+2. **The sample is corrected, and one row keeps it so.** `doctor-sample.json` is the recorded document that the app contract links. No test reads it any more, and it drifted: it holds the two lines as `yes`, and four ids the table `src/shared/doctor-scopes.json` no longer has (`safe_exec_gate`, `gate_override`, `classifier_backstop`, `gate_dependencies`). The line "pinned 1.32.2" that E-511's reviewer noted is in one of those records and leaves with it.
+   - One row in an existing unit file fails when the sample holds an id the table lacks (D-088: the cheapest layer; no new suite).
+   - Not ordered: recording the whole sample again from a fixture project. The row covers ids, not every line; if the Engineer finds it cheaper to record again, that satisfies the task too.
+
+3. **Observed, not ordered here.** `src/templates/SEED.md:26` and `src/contracts/05_HANDSHAKE.md`, `10_OWNERSHIP.md` still say that a Stop hook stamps `.ai/SESSION.md` and a PostToolUse hook appends `.ai/LOG.md`. Whether those files are still delivered was not read. The Engineer says in the closing handoff what it finds; no change to them in E-512.
+
+4. **The macOS shards stay required.** Three days ago the shard was the only place that showed the bash 3.2 fault of 7807c38, and D-195 r4 relied on it as the test. The shortage costs re-runs and no result is wrong. The red runs on `main` at 1ae7d35 and 00aa3b2 gate nothing; the Engineer re-runs them when a runner is there, with the next push at the latest.
+   - If a pull request waits more than a day for a runner, it comes back by handoff, and the choice (which checks are required) goes to the operator: it is a setting of the repository.
+
+5. **E-511 as built**: read at 53c3cc9, one line of `package.json` and the lock, nothing else. Clause (f) named `rein ci run --only`, which the evaluator must not run (D-177 r2); the clause was the Architect's error, and the one run it caused agrees with the Engineer's.
+
+6. **Order.**
+   - **Engineer**: E-512 on `chore/handoff-2026-12-24` or a branch from it; `rein review 2`; one pull request on the operator's CI signal.
+   - **Operator**: relaunch both panes; `/usage` before and after E-512, which is an ordinary Tier 2 task and gives P-54 its baseline; the 8 legacy artefacts `rein clean` lists.
+   - **Architect**: P-54 on those numbers.
+
+### Alternatives considered
+1. **Point the two lines at the plugin's `hooks.json`** — rejected in r1.
+2. **Delete the sample and its link in the contract** — rejected: the contract promises a recorded document, and an app's author reads it.
+3. **Make the macOS shards optional now** — rejected in r4.
+
+### Impact
+- Unlocks: E-512, and with it the cost baseline of P-54.
+- This entry adds and ends no standing ruling; no row.
+- Risk if wrong: an app shows the `line` of `settings_json` and someone misses the two lines. They were false in every project synced since the hooks moved.
+
+### Rollback
+E-512 reverts with its commit.
+
+---
+
+## D-198 — The stale hook and ownership texts in five delivered files are corrected in E-513 (Tier 1); the two timing failures under load change nothing
+
+**Date**: 2026-12-28
+
+**Task**: E-513 (new); E-512 (closed, read as built)
+**Decision**: The lines that describe a Stop hook stamping `.ai/SESSION.md` and a PostToolUse hook appending `.ai/LOG.md` leave the three delivered files, with four more untrue lines found in the same pass; no check, limit or required job changes for the two timing failures.
+
+### Why needed
+The Engineer's handoff of 2026-12-28 10:32 UTC closes E-512 and answers D-197 r3: the three files are still delivered and their hook texts look untrue. It also reports five checks that failed once under load.
+
+Read by the Architect: the handoff; `git show --stat 4240024` (four files, 16 lines in, 9 out, as the handoff says); the three files in full; `hooks/` (seven scripts) and `src/` searched for `SESSION.md` and `LOG.md`; `src/shared/cli-bookkeeping.mjs:92`; `src/templates/RULES.md` 18 to 28; `src/contracts/21_TOKEN_SAVER_MODE.md` 10 to 24; this project's `.ai/SEED.md` and `.ai/RULES.md`.
+Run: each command of E-513's Acceptance on today's tree (before the fix they print 5, 0, 2, 0 and 1, 1 and 0, 1).
+Not seen: the reviewer's and the evaluator's work on E-512 beyond their stamps in the handoff; the two full CI runs and the load figure.
+
+### Rulings
+1. **The finding holds.** No script in `hooks/` names `SESSION.md` or `LOG.md`. Nothing in `src/` writes `SESSION.md`; `rein archive --logs` only moves one that exists. `LOG.md` gets its line from `rein done` (`cli-bookkeeping.mjs:92`), and `rein archive --logs`, `rein clean --project` and the agent `security_engineer` write there too. So five lines in the three files are untrue.
+
+2. **E-513, Tier 1, corrects them, and four lines more.**
+   - `src/templates/SEED.md`: the section "Session Stamp" leaves.
+   - `src/contracts/05_HANDSHAKE.md`: rule 2 leaves and the rules are renumbered.
+   - `src/contracts/10_OWNERSHIP.md`: the section "Auto-managed" names only `.ai/LOG.md`, appended by `rein done`. In the same file: `.ai/DECISIONS.md` moves from the Engineer's list to the Architect's (`rein decide` is in ARCHITECT.md and not in ENGINEER.md); `.ai/DIGEST.md` moves from "Human-fills" to "Generated" (D-159); the stamp names under Rules become `REVIEW_PASS` and `ACCEPT_PASS` (D-169 r8).
+   - `src/templates/RULES.md:24`: the Engineer closes a task with `rein done`, which appends the `LOG.md` line and regenerates `TASKS.md`. Today the line orders a hand update of both. The stray "es." on line 25 goes in passing.
+   - `src/contracts/21_TOKEN_SAVER_MODE.md:15`: the sentence on four preflight reads leaves; there is no preflight step since E-460.
+   - **Why Tier 1**: text only. No command, hook or install step changes. Nothing loads `~/.rein/contracts` into a session: outside `.ai/` the tree is named by the install mirror, the orphan check of `rein doctor` and one test that reads `40_DEVOPS.md`. The `DECISIONS.md` line describes a boundary that ARCHITECT.md and the sandbox already hold, and moves none.
+   - **Not ordered**: `SESSION.md` in `src/templates/_gitignore` and in `ROTATED_LOGS` stays, since an older project may still hold the file and E-467.02 tests the move. No audit of the other contracts and templates: the two extra files came from the search for the same two names, and the rest was not read.
+
+3. **Existing projects keep their copies.** `rein init` copies `SEED.md` and `RULES.md` only when they are missing. This project's `.ai/SEED.md` loses the same section with this entry, by the Architect; `.ai/RULES.md:29` here already says "through `task-synchronizer-mcp`, never by hand" and stays.
+
+4. **The timing failures change nothing.** One run failed five checks at a load of 21 on 16 cores; the first suite alone passed 179 of 179 and the second full run passed. That is one occurrence with a plain cause, and the Engineer proposes no change. If either check fails at an ordinary load or on a hosted runner, it comes back by handoff with the timings, and then the 3 s wait and the 355 ms limit are the question.
+
+5. **E-512 as built**: the commit holds what the task ordered. The reviewer's note (no row guards the removal) stands as judged: a row for the absence of two strings would test a deletion.
+
+6. **Order.**
+   - **Engineer**: E-513 on `chore/handoff-2026-12-24`; one pull request for E-512 and E-513 on the operator's CI signal.
+   - **Operator**: that signal; `bash install-rein.sh` after the merge; the `/usage` numbers for P-54, which the handoff does not carry yet.
+   - **Architect**: P-54 on those numbers.
+
+### Alternatives considered
+1. **Give `SESSION.md` a writer again** — rejected: the session brief and COMM.md carry what a stamp carried, and no one asked for it.
+2. **Retire `src/contracts`, since no session loads it** — not decided here: `plans/rein-ecosystem-contract.md` names the directory in the install layout, and the question is larger than five lines.
+3. **Correct only the five hook lines** — rejected: the four other lines are in files this task opens anyway, and a second round for them costs more than the lines.
+
+### Impact
+- Unlocks: one pull request for E-512 and E-513.
+- This entry adds and ends no standing ruling; no row.
+- Risk if wrong: a reader of the contracts is told that the Architect owns `DECISIONS.md`, which is what the rulefiles already say.
+
+### Rollback
+E-513 reverts with its commit; `.ai/SEED.md` here with this entry's commit.
+
+---

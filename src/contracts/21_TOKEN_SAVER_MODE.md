@@ -12,7 +12,7 @@ Goal: minimize tokens without losing correctness by leveraging the Architect/Eng
    - Rule: after three failed attempts on the same failing test, the Engineer hands off to the Architect with the attempts listed.
 
 ## 2. Reading & Ingestion
-1) Read order: see .ai/SEED.md (canonical). Batch all 4 preflight reads in one parallel tool call.
+1) Read order: see .ai/SEED.md (canonical).
 2) Never re-read a file you already read this session.
 3) Prefer grep/find + targeted excerpt over full-file ingestion for files > 100 lines.
 4) **Architect Ingestion:** Large files/repo-maps are digested by the Architect first; its blueprint summary is the context for the Engineer.

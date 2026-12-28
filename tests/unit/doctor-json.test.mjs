@@ -65,3 +65,14 @@ test("E-427.01: doctor-scopes.json covers exactly the ids src/bin/rein emits; re
   const d = render(rec("version", "-", "  ✓ version: x", "", "") + rec("tmux", "-", "  ✓ tmux", "", ""), "1", scopes);
   assert.deepEqual(d.checks.map((c) => c.scope), ["install", "host"]);
 });
+
+// E-512 (D-197 r2): extends E-427.01 to the recorded sample docs/app-contract.md §5 links — no
+// other test reads it, so ids the table dropped stayed in it.
+test("E-512.01: doctor-sample.json holds no id doctor-scopes.json lacks", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { loadScopes } = await import(resolve(repo, "src/shared/doctor-json.mjs"));
+  const scopes = loadScopes(resolve(repo, "src/shared/doctor-scopes.json"));
+  const { checks } = JSON.parse(readFileSync(resolve(repo, "tests/fixtures/release/doctor-sample.json"), "utf8"));
+  assert.ok(checks.length > 0, "the sample holds no checks");
+  assert.deepEqual([...new Set(checks.map((c) => c.id))].filter((id) => !(id in scopes)), [], "sample ids missing from doctor-scopes.json");
+});

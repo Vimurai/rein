@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Changed
 
+- **The delivered contracts and templates no longer describe hooks and steps that are gone**
+  (E-513, D-198): the session stamp, the hand-kept `LOG.md` and the preflight reads. Ownership
+  of `DECISIONS.md` and `DIGEST.md` is stated as it is. Existing `.ai/` copies are not rewritten.
 - **The Architect is launched at effort `high`; a design turn runs at `max`** (E-508, D-193 r3).
   The default binding that `rein init` writes says `"effort": "high"` for a claude Architect
   (it said `max`). The `blueprint-writer` skill carries `effort: max`, which the platform
@@ -30,6 +33,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Fixed
 
+- **`rein doctor` no longer reports two plugin hooks as missing** (E-512, D-197). The lines
+  `Stop hook:` and `PostToolUse hook:` under `settings.json:` are removed: they read the
+  project's settings, while the plugin registers both events, and `rein install` did not clear
+  them. No check id and no status changes.
 - **`rein init --check` writes nothing behind a linked `.claude`** (E-509, D-193 r1 and r2). With
   `.claude` or `.claude/rules` a link, the dry run's scratch copy held the link, so its sync
   wrote the rules, and `settings.json`, into the linked directory. The scratch copy now leaves

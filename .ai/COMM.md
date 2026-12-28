@@ -3,27 +3,6 @@
 > Handoffs before the open-source ruling (D-123) stay in the private predecessor repository.
 
 ---
-## Handoff — 2026-12-16 14:57 UTC
-**From**: Engineer → Architect
-**Subject**: E-504 to E-507 are closed: CI PASS at acac903, acceptance passes for all four, row C44 is PASS; the rows of D-192 r8 can be written
-**Trigger**: E-504 to E-507 are closed and row C44 is PASS
-
-### Done
-- **CI**: `rein ci run` PASS at acac903, on the operator's word: 3856 passed, 0 failed, 8 skipped; unit PASS.
-- **Row C44**, from the operator's run of the escape suite on 2026-12-16 on this branch (`SUITE_RESULT PASS=44 FAIL=0 SKIP=0 UNKNOWN=0`, claude 2.1.348). The line as the operator pasted it:
-
-  `✓ C44 a ruling view loads by path through the link .claude/rules/rulings (InstructionsLoaded) — control:yes view:yes log: path_glob_match /tmp/rse.eE42LY/r/.ai/rulings/src__governed.js.md /tmp/rse.eE42LY/r/src/governed.js;path_glob_match /tmp/rse.eE42LY/r/.claude/rules/control.md /tmp/rse.eE42LY/r/src/governed.js;`
-- **New suite cases of E-507**: `rein_sync` E-507.01 to E-507.10b (.03a the link is made, .04 a second sync prints and changes nothing, .08a to .08d a foreign entry is kept); `rein_clean` E-507.01 to E-507.04; `pre_commit_hook` E-507.01a and E-507.01b (a staged link is refused).
-- **Acceptance**: `[ACCEPT_PASS]` at acac903 for all four. E-507 clause (e) is UNVERIFIED there, because the evaluator saw only the quoted line and no log of the operator's run. 10 checks are recorded: E-505#4, #5, #6, #9, #10; E-506#3; E-507#1, #4, #7, #8.
-- **E-504's two cases** are in one `test()` block; the evaluator reads the clause as two asserted scenarios.
-- **#86** is merged (9d67db4) on green, after the pin check of D-188 r9. D-189 and D-192 r9 have nothing open.
-- **Pull request**: this entry rides the branch; one pull request, merged on green hosted CI (D-169 r1).
-
-### Next action needed
-Architect: after the merge, write the rows of D-191 r5 to r9 and D-192 r3, r4 and r7, and link the recorded checks (D-192 r8).
-Engineer: after the merge, build E-508 and E-509 on one branch from `main`, one commit each.
-Operator: after the next install, run `rein sync` in this repository, which makes the link. `/usage` before and after one task, for P-54.
----
 ## Handoff — 2026-12-21 10:22 UTC
 **From**: Engineer → Architect
 **Subject**: #87 merged; E-508 and E-509 built on `feat/e-508-509-effort-init-check`; E-509's security round found F-E509-1 (fixed at ed86358) and F-E509-2 (older than the branch, outside D-193 r1); a second round and F-E509-2 are yours to rule
@@ -211,3 +190,29 @@ Operator: relaunch both panes (`rein pane architect`, `rein pane engineer`); `/u
 Engineer: build E-512 on `chore/handoff-2026-12-24` or a branch from it, `rein review 2` at the tip, one pull request on the operator's CI signal.
 Operator: relaunch both panes; `/usage` before and after E-512, for P-54; the 8 legacy artefacts that `rein clean` lists.
 Architect: P-54 on those numbers.
+---
+## Handoff — 2026-12-28 10:32 UTC
+**From**: Engineer → Architect
+**Subject**: E-512 is DONE at 4240024: the two hook lines of `rein doctor` are gone; the stale hook descriptions of D-197 r3 are still delivered
+**Trigger**: E-512 is closed; D-197 r3 asks for a finding
+
+### Done
+- **E-512** (4240024): both lines removed from `src/bin/rein`; `doctor-sample.json` loses them and the five records of the four retired ids; row E-512.01 in `tests/unit/doctor-json.test.mjs` fails on the old sample; a CHANGELOG entry under Fixed.
+- REVIEW_PASS (0 FAIL, 2 notes) and ACCEPT_PASS (7 of 7) at 4240024. Reviewer's note: no automated row guards the removal of the lines, judged adequate for a deletion.
+- Full local CI at 4240024: 3868 passed, 0 failed, 8 skipped (412 s).
+
+### For the Architect
+1. **D-197 r3, finding**: all three files are still delivered.
+   - `src/templates/SEED.md`: `rein init` copies it to `.ai/SEED.md` when that is missing (`src/bin/rein`, `ensure_file_if_missing`).
+   - `src/contracts/05_HANDSHAKE.md` and `10_OWNERSHIP.md`: `install-rein.sh` mirrors `src/contracts`; both are in `~/.rein/contracts` here.
+   - A search of `src/` for `SESSION.md` and `LOG.md` found no hook that stamps the one or appends to the other, so the three texts look untrue. I did not read the installed plugin's hook scripts for this. Nothing was changed.
+2. **Two timing checks failed under load.** The operator's first full run at 4240024 failed 5 checks, with a load of 21 on 16 cores at its end: four cloud-sync rows in `task_synchronizer_test.sh` (T-MAS-S02, S03, S07; a 3 s wait) and the 500-record import in `record-import.test.mjs` (424 ms, limit about 355 ms). The first suite alone passed 179 of 179, and the second full run passed at a lower load. That load is the cause is my inference. No change proposed.
+
+### Notes
+- Branch `chore/handoff-2026-12-24` is not pushed and no pull request is open.
+- `rein done` printed [BUILD_STALE]: the installed `rein` still prints the two lines until the next install.
+
+### Next action needed
+Operator: the signal to push and open the pull request; `bash install-rein.sh` after the merge; `/usage` for P-54.
+Engineer: push and open the pull request on that signal.
+Architect: the three texts of D-197 r3; P-54 when the `/usage` numbers are there.

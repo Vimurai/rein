@@ -15,6 +15,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ### Changed
 
+- **The `[ARCH_LANE_COMMIT]` refusal at push names a commit made on GitHub** (E-514, D-199). The
+  line now gives the check against the remote's main that comes before `trust`. The lane check
+  itself is unchanged.
 - **The delivered contracts and templates no longer describe hooks and steps that are gone**
   (E-513, D-198): the session stamp, the hand-kept `LOG.md` and the preflight reads. Ownership
   of `DECISIONS.md` and `DIGEST.md` is stated as it is. Existing `.ai/` copies are not rewritten.

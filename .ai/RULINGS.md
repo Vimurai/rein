@@ -102,7 +102,7 @@ in the same commit.
 | D-174 a4 r24 | A carried stamp needs a ruling that names the two commits and the check, and only the Architect records it | — | — |
 | D-174 a4 r25 | The branch holds `origin/main` before the last stamps: update, the operator's CI run, the stamps at that tip, `.ai/`-only commits after, merge at once | — | — |
 | D-174 a5 r27 | `[LANE_CODE]` reports regular files and symbolic links only | `src/shared/lane-code.mjs` | — |
-| D-174 a5 r28 | A commit made on GitHub is trusted in the lane ledger by hand, after `git ls-remote origin main` confirms it; no automatic trust is built | `hooks/pre-push.sh`, `hooks/post-commit.sh` | — |
+| D-174 a5 r28 | A commit made on GitHub is trusted in the lane ledger by hand, after `git ls-remote origin main` confirms it; no automatic trust is built | `hooks/pre-push.sh`, `hooks/post-commit.sh`, `src/shared/lane-ledger.mjs` | — |
 | D-174 a5 r29 | No blueprint is moved or deleted; `.ai/architect.md` §9 lists each as current, not re-read or historical | `.ai/blueprints/`, `.ai/architect.md` | — |
 | D-175 r1 | `rein handoff` never refuses because `COMM.md` is ignored: it appends the entry, archives, makes no commit and no `git add`, and exits 0 | `src/shared/cli-bookkeeping.mjs` | — |
 | D-175 r2 | The wake line then says "not committed", and one `[COMM_LOCAL]` line follows | `src/shared/cli-bookkeeping.mjs` | — |
